@@ -8,6 +8,9 @@ const symbols={
 logo:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/><path d="M3 7V3h4M17 21h4v-4"/>',
 back:'<path d="M20 12H4m7-7-7 7 7 7"/>',right:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
 hide:'<path d="M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q7 11 16 6M10 10a3 3 0 004 4"/>',
+keyboard:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3M10 9h.3M14 9h.3M18 9h.3M6 12h.3M10 12h.3M14 12h.3M18 12h.3M8 15h8"/>',
+eye:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>',
+hand:'<path d="M7 12V6a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-3l-4-6q-1-3 2-2l2 2Z"/>',
 camera:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/>',
 settings:'<path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
 mouse:'<path d="M5 3l15 10-7 1 4 6-3 2-4-7-5 5Z"/>',
@@ -121,14 +124,107 @@ function updateMouse(s,controlLeft,poseName){
  set('mouseInfo',test?'La imagen solo se procesa en este equipo. Usa el mouse físico para terminar la prueba.':
   lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  En Dibujo, mantén cerrado para arrastrar.')
 }
+function livePanel(){
+ const items=Object.keys(names).map((id,i)=>
+  btn('mode:'+id,icon(['mouse','volume','keyboard','hand'][i])+'<span>'+names[id]+'</span><kbd>V + '+('MDTL'[i])+'</kbd>','liveChoice')
+ ).join('')
+ return '<section id="livePanel" aria-label="Cámara en vivo" hidden>'+
+  '<div class="liveLeft"><div id="liveFrame"><img id="liveVideo" alt="Cámara con los nodos y el lado de cada mano" hidden>'+
+  '<span id="liveWaiting"></span><div id="liveArea" hidden></div><i id="livePoint" hidden></i>'+
+  '<div id="liveBadge"></div></div>'+
+  '<div class="liveHands"><span id="liveLeft"></span><span id="liveRight"></span></div></div>'+
+  '<div class="liveSide"><div class="between"><h2>Modo activo</h2><span id="liveMode"></span></div>'+
+  '<div class="liveChoices">'+items+'</div>'+
+  '<div class="liveSignal"><div class="between"><strong id="liveGesture"></strong><span id="livePct"></span></div>'+
+  '<progress id="liveProgress" max="100" value="0" aria-label="Confirmación de gesto"></progress>'+
+  '<small id="liveLast"></small></div>'+
+  '<div id="liveReadout"><b id="liveAction"></b><span id="liveDetail"></span>'+
+  '<div class="row" id="liveTransport" hidden>'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'','Reproducir o pausar')+btn('media:next',icon('next'),'','Siguiente')+btn('media:toggle','Flechas')+'</div>'+
+  '<button type="button" data-act="liveTyping" class="primary" hidden></button></div></div></section>'
+}
+function shortcutSummary(last){
+ if(!last)return 'Sin atajos confirmados'
+ const name=last.key==='v'?(last.hidden?'Ocultar':'Mostrar'):last.key==='p'?(last.paused?'Pausa':'Reanudar'):
+  last.key==='l'&&last.typing?'Escritura LSC':names[last.mode]||'Menú'
+ return 'Último atajo · V + '+last.key.toUpperCase()+' → '+name
+}
+function updateMonitor(s,left,poseName){
+ const show=!!state.monitor, toggle=document.querySelector('[data-act=monitor]')
+ toggle.disabled=!!state.testing||s.camera==='stopping'
+ toggle.title=state.testing?'Termina la prueba de clics para ver los controles en vivo':''
+ toggle.setAttribute('aria-pressed',String(show))
+ set('monitorText',show?'Cerrar vista':'Ver cámara')
+ $('livePanel').hidden=!show
+ document.querySelector('main').hidden=show&&mode!=='keyboard'
+ $('app').classList.toggle('monitoring',show)
+ const img=$('liveVideo')
+ const visible=show&&s.camera==='on'&&!!s.preview
+ img.hidden=!visible
+ if(!visible)img.removeAttribute('src')
+ if(!show)return
+ if(visible&&img.getAttribute('src')!==s.preview)img.src=s.preview
+ set('liveWaiting',visible?'':s.detail||({error:'No se pudo iniciar la cámara',off:'Cámara apagada',stopping:'Cerrando cámara…'}[s.camera]||'Conectando cámara…'))
+ const active=names[mode]||'Menú',paused=state.paused
+ set('liveMode',active)
+ set('liveBadge',paused?'En pausa':s.camera==='on'?'Control activo · '+s.fps+' FPS':'Sin señal')
+ document.querySelectorAll('.liveChoice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.act==='mode:'+mode)))
+ set('liveLeft','Izquierda · '+poseName(left?s.control:s.main_pose))
+ set('liveRight','Derecha · '+poseName(left?s.main_pose:s.control))
+ const writingNow=mode==='lsc'&&state.typing&&!paused
+ const point=visible&&!paused&&!s.ctrl&&!writingNow
+ $('liveArea').hidden=!point
+ $('livePoint').hidden=!point||!s.point
+ const [w,h]=s.size||[640,480]
+ $('liveFrame').style.aspectRatio=w+'/'+h
+ if(point){
+  positionArea($('liveArea'))
+  if(s.point)Object.assign($('livePoint').style,{left:s.point[0]*100+'%',top:s.point[1]*100+'%'})
+ }
+ const key=(s.accepted&&state.last_shortcut?.key)||s.letter||s.candidate
+ const available=s.camera==='on'
+ const pct=s.ctrl?(s.accepted?100:s.progress||0):s.exit_progress||0
+ set('liveGesture',!available?'Esperando cámara':s.ctrl?'V + '+(key||'…').toUpperCase()+(s.accepted?' · Confirmado':''):
+  writingNow?(s.exit_progress!=null?'Volver al mouse':'Escritura LSC'):'Haz la V con la '+(left?'izquierda':'derecha'))
+ set('livePct',s.ctrl||s.exit_progress!=null?pct+'%':'')
+ $('liveProgress').value=pct
+ set('liveLast',shortcutSummary(state.last_shortcut))
+ const actions={left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
+ const clicks=s.clicks||{left:0,right:0}
+ let action=actions[s.action]||'Cursor',detail='Clics · '+clicks.left+' izquierdos · '+clicks.right+' derechos'
+ const typing=document.querySelector('[data-act=liveTyping]')
+ typing.hidden=mode!=='lsc'||paused
+ typing.disabled=!available
+ typing.textContent=writingNow?'Detener escritura':'Activar escritura'
+ $('liveTransport').hidden=mode!=='multimedia'||paused
+ if(mode==='multimedia'){
+  const pctText=k=>state.levels[k]==null?'—':state.levels[k]+'%'
+  action=actions[s.side]||actions[s.action]||(s.sub==='arrows'?'Flechas':'Niveles')
+  detail='Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
+  $('liveTransport').lastElementChild.textContent=s.sub==='arrows'?'Niveles':'Flechas'
+ }else if(mode==='lsc'){
+  action='Seña · '+(s.ctrl?'—':s.letter||'—').toUpperCase()+'   ·   '+(s.frames||0)+'/6'
+  detail=writingNow?(s.exit_progress!=null?$('gate').textContent:writing.slice(-50)||$('gate').textContent):'Vista previa · '+(s.static||'—').toUpperCase()
+ }else if(mode==='keyboard'){
+  action=actions[s.action]||'Teclado activo'
+  detail=sample.slice(-45)||'Usa el teclado de abajo'
+ }else if(mode==='home'){
+  action='Control del menú'
+  detail='V + V oculta la app · V + P pausa'
+ }
+ if(paused){action='Acciones en pausa';detail='V + P para reanudar'}
+ if(s.ctrl){action=s.accepted?'Suelta la V':s.letter?'Mantén el gesto':'Muestra una letra con la otra mano';detail='V + V oculta la app · V + P pausa'}
+ set('liveAction',available?action:'Cámara')
+ set('liveDetail',s.detail||(!available?'Inicia la cámara para ver las manos':detail))
+}
+
 function shell(){
- return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header><main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
+ return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('monitor',icon('eye')+'<span id="monitorText">Ver cámara</span>')+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header>'+livePanel()+'<main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
  '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
 }
 function render(){
  if(role==='main'){
   $('app').innerHTML=shell()
-  if(mode==='keyboard'){$('sample').value=sample;$('sample').focus()}
+  if(mode==='keyboard'){$('sample').value=sample;$('sample').focus({preventScroll:true})}
   if(mode==='lsc'){$('editor').value=writing;count()}
  }else{
   $('app').className='floating'
@@ -167,7 +263,7 @@ function update(){
   set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
   set('mouseGuide',palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
   set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
-  $('ctrl').hidden=!s.ctrl
+  $('ctrl').hidden=!s.ctrl||state.monitor
   if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
   document.querySelector('[data-act=pause]').textContent=state.paused?'Reanudar':'Pausar'
   if(mode==='lsc'){
@@ -181,18 +277,19 @@ function update(){
     const route=s.route==='temporal'?'Modelo temporal':s.route==='static'?'Modelo estático':'Vista previa'
     set('static',s.ctrl||!live||s.detail?'':route+' · '+(s.frames||0)+'/6 cuadros'+(!s.route&&s.static?' · '+s.static.toUpperCase():''))
   }
-  if(mode==='mouse'){paint();updateMouse(s,left,poseName)}
+  if(mode==='mouse'&&!state.monitor){paint();updateMouse(s,left,poseName)}
   if(mode==='multimedia'){
    const arrows=s.sub==='arrows'
    const z=$('zones')
    if(z.dataset.sub!==String(arrows)){
     z.dataset.sub=String(arrows);z.className=arrows?'zones':''
     z.innerHTML=arrows?btn('media:prev',icon('back')+'Anterior')+btn('media:next',icon('right')+'Siguiente'):art('multimedia')
-    document.querySelector('[data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
+    document.querySelector('main [data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
    }
    set('guide',arrows?'Vuelve al centro entre pistas. Mueve la mano de los niveles hacia un lado.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
    set('hardware',state.errors.join(' · '))
   }
+  updateMonitor(s,left,poseName)
   msg(state.message)
  }
  for(const k of ['volume','brightness']){
@@ -211,7 +308,7 @@ window.receive=d=>{
   const t=$('editor')
   if(t&&state.typing&&!state.paused&&!$('modal').open){
    if(document.activeElement!==t)t.focus({preventScroll:true})
-   t.setRangeText(d.insert,t.selectionStart,t.selectionEnd,'end');writing=t.value;count();t.scrollTop=t.scrollHeight
+   t.setRangeText(d.insert,t.selectionStart,t.selectionEnd,'end');writing=t.value;count();if(state.monitor)set('liveDetail',writing.slice(-50));t.scrollTop=t.scrollHeight
   }
   return
  }
@@ -220,13 +317,18 @@ window.receive=d=>{
  if(mode!==d.mode||!$('app').children.length||(['brightness','volume'].includes(role)&&sub!==d.s.sub)){mode=d.mode;render()}
  update()
 }
-function paint(){
- const cam=$('cam'),cfg=state.cfg
- if(!cam)return
- let [w,h]=state.s.size||[640,480], [sw,sh]=state.s.screen||[screen.width,screen.height]
- cam.style.aspectRatio=w+'/'+h
+function positionArea(rect){
+ const cfg=state.cfg
+ const [w,h]=state.s.size||[640,480], [sw,sh]=state.s.screen||[screen.width,screen.height]
  const ww=cfg.mouse_area*Math.min(1,sw*h/(sh*w)),hh=ww*w*sh/(h*sw)
- Object.assign($('rect').style,{width:ww*100+'%',height:hh*100+'%',left:(1-ww)*cfg.area_x*100+'%',top:(1-hh)*cfg.area_y*100+'%'})
+ Object.assign(rect.style,{width:ww*100+'%',height:hh*100+'%',left:(1-ww)*cfg.area_x*100+'%',top:(1-hh)*cfg.area_y*100+'%'})
+}
+function paint(){
+ const cam=$('cam')
+ if(!cam)return
+ const [w,h]=state.s.size||[640,480], [sw,sh]=state.s.screen||[screen.width,screen.height]
+ cam.style.aspectRatio=w+'/'+h
+ positionArea($('rect'))
  const pt=state.s.point,pos=state.s.cursor
  $('finger').hidden=!pt
  if(pt)Object.assign($('finger').style,{left:pt[0]*100+'%',top:pt[1]*100+'%'})
@@ -307,7 +409,7 @@ function press(v){
   if(v in pos)t.setSelectionRange(pos[v],pos[v])
   else if(v.length===1||['Enter','Tab','Backspace','Delete'].includes(v))
    t.setRangeText(v==='Enter'?'\n':v==='Tab'?'\t':v.length===1?v:'',a,b,'end')
-  sample=t.value;set('lastkey','Última tecla · '+(v===' '?'Espacio':v))
+  sample=t.value;if(state.monitor)set('liveDetail',sample.slice(-45));set('lastkey','Última tecla · '+(v===' '?'Espacio':v))
  }
  if(shift&&v.length===1){shift=false;document.querySelector('.keydeck').outerHTML=deck()}
 }
@@ -326,6 +428,8 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-key'))return press(decodeURIComponent(b.dataset.key))
  const [op,v]=(b.dataset.act||'').split(':')
  if(op==='mode')send('mode',v)
+ if(op==='monitor'){window.scrollTo(0,0);send('monitor',!state.monitor)}
+ if(op==='liveTyping')send('typing',!state.typing)
  if(op==='test_mouse')send('test_mouse',!state.testing)
  if(['camera','pause','hide'].includes(op))send(op)
  if(op==='media')send('multimedia',v)

@@ -8,6 +8,7 @@ from app.platform_services import GlobalHotkeys,Announcer
 from app.preferences import load_settings,save_settings,build_report,save_report,issue_url
 from app.state import Mode
 from application.runtime import Runtime
+from application.controls import Shortcut
 from application.desktop.system_io import Levels,edge,send_key
 
 MODES=('mouse','multimedia','keyboard','lsc')
@@ -31,12 +32,15 @@ class Session:
         self.files=[]
         self.cad=False
         self.testing=False
+        self.monitor=False
+        self.last_shortcut=None
         self.configure()
 
     def configure(self):
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
-                                   testing=self.testing,preview=self.testing and not self.hidden and not self.paused))
+                                   testing=self.testing,
+                                   preview=not self.hidden and (self.monitor or (self.testing and not self.paused))))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
         if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
         self.refresh=True
@@ -82,6 +86,12 @@ class Session:
                     self.typing=not self.typing
                     self.configure()
                 else:self.command(args[0])
+                if self.monitor:
+                    # El gesto puede completarse entre dos actualizaciones de la vista.
+                    key=next((k for k,v in Shortcut.commands.items() if v==args[0]),None)
+                    if key:
+                        self.last_shortcut=dict(key=key,mode=self.mode,paused=self.paused,
+                                                hidden=self.hidden,typing=self.typing)
             elif op=='stop_typing' and self.typing and self.mode=='lsc':
                 self.typing=False
                 self.configure()
@@ -101,7 +111,13 @@ class Session:
         elif op=='mode':self.select(v)
         elif op=='pause':self.command('pause')
         elif op=='hide':self.command('toggle_window')
-        elif op=='test_mouse' and self.mode=='mouse' and not self.hidden:
+        elif op=='monitor' and not self.hidden and not self.testing:
+            self.monitor=bool(v)
+            self.last_shortcut=None
+            self.configure()
+            if self.monitor and self.engine.snapshot()['camera'] in ('off','error'):
+                self.engine.start()
+        elif op=='test_mouse' and self.mode=='mouse' and not self.hidden and not self.monitor:
             self.testing=bool(v)
             self.cad=False
             if self.testing:self.paused=False
@@ -111,7 +127,8 @@ class Session:
         elif op=='camera':
             if self.engine.snapshot()['camera'] in ('off','error'):self.engine.start()
             else:
-                self.typing=False
+                self.typing=self.monitor=False
+                self.last_shortcut=None
                 self.configure()
                 self.engine.stop()
         elif op=='settings':
@@ -165,7 +182,8 @@ class Session:
             self.deliver('windows',sorted(windows))
             self.last_windows=windows
             self.refresh=True
-        state={'mode':self.mode,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
+        state={'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
+               'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
                'message':self.message if now<self.message_until else ''}
@@ -192,7 +210,7 @@ class Session:
                 now=time.monotonic()
                 if now>=next_tick or self.refresh:
                     self.tick(now)
-                    next_tick=now+(.06 if self.mode=='mouse' and not self.hidden else .12)
+                    next_tick=now+(.06 if (self.mode=='mouse' or self.monitor) and not self.hidden else .12)
         finally:
             self.engine.stop(wait=True)
             self.hotkeys.close()

@@ -29,7 +29,10 @@ class Runtime:
     def configure(self,mode,settings):
         with self.lock:
             new={**self.settings,**settings}
-            if self.mode!=mode or new!=self.settings:
+            # Abrir o cerrar la imagen no debe reiniciar un arrastre ni el modelo LSC.
+            if not new.get('preview'):
+                self.status.pop('preview',None)
+            if self.mode!=mode or any(v!=self.settings.get(k) for k,v in new.items() if k!='preview'):
                 if self.mode!=mode or new.get('testing')!=self.settings.get('testing') or new['swap_hands']!=self.settings['swap_hands']:
                     self.feedback=MouseFeedback()
                     self.status.pop('clicks',None)
@@ -115,14 +118,15 @@ class Runtime:
                     status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
                     testing=self.settings.get('testing',False)
                     counts=self.feedback.route(events,actions,self.emit,testing)
-                    if self.mode=='mouse':
+                    if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
                         status['clicks']=counts
-                        if testing and self.settings.get('preview'):
-                            if now>=preview_due or 'preview' not in self.status:
-                                status['preview']=camera_preview(cv2,frame,sample,swap)
-                                preview_due=now+.1
-                            else:
-                                status['preview']=self.status['preview']
+                        status['action']=self.feedback.action
+                    if self.settings.get('preview'):
+                        if now>=preview_due or 'preview' not in self.status:
+                            status['preview']=camera_preview(cv2,frame,sample,swap)
+                            preview_due=now+.1
+                        else:
+                            status['preview']=self.status['preview']
                     self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
                 self.stop_event.wait(max(0,1/rate-(time.monotonic()-tick)))
         except Exception as exc:error=str(exc)

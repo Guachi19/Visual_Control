@@ -7,6 +7,25 @@ Consulta %LOCALAPPDATA%\VisualControl\startup.log si falla el arranque. Requiere
 El motor carga models/hand_landmarker.task al iniciar la cámara y los pesos locales
 de models/lsc70/ para las señas. No hace falta repetir el entrenamiento.
 
+## Ver cámara
+
+Pulsa **Ver cámara** en la barra superior. Si la cámara está apagada, el botón la inicia.
+La vista usa la misma captura y el mismo detector que los controles. **Las acciones se ejecutan en Windows**.
+Si solo quieres ensayar clics, utiliza la prueba local descrita más abajo.
+
+- La imagen muestra los 21 puntos de cada mano detectada, las conexiones y el lado asignado.
+  El marco y el punto amarillo indican el área de trabajo y la posición de la mano que apunta.
+- El panel resalta el modo activo. Elige uno de los cuatro botones o mantén la V de control
+  mientras haces la letra con la otra mano. Observa la barra de confirmación y el último atajo.
+- En Mouse se cuentan clics. En Multimedia se muestran brillo, volumen y controles de reproducción.
+  En Teclado puedes escribir debajo de la imagen. En LSC puedes activar la escritura y ver el texto reciente.
+- **Cerrar vista** conserva la cámara y el modo seleccionado. **Detener cámara** libera el dispositivo.
+  Al ocultar la aplicación se suspende la vista y al mostrarla se recupera. Pausar permite seguir
+  viendo las manos y reconocer V + P para reanudar.
+
+La vista se genera en memoria a un máximo de 10 imágenes por segundo para limitar la carga.
+El indicador de FPS mide la frecuencia del detector. La app no graba el vídeo ni lo envía a Internet.
+
 ## Verificar manos y clics
 
 En **Mouse → Probar clics** se abre la cámara con los puntos articulares, el nombre de cada

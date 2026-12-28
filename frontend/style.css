@@ -80,3 +80,52 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 #eventLog{font-size:15px;font-weight:600;text-align:center;background:#282836;padding:11px;border-radius:10px}
 [data-act=test_mouse]{flex-shrink:0}
 @media(max-width:800px){.mousePanel .meterClick .between{flex-direction:column;align-items:start}}
+
+/* Monitor de cámara compartido por los cuatro modos */
+[data-act=monitor][aria-pressed=true]{border-color:var(--lav);background:#4a426c;color:white}
+#livePanel{display:grid;grid-template-columns:1.47fr 1fr;align-items:center;gap:clamp(14px,2vw,30px);width:min(100%,1160px);margin:auto;padding:18px clamp(18px,3.6vw,42px)}
+.liveLeft,.liveSide{min-width:0}
+.liveLeft{max-width:min(100%,calc((100vh - 232px)*1.3333));width:100%;justify-self:center}
+#liveFrame{width:100%;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:#1f1f2b;box-shadow:0 0 0 1px #ffffff1f;display:grid;place-items:center}
+#liveVideo{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#liveBadge{position:absolute;left:12px;top:12px;border-radius:7px;background:#191926dd;padding:6px 10px;font-size:13px;font-weight:600}
+#liveWaiting{padding:20px;text-align:center}
+#liveArea,#livePoint{position:absolute;pointer-events:none}
+#liveArea{border:2px dashed #eeeaff9e;border-radius:6px}
+#livePoint{height:13px;width:13px;transform:translate(-50%,-50%);background:var(--yellow);border:2px solid #272734;box-shadow:0 0 0 3px #fddd3777;border-radius:50%}
+.liveHands{display:flex;justify-content:space-between;gap:6px;margin-top:13px;flex-wrap:wrap;font-size:14px;font-weight:600}
+#liveLeft{color:var(--yellow)}#liveRight{color:#a7c7f6}
+.liveSide{display:grid;gap:14px}
+#liveMode{color:var(--yellow);font-weight:650}
+.liveChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.liveChoice{background:#414152;display:grid;grid-template-columns:24px 1fr;gap:3px 7px;justify-items:start;padding:10px 12px;font-size:15px;font-weight:600}
+.liveChoice svg{grid-row:1/3;color:#d7cfff;width:23px;height:23px}
+.liveChoice kbd{padding:2px 6px;font-size:11px}
+.liveChoice[aria-pressed=true]{background:var(--lav);color:#1d1836}
+.liveChoice[aria-pressed=true] svg{color:inherit}
+.liveSignal,#liveReadout{background:#393948;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;min-width:0}
+.liveSignal strong,#liveAction{font-size:16px;font-weight:600}
+#livePct,#liveAction{color:var(--yellow)}
+#liveProgress{width:100%;height:6px;border:0;appearance:none;border-radius:8px;overflow:hidden}
+#liveProgress::-webkit-progress-bar{background:#20202e}
+#liveProgress::-webkit-progress-value{background:var(--lav)}
+#liveLast,#liveDetail{font-size:13px;color:#dedbef;overflow-wrap:anywhere}
+#liveDetail{white-space:pre-wrap;max-height:40px;overflow:auto}
+#liveTransport button,[data-act=liveTyping]{padding:7px 10px;font-size:13px}
+.monitoring main:has(.keydeck){padding-top:0}
+.monitoring main .title,.monitoring #hands{display:none}
+@media(max-width:900px){header{padding-inline:18px}header button{padding-inline:10px}.liveChoice{padding:9px;gap:3px;font-size:14px}.liveChoice svg{width:19px}#livePanel{grid-template-columns:1.22fr 1fr;padding-inline:19px}.liveHands{font-size:12px}.liveSignal strong,#liveAction{font-size:14px}}
+@media(max-height:620px){.liveSide{gap:9px}.liveSignal,#liveReadout{padding:10px}.liveChoice{padding-block:7px}#livePanel{padding-block:10px}.liveLeft{max-width:min(100%,calc((100vh - 186px)*1.3333))}}
+@media(max-width:750px){.liveChoice{grid-template-columns:1fr}.liveChoice svg{display:none}header .row{gap:5px}header button{padding-inline:8px}#livePanel{grid-template-columns:1.15fr 1fr;padding-inline:15px}.liveHands{justify-content:center}#liveTransport button{padding:6px}}
+.monitoring:has(.keydeck) #livePanel{grid-template-columns:1fr 1.48fr;padding-block:10px;gap:16px}
+.monitoring:has(.keydeck) .liveLeft{max-width:min(100%,max(220px,calc((100vh - 435px)*1.33)))}
+.monitoring:has(.keydeck) .liveSide{gap:8px}
+.monitoring:has(.keydeck) .liveChoices{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.monitoring:has(.keydeck) .liveChoice{grid-template-columns:1fr;justify-items:center;padding:6px 1px;font-size:13px}
+.monitoring:has(.keydeck) .liveChoice svg,.monitoring:has(.keydeck) #lastkey{display:none}
+.monitoring:has(.keydeck) .liveSignal,.monitoring:has(.keydeck) #liveReadout{padding:8px 12px;gap:5px}
+.monitoring:has(.keydeck) .liveHands{font-size:12px;margin-top:6px}
+.monitoring main:has(.keydeck) .preview{height:38px;min-height:38px;padding:6px 12px;display:block;max-width:680px;margin:0 auto 4px}
+.monitoring main:has(.keydeck) .keydeck button{height:clamp(30px,5vh,42px)}
+@media(max-width:800px){.monitoring:has(.keydeck) .liveChoice{font-size:11px}}
+@media(max-height:565px){.monitoring header,.monitoring footer{padding-block:5px}.monitoring #livePanel{padding-block:6px}.monitoring .liveSide{gap:7px}.monitoring .liveSignal,.monitoring #liveReadout{gap:5px}}

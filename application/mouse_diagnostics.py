@@ -1,4 +1,4 @@
-"""Prueba local del mismo motor de mouse. El vídeo solo existe en la prueba visible."""
+"""Vista en vivo y prueba de clics. El vídeo se dibuja solo cuando se solicita."""
 import base64
 
 from application.live_gestures import hand_slots
@@ -8,6 +8,7 @@ class MouseFeedback:
     def __init__(self):
         self.counts={'left':0,'right':0}
         self.last=None
+        self.action=None
 
     def route(self,events,actions,emit,testing):
         for event in events:
@@ -15,6 +16,12 @@ class MouseFeedback:
             if kind in ('click','down'):
                 self.last=event[1] if kind=='click' else 'left'
                 self.counts[self.last]+=1
+                self.action='drag' if kind=='down' else self.last
+            elif kind=='up':self.action='release'
+            elif kind=='scroll':self.action='scrollUp' if event[1]>0 else 'scrollDown'
+            elif kind=='transport':self.action=event[1]
+            elif kind=='adjust':self.action=event[1]
+            elif kind=='overlay':self.action=None
             # Una prueba no envía entradas, atajos ni eventos a otras aplicaciones.
             if testing:continue
             if kind in ('move','click','down','up','scroll'):
