@@ -10,6 +10,7 @@ import numpy as np
 
 from application.lsc.lsc70_inference import Candidate, sequence_features, HAND_SLOTS, N_FRAMES
 from application.lsc.lsc_clasificador import normalizar_landmarks
+from application.lsc.temporal_features import TemporalStabilizer
 from core.paths import PROJECT_ROOT
 
 RUNS = PROJECT_ROOT / "training" / "runs"
@@ -19,7 +20,7 @@ def find_run(root=RUNS, include_corrected=True):
     if root.exists():
         folders = list(root.glob("overnight_*"))
         if include_corrected:
-            folders += list(root.glob("corrected_*"))
+            folders += list(root.glob("corrected_*")) + list(root.glob("temporal_*"))
         for folder in sorted(folders, key=lambda p: p.name.partition("_")[2], reverse=True):
             if not all((folder / (route+"_candidate.npz")).is_file() for route in ("static", "temporal")):
                 continue
@@ -78,8 +79,9 @@ def summary(trials, static_classes, temporal_classes):
 
 
 def save_session(path, run, interval, trials, static, temporal):
-    data = {"candidate_run": run.name, "sample_interval_ms": interval,
+    data = {"candidate_run": run.name, "temporal_model": str(getattr(temporal,"path","")), "sample_interval_ms": interval,
             "window_span_ms": interval * 5, "trials": trials,
+            "note_intervals": "Cada ensayo conserva su intervalo; la cabecera indica el último configurado.",
             "summary": summary(trials, set(static.classes), set(temporal.classes)),
             "note": "Ensayos manuales de cámara; fallos de detección cuentan como error. No incluye fotos."}
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -93,7 +95,7 @@ def ascii_label(value):
 
 
 class CameraTrial:
-    def __init__(self, static, temporal, run, interval_ms, target, cv2, connections, get_side):
+    def __init__(self, static, temporal, run, interval_ms, target, cv2, connections, get_side, confirmations=2):
         self.static, self.temporal, self.run = static, temporal, run
         self.cv2, self.connections, self.get_side = cv2, connections, get_side
         self.interval_ms = interval_ms
@@ -103,6 +105,7 @@ class CameraTrial:
         self.samples = deque(maxlen=N_FRAMES)
         self.next_sample = None
         self.pred = (None, None, None)
+        self.stable = TemporalStabilizer(confirmations=confirmations)
         self.trials = []
         self.trial_samples = []
         self.trial_start = None
@@ -124,7 +127,8 @@ class CameraTrial:
                "static": a.label if a else None, "temporal": b.label if b else None,
                "static_margin": a.margin if a else None, "temporal_margin": b.margin if b else None,
                "hand": v.hand if v else None, "valid_frames": v.valid_frames if v else 0,
-               "sampled_frames": len(self.trial_samples)}
+               "sampled_frames": len(self.trial_samples),
+               "sample_interval_ms": self.interval_ms}
         self.trials.append(row)
         self.last_trial = row
         self.trial_start = self.trial_due = None
@@ -134,9 +138,21 @@ class CameraTrial:
         print("Ensayo:", row, flush=True)
         print("Resumen:", summary(self.trials, set(self.static.classes), set(self.temporal.classes)), flush=True)
 
+    def reset_live(self):
+        self.samples.clear()
+        self.pred = (None,None,None)
+        self.next_sample = None
+        self.stable.reset()
+
     def key(self, code):
+        if code in (ord("+"),ord("="),ord("-"),ord("_")) and self.trial_start is None:
+            self.interval_ms=max(80,min(500,self.interval_ms+(40 if code in (ord("+"),ord("=")) else -40)))
+            self.interval=self.interval_ms/1000.
+            self.reset_live()
+            return True
         if code in (ord("a"), ord("A"), ord("d"), ord("D")) and self.trial_start is None:
             self.index = (self.index + (-1 if code in (ord("a"), ord("A")) else 1)) % len(self.targets)
+            self.reset_live()
             return True
         if code == 32 and self.trial_start is None:
             self.trial_start = time.monotonic() + .7
@@ -145,9 +161,7 @@ class CameraTrial:
             self.trial_samples = []
             return True
         if code == ord("r") and self.trial_start is None:
-            self.samples.clear()
-            self.pred = (None, None, None)
-            self.next_sample = None
+            self.reset_live()
             return True
         return False
 
@@ -158,12 +172,14 @@ class CameraTrial:
         sample = make_sample(results, width, height, self.get_side)
         # Un salto de cámara invalida la ventana; no repetir el mismo fotograma.
         if self.next_sample is not None and now - self.next_sample > 1.5*self.interval:
-            self.samples.clear()
-            self.pred = (None, None, None)
-            self.next_sample = None
+            self.reset_live()
+        if not sample[3].any():
+            self.stable.missing(now)
         if self.next_sample is None or now >= self.next_sample:
             self.samples.append(sample)
             self.pred = infer(self.samples, self.static, self.temporal)
+            if sample[3].any():
+                self.stable.update(self.pred[2],self.pred[0],now)
             self.next_sample = now + self.interval
         if self.trial_start is not None and now >= self.trial_start:
             # Ensayo independiente de la ventana rodante: seis muestras a tiempo fijo.
@@ -198,7 +214,8 @@ class CameraTrial:
             return f"{name}: {ascii_label(p.label)}  | otras: {' '.join(map(ascii_label,p.alternatives))}  | margen {p.margin:.2f}"
         put(predline("ESTATICO",a) if self.target in self.static.classes else
             f"ESTATICO: no aplica a {ascii_label(self.target)}",line,(55,221,253))
-        put(predline("TEMPORAL",b),2*line,(238,139,156))
+        put(f"TEMPORAL: {ascii_label(self.stable.label)} | raw: {ascii_label(b.label if b else None)}"+
+            (" | retenida" if self.stable.latched else " | confirmando"),2*line,(238,139,156))
         put(f"Ventana: {len(self.samples)}/6  | mano: {v.hand if v else '--'}  | validos: {v.valid_frames if v else '--'}  | {self.interval_ms} ms",3*line)
         if self.trial_start is not None:
             status = "PREPARATE..." if now < self.trial_start else f"HAZ {ascii_label(self.trial_target)} AHORA ({len(self.trial_samples)}/6)"
@@ -207,31 +224,33 @@ class CameraTrial:
         else:
             status = "Espacio inicia un ensayo independiente"
         put(f"Objetivo: {ascii_label(self.target)}  | {status}",4*line,(55,221,253))
-        put(f"A/D: letra  Espacio: ensayo  R: limpiar  Q: salir | ensayos: {len(self.trials)}",5*line)
+        put(f"A/D: letra  +/-: tiempo  Espacio: ensayo  R: limpiar  Q: salir",5*line)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, help="Carpeta de los candidatos; por defecto la última ejecución completa.")
-    parser.add_argument("--sample-ms", type=int, default=160, help="Intervalo aproximado entre los seis cuadros (80–500 ms).")
+    parser.add_argument("--temporal-model",type=Path,help="Modelo temporal experimental explícito (opcional).")
+    parser.add_argument("--sample-ms", type=int, default=240, help="Intervalo aproximado entre los seis cuadros (80–500 ms).")
     parser.add_argument("--target", type=str, default="a", help="Letra inicial para ensayos.")
+    parser.add_argument("--confirmations",type=int,choices=(1,2,3),default=2,help="Ventanas consecutivas para confirmar una letra en vivo.")
     parser.add_argument("--source", type=Path, help="Ruta local de LSC70 si no está en la carpeta habitual.")
     args = parser.parse_args(argv)
     if not 80 <= args.sample_ms <= 500:
         parser.error("--sample-ms debe estar entre 80 y 500.")
     run = (args.run or find_run()).resolve()
     static = Candidate(run / "static_candidate.npz", "static")
-    temporal = Candidate(run / "temporal_candidate.npz", "temporal")
+    temporal = Candidate(args.temporal_model or run / "temporal_candidate.npz", "temporal")
     import cv2
     from mediapipe.tasks.python import vision
     from core.detector_comun import ejecutar_detector, obtener_lado_espejado
     trial = CameraTrial(static, temporal, run, args.sample_ms, args.target.casefold(), cv2,
-                        vision.HandLandmarksConnections.HAND_CONNECTIONS, obtener_lado_espejado)
+                        vision.HandLandmarksConnections.HAND_CONNECTIONS, obtener_lado_espejado, args.confirmations)
     from training.lsc70_guide import GuidePanel
     guide = GuidePanel(cv2, args.source)
     print(f"Modelos: {run}\nEstático: {static.model_type} ({len(static.classes)} clases); temporal: {temporal.model_type} ({len(temporal.classes)} clases).")
     print("A/D cambia la letra objetivo. ESPACIO inicia un ensayo: espera HAZ AHORA y realiza la seña.")
-    print("N~ representa Ñ. Margen = diferencia de puntuaciones, NO es probabilidad.")
+    print("N~ representa Ñ. +/- ajusta el tiempo. TEMPORAL retiene la letra; raw muestra la salida instantánea.")
     print("Para salir pulsa Q. No se guardan fotos ni vídeos.",flush=True)
     ejecutar_detector(trial.frame, "Visual Control - LSC70 en vivo", num_manos=2, procesar_tecla=trial.key,
                       render_frame=lambda image: guide.render(image, trial.target, time.monotonic(),

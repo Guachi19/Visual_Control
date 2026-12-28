@@ -50,6 +50,7 @@ OPCIONES = (
     Opcion("lsc70-live", "Probar LSC70 entrenado en cámara", ("-m", "training.live_lsc70"), "Compara los candidatos estático y temporal de la última ejecución completa. No modifica modelos.", camara=True),
     Opcion("lsc70-correct", "Capturar correcciones LSC70", ("-m", "training.capturar_lsc70"), "Captura seis cuadros etiquetados en modo estático o temporal. Guarda solo landmarks locales.", camara=True),
     Opcion("lsc70-retrain", "Reentrenar Ridge con correcciones", ("-m", "training.retrain_lsc70"), "Reentrena con LSC70 y las nuevas capturas; preserva los modelos anteriores y valida por participante."),
+    Opcion("lsc70-optimize-temporal", "Optimizar modelo temporal LSC70", ("-m", "training.optimize_temporal"), "Prueba descriptores de movimiento, ritmos y modelos no lineales. Compara G/H/J/N~/S/Z sin sustituir la base."),
 )
 
 

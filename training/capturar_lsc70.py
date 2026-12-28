@@ -89,6 +89,11 @@ class Capture:
                 self.message="Captura cancelada"
                 return True
             return False
+        if key in (ord("+"),ord("="),ord("-"),ord("_")):
+            self.interval_ms=max(80,min(500,self.interval_ms+(40 if key in (ord("+"),ord("=")) else -40)))
+            self.interval=self.interval_ms/1000.
+            self.message=f"Intervalo {self.interval_ms} ms | ventana {self.interval_ms*5} ms"
+            return True
         if key in (ord("z"),ord("Z"),ord("u"),ord("U")):
             self.edit_last(restore=key in (ord("u"),ord("U")))
             return True
@@ -165,7 +170,7 @@ class Capture:
             status=self.message
         put(status,3,yellow)
         put("M: modo | A/D: letra | Enter: escribir letra | C/Espacio: capturar",4)
-        put("Esc: cancelar captura | Z: retirar | U: restaurar | Q: salir",5)
+        put("+/-: tiempo | Esc: cancelar | Z/U: retirar/restaurar | Q: salir",5)
 
     def render(self,camera):
         shown=self.guide.render(camera,self.label,time.monotonic(),self.interval,self.start,storyboard=True)
@@ -196,7 +201,7 @@ def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode",choices=("static","temporal"),default="temporal")
     parser.add_argument("--target",default=None)
-    parser.add_argument("--sample-ms",type=int,default=160)
+    parser.add_argument("--sample-ms",type=int,default=240)
     parser.add_argument("--source",type=Path)
     parser.add_argument("--output",type=Path,default=CORRECTIONS)
     args=parser.parse_args(argv)

@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
+from application.lsc.temporal_features import transform_temporal, rff_design
 
 HAND_SLOTS = ("Der", "Izq")
 N_FRAMES = 6
@@ -61,15 +62,19 @@ class Candidate:
         if expected_route not in ("static", "temporal"):
             raise ValueError("Ruta desconocida.")
         with np.load(self.path, allow_pickle=False) as d:
-            if int(d["schema_version"]) != 1 or str(d["route"]) != expected_route:
+            schema = int(d["schema_version"])
+            if schema not in (1,2) or (schema==2 and expected_route!="temporal") or str(d["route"]) != expected_route:
                 raise ValueError(f"Modelo incompatible: {self.path}")
+            self.schema = schema
             self.route = str(d["route"])
             self.model_type = str(d["model_type"])
             self.classes = d["classes"].astype(str)
             self.mean = d["mean"].astype(np.float32)
             self.std = d["std"].astype(np.float32)
-            self.params = {k: d[k] for k in ("weights", "centroids", "x_train", "y_train", "k") if k in d}
-        length = STATIC_SIZE if expected_route == "static" else TEMPORAL_SIZE
+            self.transform = str(d["transform"]) if schema==2 else "raw"
+            self.params = {k: d[k] for k in ("weights", "centroids", "x_train", "y_train", "k", "projection", "phase") if k in d}
+        self.input_size = STATIC_SIZE if expected_route == "static" else TEMPORAL_SIZE
+        length = self.input_size if expected_route=="static" else len(transform_temporal(np.zeros(TEMPORAL_SIZE),self.transform))
         if (self.classes.ndim != 1 or len(self.classes) < 2 or len(set(self.classes)) != len(self.classes)
                 or self.mean.shape != (length,) or self.std.shape != (length,)
                 or not np.isfinite(self.mean).all() or not np.isfinite(self.std).all()
@@ -79,6 +84,11 @@ class Candidate:
         if self.model_type == "ridge":
             w = self.params["weights"]
             correct = w.shape == (length + 1, n) and np.isfinite(w).all()
+        elif self.model_type == "rff_ridge":
+            w,proj,phase=(self.params[key] for key in ("weights","projection","phase"))
+            correct = (schema==2 and proj.ndim==2 and proj.shape[0]==length and phase.shape==(proj.shape[1],)
+                       and w.shape==(length+proj.shape[1]+1,n) and np.isfinite(w).all()
+                       and np.isfinite(proj).all() and np.isfinite(phase).all())
         elif self.model_type == "centroid":
             c = self.params["centroids"]
             correct = c.shape == (n, length) and np.isfinite(c).all()
@@ -94,10 +104,14 @@ class Candidate:
 
     def predict(self, vector):
         x = np.asarray(vector)
-        if x.shape != self.mean.shape or not np.isfinite(x).all():
+        if x.shape != (self.input_size,) or not np.isfinite(x).all():
             raise ValueError("Vector inválido para el modelo.")
+        if self.schema==2:
+            x=transform_temporal(x,self.transform)
         z = ((x - self.mean) / self.std).astype(np.float32)
-        if self.model_type == "ridge":
+        if self.model_type in ("ridge","rff_ridge"):
+            if self.model_type=="rff_ridge":
+                z=rff_design(z,self.params["projection"],self.params["phase"])
             scores = np.append(z, 1.0) @ self.params["weights"]
         elif self.model_type == "centroid":
             c = self.params["centroids"]

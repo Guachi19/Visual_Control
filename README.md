@@ -175,7 +175,7 @@ La ventana muestra las dos predicciones, alternativas, margen (diferencia de pun
 - **A/D:** cambia la letra objetivo. **ESPACIO:** inicia un ensayo; tras una breve preparación muestra HAZ AHORA. Mantén una postura estática o ejecuta el movimiento durante la ventana. Cada ensayo se registra una sola vez, incluso si no detecta la mano.
 - **R:** limpia la ventana rodante. **Q:** sale de la cámara.
 - N~ representa Ñ en la pantalla de OpenCV.
-- `--sample-ms 160` (predeterminado) toma seis muestras separadas aproximadamente por 160 ms; puedes probar 80 o 250 ms para adaptar el ritmo. La duración exacta de las muestras originales no se conoce.
+- `--sample-ms 240` (predeterminado) toma seis muestras separadas aproximadamente por 240 ms; puedes probar 80 o 400 ms para adaptar el ritmo. La duración exacta de las muestras originales no se conoce.
 
 Haz varias repeticiones por letra y alterna distancia, iluminación y mano. Las pruebas individuales quedan en `training/runs/live_.../session.json`, con aciertos y fallos separados por modelo; no guardan imágenes ni vídeos. Un ensayo sin predicción cuenta como error, y una letra ausente del modelo no se incluye en su denominador. No equivalen a una evaluación poblacional de precisión.
 
@@ -213,3 +213,23 @@ Las capturas guardan únicamente coordenadas, máscaras, tamaños, etiqueta, mod
 ### Retirar o recuperar una captura
 
 En la opción 17, usa el botón **Eliminar última (Z)** o la tecla Z para retirar la última captura válida de la letra y el modo seleccionados, incluso de una sesión previa. **Restaurar (U)** recupera la última captura retirada de esa letra y modo. Los archivos retirados se mueven a `training/datasets/processed/lsc70_corrections/discarded/`, que no se consulta durante el entrenamiento. No se borran ni se editan LSC70, el CSV antiguo ni los modelos. El contador se actualiza inmediatamente. Durante un ensayo en curso, Esc cancela la captura sin guardarla; durante la edición de letras o un ensayo los botones de retirada no actúan. Cierra la cámara antes de actualizar el código.
+
+## Estabilidad y optimización de señas dinámicas
+
+Las opciones 16 y 17 usan ahora 240 ms entre muestras (seis cuadros durante aproximadamente 1,2 s). Las teclas **+/-** modifican el intervalo en pasos de 40 ms, entre 80 y 500 ms, antes del ensayo. Las capturas guardan el intervalo individual. La guía usa la misma duración.
+
+En la opción 16, **TEMPORAL** es la lectura estabilizada y **raw** la salida instantánea del clasificador. Se requieren dos ventanas coincidentes por defecto. Una seña dinámica confirmada se retiene al detener el movimiento, aunque raw cambie. Se rearma tras detectar otro movimiento después de una pausa, un cambio de mano, pérdida de mano durante aproximadamente 0,65 s o R. La compuerta estima movimiento de muñeca y cambios de postura en unidades de palma; sus umbrales son iniciales y requieren validación en cámara. No usa la letra objetivo para decidir el resultado. Los ensayos de Espacio siguen evaluando el clasificador sin el filtro para que las métricas sean comparables. `--confirmations 1` permite probar una confirmación más rápida.
+
+**19 — Optimizar modelo temporal LSC70** compara 27 configuraciones, usando solo la partición de entrenamiento y las capturas correctivas temporales. Evalúa características originales y derivadas de velocidad/trayectoria, deformaciones monotónicas del ritmo, mayor peso para G/H/J/Ñ/S/Z y una capa no lineal compacta RFF con Ridge. No necesita volver a extraer las imágenes ni instalar paquetes adicionales. Selecciona por F1 macro de las letras dinámicas en validación con hasta dos puntos porcentuales de pérdida de F1 global; si no supera a la base bajo ese criterio, conserva la base y guarda el mejor candidato experimental por separado. El modelo estático se copia intacto. Consulta `training/runs/temporal_.../temporal_report.json` para ver el antes/después por letra. La opción 16 carga la última ejecución completa y permite seleccionar una anterior con `--run`. Cuando exista un `temporal_experimental.npz`, se puede probar explícitamente mediante `--temporal-model "RUTA_AL_ARCHIVO"`.
+
+```powershell
+.\.venv\Scripts\python.exe -m training.optimize_temporal
+.\.venv\Scripts\python.exe -m training.live_lsc70 --sample-ms 320
+```
+
+Los resultados de test son comparaciones sobre la partición fija previa, por lo que la comprobación definitiva requiere ensayos nuevos en cámara, idealmente con otros usuarios. Las variaciones de ritmo interpolan seis cuadros originales; no generan gestos nuevos ni garantizan una mejora. 
+
+- `application/lsc/temporal_features.py`: características, Fourier aleatorias, compuerta temporal y deformación cronológica.
+- `application/lsc/lsc70_inference.py`: compatibilidad con candidatos originales y esquema 2.
+- `training/optimize_temporal.py`: búsqueda de modelos y métricas por letra.
+- `tests/test_temporal_optimization.py`: pruebas de retención, rearme, transformación, inferencia y preservación de candidatos.
