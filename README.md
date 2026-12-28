@@ -159,3 +159,26 @@ El límite de cuatro horas es máximo, no una duración obligatoria. Si termina 
 | `tests/test_lsc70_benchmark.py` | Pruebas sintéticas del benchmark, aislamiento de participantes y supervisor. |
 
 Más adelante: validar en cámara real, entrenar un clasificador temporal recurrente o convolucional si los datos lo justifican, y preparar un importador separado para LSC70W. No se combinan los datos recortados ANH con AN como si fueran ejemplos independientes.
+
+## Prueba en vivo de los modelos LSC70
+
+Después de terminar la cola nocturna, abre `testing_modules.bat` y selecciona **16 — Probar LSC70 entrenado en cámara**. Equivalente:
+
+```powershell
+.\.venv\Scripts\python.exe -m training.live_lsc70
+```
+
+Busca la última ejecución `overnight_*` completa que contenga ambos candidatos. También puedes indicar `--run "training/runs/overnight_..."`. No vuelve a entrenar ni modifica el modelo original.
+
+La ventana muestra las dos predicciones, alternativas, margen (diferencia de puntuación, no probabilidad calibrada), mano dominante y cantidad de cuadros válidos. Replica exactamente el preprocesamiento LSC70AN del benchmark: seis cuadros, normalización por palma, reflejo de la mano izquierda, desplazamiento de muñeca, interpolación de cuadros faltantes, y las medias y desviaciones originales. Por ahora es un prototipo sin rechazo de gestos ajenos a LSC. El modelo estático no incluye las letras dinámicas; para estas observa el temporal.
+
+- **A/D:** cambia la letra objetivo. **ESPACIO:** inicia un ensayo; tras una breve preparación muestra HAZ AHORA. Mantén una postura estática o ejecuta el movimiento durante la ventana. Cada ensayo se registra una sola vez, incluso si no detecta la mano.
+- **R:** limpia la ventana rodante. **Q:** sale de la cámara.
+- N~ representa Ñ en la pantalla de OpenCV.
+- `--sample-ms 160` (predeterminado) toma seis muestras separadas aproximadamente por 160 ms; puedes probar 80 o 250 ms para adaptar el ritmo. La duración exacta de las muestras originales no se conoce.
+
+Haz varias repeticiones por letra y alterna distancia, iluminación y mano. Las pruebas individuales quedan en `training/runs/live_.../session.json`, con aciertos y fallos separados por modelo; no guardan imágenes ni vídeos. Un ensayo sin predicción cuenta como error, y una letra ausente del modelo no se incluye en su denominador. No equivalen a una evaluación poblacional de precisión.
+
+- `application/lsc/lsc70_inference.py`: carga y ejecuta candidatos sin dataset; transforma las secuencias.
+- `training/live_lsc70.py`: cámara de evaluación, selección y registro de ensayos.
+- `tests/test_live_lsc70.py`: comprueba paridad de características y predicciones con el benchmark.

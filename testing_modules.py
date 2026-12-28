@@ -47,6 +47,7 @@ OPCIONES = (
     Opcion("lsc70-scan", "Verificar carpeta LSC70", ("-m", "training.importers.lsc70", "--scan-only"), "Revisa las secuencias, etiquetas y participantes sin usar la cámara."),
     Opcion("lsc70-import", "Importar landmarks LSC70", ("-m", "training.importers.lsc70"), "Procesa las imágenes de LSC70AN y guarda landmarks en datasets/processed/. No modifica el modelo actual."),
     Opcion("overnight", "Entrenamiento nocturno (4 h)", ("-m", "training.overnight"), "Importa LSC70 si falta, audita y compara clasificadores; guarda resultados locales. Máximo 4 horas."),
+    Opcion("lsc70-live", "Probar LSC70 entrenado en cámara", ("-m", "training.live_lsc70"), "Compara los candidatos estático y temporal de la última ejecución nocturna. No modifica modelos.", camara=True),
 )
 
 

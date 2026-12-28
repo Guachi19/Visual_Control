@@ -1,0 +1,113 @@
+"""Inferencia de los candidatos LSC70 v1, sin dataset ni MediaPipe importado."""
+from dataclasses import dataclass
+from pathlib import Path
+import numpy as np
+
+HAND_SLOTS = ("Der", "Izq")
+N_FRAMES = 6
+STATIC_SIZE = 63
+TEMPORAL_SIZE = 6 * (63 + 2) + 6
+
+
+@dataclass(frozen=True)
+class SequenceFeatures:
+    static: np.ndarray
+    temporal: np.ndarray
+    hand: str
+    valid_frames: int
+
+
+def sequence_features(features, points, sizes, valid):
+    """Replica el preprocesamiento del benchmark que produjo los NPZ actuales."""
+    f = np.asarray(features, dtype=np.float32)
+    p = np.asarray(points, dtype=np.float32)
+    s = np.asarray(sizes, dtype=np.int32)
+    v = np.asarray(valid, dtype=bool).copy()
+    if (f.shape != (6, 2, 63) or p.shape != (6, 2, 21, 3)
+            or s.shape != (6, 2) or v.shape != (6, 2)):
+        raise ValueError("Se esperan seis fotogramas y dos slots de manos.")
+    v &= np.isfinite(f).all(axis=-1) & np.isfinite(p).all(axis=(-1, -2))
+    xy = p[..., :2] * s[:, None, None, :]
+    palms = np.linalg.norm(xy[..., 5, :] - xy[..., 17, :], axis=-1)
+    v &= np.isfinite(palms) & (palms > 0)
+    h = max(range(2), key=lambda h: (v[:, h].sum(), np.median(palms[v[:, h], h]) if v[:, h].any() else 0))
+    mask = v[:, h]
+    if mask.sum() < 4:
+        return None
+    values = f[mask, h].copy()
+    wrist = xy[mask, h, 0, :].copy()
+    if h == 1:
+        values[:, 0::3] *= -1
+        wrist[:, 0] *= -1
+    motion = (wrist - wrist[0]) / np.median(palms[mask, h])
+    frames = np.flatnonzero(mask)
+    combined = np.column_stack((values, motion))
+    interp = np.column_stack([np.interp(np.arange(6), frames, col) for col in combined.T])
+    return SequenceFeatures(values.mean(axis=0), np.concatenate((interp.ravel(), mask.astype(float))),
+                            HAND_SLOTS[h], int(mask.sum()))
+
+
+@dataclass(frozen=True)
+class Prediction:
+    label: str
+    alternatives: tuple
+    margin: float
+
+
+class Candidate:
+    """Carga candidatos compactos del benchmark y conserva su normalización."""
+    def __init__(self, path, expected_route):
+        self.path = Path(path)
+        if expected_route not in ("static", "temporal"):
+            raise ValueError("Ruta desconocida.")
+        with np.load(self.path, allow_pickle=False) as d:
+            if int(d["schema_version"]) != 1 or str(d["route"]) != expected_route:
+                raise ValueError(f"Modelo incompatible: {self.path}")
+            self.route = str(d["route"])
+            self.model_type = str(d["model_type"])
+            self.classes = d["classes"].astype(str)
+            self.mean = d["mean"].astype(np.float32)
+            self.std = d["std"].astype(np.float32)
+            self.params = {k: d[k] for k in ("weights", "centroids", "x_train", "y_train", "k") if k in d}
+        length = STATIC_SIZE if expected_route == "static" else TEMPORAL_SIZE
+        if (self.classes.ndim != 1 or len(self.classes) < 2 or len(set(self.classes)) != len(self.classes)
+                or self.mean.shape != (length,) or self.std.shape != (length,)
+                or not np.isfinite(self.mean).all() or not np.isfinite(self.std).all()
+                or not (self.std > 0).all()):
+            raise ValueError(f"Normalización o clases inválidas: {self.path}")
+        n = len(self.classes)
+        if self.model_type == "ridge":
+            w = self.params["weights"]
+            correct = w.shape == (length + 1, n) and np.isfinite(w).all()
+        elif self.model_type == "centroid":
+            c = self.params["centroids"]
+            correct = c.shape == (n, length) and np.isfinite(c).all()
+        elif self.model_type == "knn":
+            x, y, k = (self.params[key] for key in ("x_train", "y_train", "k"))
+            correct = (x.ndim == 2 and x.shape[1] == length and y.shape == (len(x),)
+                       and np.issubdtype(y.dtype, np.integer) and np.isfinite(x).all()
+                       and (y >= 0).all() and (y < n).all() and 1 <= int(k) <= len(x))
+        else:
+            correct = False
+        if not correct:
+            raise ValueError(f"Parámetros de clasificador inválidos: {self.path}")
+
+    def predict(self, vector):
+        x = np.asarray(vector)
+        if x.shape != self.mean.shape or not np.isfinite(x).all():
+            raise ValueError("Vector inválido para el modelo.")
+        z = ((x - self.mean) / self.std).astype(np.float32)
+        if self.model_type == "ridge":
+            scores = np.append(z, 1.0) @ self.params["weights"]
+        elif self.model_type == "centroid":
+            c = self.params["centroids"]
+            scores = -((c * c).sum(axis=1) + (z*z).sum() - 2 * c @ z)
+        else:
+            ref = self.params["x_train"]
+            dist = (ref*ref).sum(axis=1) + (z*z).sum() - 2 * ref @ z
+            k = int(self.params["k"])
+            ix = np.argpartition(dist, k-1)[:k]
+            scores = np.bincount(self.params["y_train"][ix], minlength=len(self.classes)).astype(float)
+        order = np.argsort(-scores, kind="stable")
+        return Prediction(str(self.classes[order[0]]), tuple(str(c) for c in self.classes[order[1:3]]),
+                          float(scores[order[0]] - scores[order[1]]))
