@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector, obtener_lado_espejado
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
 
 RANGO_PELLIZCO_PALMA = 0.15
 RANGO_MAXIMO_PALMA = 1.5

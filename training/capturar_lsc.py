@@ -2,21 +2,14 @@
 
 import csv
 from collections import Counter
-from pathlib import Path
 
 import cv2
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector, obtener_lado_espejado
-from lsc_clasificador import normalizar_landmarks
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
+from application.lsc.lsc_clasificador import normalizar_landmarks
 
-RUTA_DATOS = Path(__file__).parent / "datos_lsc.csv"
-COLUMNAS = ["etiqueta", "confianza"]
-COLUMNAS.extend(
-    f"{eje}{indice}"
-    for indice in range(21)
-    for eje in ("x", "y", "z")
-)
+from training.dataset import COLUMNAS, RUTA_DATOS
 
 
 class CapturadorLSC:
@@ -224,6 +217,7 @@ def iniciar_captura():
     Los landmarks se guardan localmente en ``datos_lsc.csv``; no se guardan
     fotogramas ni imágenes.
     """
+    RUTA_DATOS.parent.mkdir(parents=True, exist_ok=True)
     archivo_existe = RUTA_DATOS.exists() and RUTA_DATOS.stat().st_size > 0
     if archivo_existe:
         with RUTA_DATOS.open("r", newline="", encoding="utf-8") as entrada:

@@ -1,12 +1,12 @@
 """Normalización de landmarks y clasificador de vecinos cercanos para LSC."""
 
-from pathlib import Path
-
 import numpy as np
+
+from core.paths import MODELS_DIR
 
 INDICES_PALMA = (5, 17)
 NUM_CARACTERISTICAS = 21 * 3
-RUTA_MODELO = Path(__file__).parent / "models" / "lsc_knn.npz"
+RUTA_MODELO = MODELS_DIR / "lsc_knn.npz"
 
 
 def normalizar_landmarks(puntos_mano, ancho, alto):
@@ -84,7 +84,7 @@ class ClasificadorLSC:
         if not ruta.is_file():
             raise FileNotFoundError(
                 f"No se encontro el modelo LSC: {ruta}\n"
-                "Ejecuta entrenar_lsc.py para generarlo."
+                "Ejecuta python main.py entrenar-lsc para generarlo."
             )
         with np.load(ruta, allow_pickle=False) as archivo:
             return cls(archivo["caracteristicas"], archivo["etiquetas"])

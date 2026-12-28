@@ -1,6 +1,6 @@
 """Prueba mínima para confirmar que la cámara puede abrirse."""
 
-from detector_comun import ejecutar_camara
+from core.detector_comun import ejecutar_camara
 
 
 if __name__ == "__main__":

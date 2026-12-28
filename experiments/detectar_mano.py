@@ -3,7 +3,7 @@
 import cv2
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector
+from core.detector_comun import ejecutar_detector
 
 
 def procesar_imagen(imagen, resultados):

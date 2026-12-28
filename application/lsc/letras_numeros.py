@@ -4,10 +4,10 @@ import time
 
 import cv2
 
-from LSC import crear_procesador
-from detector_comun import ejecutar_detector, obtener_lado_espejado
-from lsc_clasificador import ClasificadorLSC, normalizar_landmarks
-from numeros import procesar_imagen as procesar_numeros
+from application.lsc.lsc import crear_procesador
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
+from application.lsc.lsc_clasificador import ClasificadorLSC, normalizar_landmarks
+from application.lsc.numeros import procesar_imagen as procesar_numeros
 
 DURACION_CIERRE_Q = 2.5
 

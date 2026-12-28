@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector, obtener_lado_espejado
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
 
 UMBRALES_EXTENSION = {
     "I": 170,

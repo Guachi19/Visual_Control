@@ -5,8 +5,8 @@ from collections import Counter
 
 import numpy as np
 
-from capturar_lsc import COLUMNAS, RUTA_DATOS
-from lsc_clasificador import NUM_CARACTERISTICAS, RUTA_MODELO, ClasificadorLSC
+from training.dataset import COLUMNAS, RUTA_DATOS
+from application.lsc.lsc_clasificador import NUM_CARACTERISTICAS, RUTA_MODELO, ClasificadorLSC
 
 RNG_SEMILLA = 42
 FRACCION_PRUEBA = 0.2

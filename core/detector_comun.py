@@ -1,6 +1,5 @@
 """Captura de cámara y configuración compartida del detector de manos."""
 
-from pathlib import Path
 import time
 
 import cv2
@@ -8,7 +7,9 @@ import mediapipe as mp
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
 
-RUTA_MODELO = Path(__file__).parent / "models" / "hand_landmarker.task"
+from core.paths import MODELS_DIR
+
+RUTA_MODELO = MODELS_DIR / "hand_landmarker.task"
 
 
 def obtener_lado_espejado(nombre_categoria):
@@ -99,7 +100,7 @@ def ejecutar_detector(
     if not RUTA_MODELO.is_file():
         raise FileNotFoundError(
             f"No se encontro el modelo de manos: {RUTA_MODELO}\n"
-            "Ejecuta detectar_mano.py despues de descargar el modelo."
+            "Coloca el modelo en models/ y ejecuta python main.py mano."
         )
 
     opciones = vision.HandLandmarkerOptions(

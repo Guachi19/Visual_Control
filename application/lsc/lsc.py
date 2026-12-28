@@ -3,8 +3,8 @@
 import cv2
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector, obtener_lado_espejado
-from lsc_clasificador import ClasificadorLSC, normalizar_landmarks
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
+from application.lsc.lsc_clasificador import ClasificadorLSC, normalizar_landmarks
 
 
 def crear_procesador(clasificador):

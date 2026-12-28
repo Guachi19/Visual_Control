@@ -3,7 +3,7 @@
 import cv2
 from mediapipe.tasks.python import vision
 
-from detector_comun import ejecutar_detector, obtener_lado_espejado
+from core.detector_comun import ejecutar_detector, obtener_lado_espejado
 
 
 def procesar_imagen(imagen, resultados):
