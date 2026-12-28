@@ -38,6 +38,7 @@ class VisualControl:
         self.announcer = Announcer(root.bell)
         self.icons = load_icons(root)
         self.cards = {}
+        self.card_shells = {}
         self.navigation = {}
         self.page = ""
         self.closed = False
@@ -47,7 +48,7 @@ class VisualControl:
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         width, height = min(1140, max(700, sw - 65)), min(750, max(480, sh - 95))
         root.geometry(f"{width}x{height}+{max(0, (sw-width)//2)}+{max(0,(sh-height)//2-20)}")
-        root.minsize(700, 450)
+        root.minsize(min(700, width), min(450, height))
         root.protocol("WM_DELETE_WINDOW", self.close_window)
         # Icons in the native taskbar/window. The brand is drawn separately.
         root.iconphoto(True, self.icons["dark", "eye"])
@@ -192,6 +193,7 @@ class VisualControl:
         for child in self.content.winfo_children():
             child.destroy()
         self.cards.clear()
+        self.card_shells.clear()
         self.canvas.yview_moveto(0)
         for page, button in self.navigation.items():
             button.configure(bg=PURPLE if page == name else MENU,
@@ -214,8 +216,11 @@ class VisualControl:
         self.mode_grid = tk.Frame(self.content, bg=PURPLE)
         self.mode_grid.pack(fill="x")
         for mode, info in MODES.items():
-            card = tk.Frame(self.mode_grid, bg=DARK, padx=12, pady=12, highlightthickness=2,
+            shadow = tk.Frame(self.mode_grid, bg=SHADOW)
+            card = tk.Frame(shadow, bg=DARK, padx=12, pady=12, highlightthickness=2,
                             highlightbackground=DARK)
+            card.pack(fill="both", expand=True, padx=(0, 3), pady=(0, 3))
+            self.card_shells[mode] = shadow
             top = tk.Frame(card, bg=DARK)
             top.pack(fill="x")
             tk.Label(top, image=self.icons["yellow", info.icon], bg=DARK).pack(side="left")
@@ -237,13 +242,13 @@ class VisualControl:
 
     def _arrange_cards(self, width):
         columns = 3 if width >= 780 else 2 if width >= 520 else 1
-        if getattr(self, "card_columns", None) == columns and all(card.winfo_manager() for card,_ in self.cards.values()):
+        if getattr(self, "card_columns", None) == columns and all(shell.winfo_manager() for shell in self.card_shells.values()):
             return
         self.card_columns = columns
         for c in range(3):
             self.mode_grid.columnconfigure(c, weight=1 if c < columns else 0, uniform="mode" if c < columns else "")
-        for i, (card, _) in enumerate(self.cards.values()):
-            card.grid(row=i//columns, column=i%columns, sticky="nsew", padx=(0, 8), pady=(0, 8))
+        for i, shell in enumerate(self.card_shells.values()):
+            shell.grid(row=i//columns, column=i%columns, sticky="nsew", padx=(0, 8), pady=(0, 8))
 
     def _section(self, parent, title, description):
         card = tk.Frame(parent, bg=DARK, padx=14, pady=12)

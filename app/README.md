@@ -69,4 +69,4 @@ No se ha definido aún qué postura exacta reconocerá el detector como control 
 - `../Visual_Control.bat`: arranque por doble clic.
 - `../tests/test_app.py`: pruebas offline de estados, datos y lógica.
 
-Colores: #9C8BEE, #414152, #68687D, #FDDD37 y #921F17. Se añaden neutros de alto contraste para texto auxiliar; el rojo se reserva para salir/acciones delicadas. El logo VC de la barra lateral es original.
+Colores: #9C8BEE, #414152, #68687D, #FDDD37 y #921F17. Se añaden neutros de alto contraste para texto auxiliar; el rojo se utiliza como sombra fina en las tarjetas y para salir/acciones delicadas. El logo VC de la barra lateral es original.
