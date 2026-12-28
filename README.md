@@ -186,3 +186,26 @@ Haz varias repeticiones por letra y alterna distancia, iluminación y mano. Las 
 ### Guía visual de letras
 
 La opción 16 muestra un panel lateral con una referencia local de la letra objetivo: una foto para las estáticas y seis imágenes ordenadas en bucle para las dinámicas. A/D actualiza la referencia; al iniciar un ensayo, la animación se sincroniza con la ventana de captura. Se priorizan secuencias de entrenamiento del NPZ procesado con detecciones válidas y se recorta la mano manteniendo un encuadre común en el movimiento. Si falta el índice, se buscan secuencias de entrenamiento en el dataset bruto. Si no existe LSC70AN local, la prueba sigue funcionando sin referencia y muestra un aviso. Puedes indicar `--source "RUTA_A_LSC70"`. No se copian ni publican fotos. `training/lsc70_guide.py` implementa la selección de ejemplos, la animación y el panel; `tests/test_lsc70_guide.py` verifica el orden, las rutas, la selección y el respaldo sin dataset.
+
+## Correcciones LSC70 y regresión Ridge
+
+El antiguo capturador (opción 8) y entrenamiento 1-NN (opción 9) solo utilizan `datos_lsc.csv`, independiente de LSC70. No se borra ni se mezcla ese CSV con el entrenamiento nuevo.
+
+- **17 — Capturar correcciones LSC70**: elige M (modo estático/temporal), A/D (recorrer letras) o Enter para escribir la etiqueta. [ representa Ñ. C o Espacio inicia una captura; se deben observar al menos cinco de seis muestras de la misma mano. Esc cancela y Q sale. En estático, mantiene la postura; en temporal, realiza el movimiento o mantén la postura si se trata de una letra estática. La guía incluye la animación y seis miniaturas numeradas para las letras dinámicas. Por defecto comienza en temporal H; las letras dinámicas no se pueden etiquetar como estáticas.
+- **18 — Reentrenar Ridge con correcciones**: compara Ridge con distintos pesos para las correcciones y distintos coeficientes de regularización. Las capturas se usan exclusivamente en el train de su ruta; el val y test original de LSC70 por participante permanece intacto. Selecciona por recuperación media de las letras corregidas en validación, admitiendo hasta 0.03 puntos absolutos de pérdida F1 macro; si ninguna variante cumple, conserva el candidato anterior. El test se consulta solo después de seleccionar. Si una ruta no tiene capturas, se copia su candidato base sin modificarlo.
+- **16 — Probar LSC70 entrenado en cámara**: carga la última ejecución completa (original o corregida), con posibilidad de volver a la base usando `--run "training/runs/overnight_..."`. Para un objetivo dinámico, el panel estático indica que no aplica.
+
+Ejemplo por consola:
+
+```powershell
+.\.venv\Scripts\python.exe -m training.capturar_lsc70 --mode temporal --target h
+.\.venv\Scripts\python.exe -m training.retrain_lsc70
+.\.venv\Scripts\python.exe -m training.live_lsc70
+```
+
+Las capturas guardan únicamente coordenadas, máscaras, tamaños, etiqueta, modo y datos de sesión en archivos NPZ separados bajo `training/datasets/processed/lsc70_corrections/` (ignorado por Git). No se guardan fotos ni vídeos. Se generan candidatos aislados en `training/runs/corrected_.../` y un `correction_report.json` comparando la base y la versión corregida; no se sustituyen los modelos originales. Para H/K, captura ambas letras en temporal y repite con la misma velocidad y distintas sesiones; solo captura K en estático si quieres corregir esa ruta también. No se garantiza una mejora en cámara hasta probarla con ensayos nuevos.
+
+- `training/lsc70_corrections.py`: esquema y almacenamiento de secuencias correctivas.
+- `training/capturar_lsc70.py`: captura por modo y letra, con guía visual.
+- `training/retrain_lsc70.py`: reentrenamiento Ridge, validación y protección de candidatos originales.
+- `tests/test_lsc70_corrections.py`: pruebas offline de almacenamiento, selección de ruta y reentrenamiento.

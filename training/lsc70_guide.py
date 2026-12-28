@@ -163,7 +163,7 @@ class GuidePanel:
         if self.library.error:
             print("Guía visual no disponible:", self.library.error, flush=True)
 
-    def render(self, camera, label, now, interval, trial_start=None):
+    def render(self, camera, label, now, interval, trial_start=None, storyboard=False):
         cv = self.cv
         if label != self.label:
             self.label = label
@@ -188,13 +188,29 @@ class GuidePanel:
         if self.images and y1 > y0:
             elapsed = now-(trial_start if trial_start is not None else self.started)
             index = animation_index(len(self.images),elapsed,interval,active=trial_start is not None)
+            # En el capturador se muestran también los seis pasos numerados.
+            strip = storyboard and dynamic and len(self.images) == 6 and height >= 330
+            strip_top = y1 - min(128, (y1-y0)//2) if strip else y1
             image = self.images[index]
             h,w = image.shape[:2]
-            factor = min((width-24)/w,(y1-y0)/h)
+            factor = min((width-24)/w,(strip_top-y0)/h)
             rw,rh = max(1,round(w*factor)),max(1,round(h*factor))
             resized=cv.resize(image,(rw,rh),interpolation=cv.INTER_AREA if factor<1 else cv.INTER_LINEAR)
-            x=(width-rw)//2; y=y0+(y1-y0-rh)//2
+            x=(width-rw)//2; y=y0+(strip_top-y0-rh)//2
             panel[y:y+rh,x:x+rw]=resized
+            if strip:
+                cell_w = (width-24)//3
+                cell_h = (y1-strip_top)//2
+                for j, still in enumerate(self.images):
+                    sh,sw = still.shape[:2]
+                    f = min((cell_w-8)/sw, (cell_h-14)/sh)
+                    tw,th = max(1,round(sw*f)),max(1,round(sh*f))
+                    thumb = cv.resize(still,(tw,th),interpolation=cv.INTER_AREA if f<1 else cv.INTER_LINEAR)
+                    tx = 12+(j%3)*cell_w+(cell_w-tw)//2
+                    ty = strip_top+(j//3)*cell_h
+                    panel[ty:ty+th,tx:tx+tw] = thumb
+                    cv.putText(panel,str(j+1),(tx,ty+th+11),cv.FONT_HERSHEY_SIMPLEX,.35,
+                               yellow if j==index else light,1,cv.LINE_AA)
             if dynamic:
                 put(f"Paso {index+1}/{len(self.images)}",height-35,yellow)
             else:

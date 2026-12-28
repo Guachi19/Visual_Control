@@ -1,0 +1,100 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from types import SimpleNamespace
+
+import numpy as np
+
+from training.lsc70_corrections import save_correction, load_corrections, labels_for
+from training.capturar_lsc70 import Capture
+from training.retrain_lsc70 import retrain
+from training.benchmark_lsc70 import benchmark
+from training.live_lsc70 import find_run
+
+
+def sequence(value, count=6):
+    rng=np.random.default_rng(42)
+    rows=[]
+    for i in range(6):
+        f=np.full((2,63),np.nan,np.float32)
+        p=np.full((2,21,3),np.nan,np.float32)
+        v=np.zeros(2,bool)
+        if i<count:
+            f[0]=value+rng.normal(0,.01,63)
+            p[0]=.2
+            p[0,5,0]=.4
+            p[0,:,1]+=.005*i
+            v[0]=True
+        rows.append((f,p,np.array([640,480],np.int32),v))
+    return rows
+
+
+class CorrectionTests(unittest.TestCase):
+    def test_storage_and_route_guard(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)
+            self.assertNotIn("h",labels_for("static"))
+            self.assertIn("h",labels_for("temporal"))
+            with self.assertRaises(ValueError):
+                save_correction(sequence(1),"static","h",160,path)
+            with self.assertRaises(ValueError):
+                save_correction(sequence(1,4),"temporal","h",160,path)
+            file=save_correction(sequence(1),"temporal","h",160,path)
+            self.assertTrue(file.is_file())
+            with np.load(file,allow_pickle=False) as d:
+                self.assertEqual(d["landmarks"].shape,(6,2,21,3))
+                self.assertNotIn("images",d)
+            save_correction(sequence(2),"static","k",160,path)
+            rows,errors=load_corrections(path)
+            self.assertEqual(errors,[])
+            self.assertEqual(rows["temporal"][0][1],"h")
+            self.assertEqual(rows["static"][0][0].shape,(63,))
+
+    def test_capture_switch_and_typed_label(self):
+        with tempfile.TemporaryDirectory() as folder:
+            capture=Capture(None,(),None,"temporal","h",160,Path(folder),None)
+            self.assertTrue(capture.key(ord("m")))
+            self.assertEqual(capture.mode,"static")
+            capture.key(13);capture.key(ord("h"));capture.key(13)
+            self.assertNotEqual(capture.label,"h")
+            capture.key(13);capture.key(ord("k"));capture.key(13)
+            self.assertEqual(capture.label,"k")
+            capture.key(ord("m"));capture.key(13);capture.key(ord("h"));capture.key(13)
+            self.assertEqual(capture.label,"h")
+            capture.key(32)
+            self.assertIsNotNone(capture.start)
+            capture.key(27)
+            self.assertIsNone(capture.start)
+
+    def test_retrain_preserves_baseline_and_holdout(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            labels=np.tile(["a","h","k"],3)
+            splits=np.repeat(["train","validation","test"],3)
+            sequences=[sequence(i%3) for i in range(9)]
+            arrays=[tuple(np.stack(col) for col in zip(*seq)) for seq in sequences]
+            features,points,sizes,valid=(np.stack(col) for col in zip(*arrays))
+            dataset=root/"data.npz"
+            np.savez(dataset,labels=labels,participants=np.repeat(["p1","p2","p3"],3),
+                     split=splits,features=features,landmarks=points,image_sizes=sizes,
+                     valid_mask=valid,hand_slots=["Der","Izq"])
+            baseline=root/"overnight_20260101"
+            benchmark(dataset,baseline)
+            (baseline/"status.json").write_text(json.dumps({"status":"completed"}))
+            old=(baseline/"temporal_candidate.npz").read_bytes()
+            corrections=root/"corrections"
+            save_correction(sequence(1),"temporal","h",160,corrections)
+            save_correction(sequence(2),"temporal","k",160,corrections)
+            output=root/"corrected_20260102"
+            report=retrain(dataset,corrections,baseline,output)
+            self.assertEqual((baseline/"temporal_candidate.npz").read_bytes(),old)
+            self.assertEqual(report["routes"]["temporal"]["corrections_by_label"],{"h":1,"k":1})
+            self.assertEqual(report["routes"]["static"]["selection"]["type"],"baseline")
+            self.assertEqual(report["routes"]["temporal"]["test"]["samples"],3)
+            self.assertEqual(find_run(root),output)
+            self.assertEqual(find_run(root,include_corrected=False),baseline)
+
+
+if __name__=="__main__":
+    unittest.main()

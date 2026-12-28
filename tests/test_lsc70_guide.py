@@ -92,6 +92,10 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(shown.shape,(480,952,3))
         self.assertFalse(camera.any())
         self.assertTrue(shown[:,640:].any())
+        guide.library=SimpleNamespace(load=lambda label,cv: [np.full((64,80,3),i+1,np.uint8) for i in range(6)])
+        storyboard=guide.render(camera,"h",2.,.16,storyboard=True)
+        self.assertEqual(storyboard.shape,shown.shape)
+        self.assertTrue(storyboard[:,640:].any())
 
     def test_missing_data_still_opens_guide(self):
         with tempfile.TemporaryDirectory() as folder:

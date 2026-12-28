@@ -39,7 +39,7 @@ OPCIONES = (
     modo("camara", "Prueba de cámara", "Abre la cámara sin detector."),
     modo("mano", "Detectar una mano", "Dibuja puntos articulares de una sola mano."),
     modo("dos-manos", "Detectar dos manos", "Dibuja ambas manos y sus lados."),
-    modo("capturar-lsc", "Capturar ejemplos LSC", "Añade ejemplos etiquetados al CSV.", modifica=True),
+    modo("capturar-lsc", "Capturar LSC antiguo (CSV)", "Captura estática del modelo antiguo, independiente de LSC70.", modifica=True),
     modo("entrenar-lsc", "Entrenar clasificador LSC", "Evalúa y reemplaza models/lsc_knn.npz.", camara=False, modifica=True),
     Opcion("auditar-lsc", "Auditar dataset LSC", ("-m", "training.auditar_lsc"), "Comprueba filas, clases y duplicados."),
     Opcion("evaluar-lsc", "Evaluación ordinal LSC", ("-m", "training.auditar_lsc", "--holdout"), "Evalúa el último 20% de cada clase sin modificar el modelo."),
@@ -47,7 +47,9 @@ OPCIONES = (
     Opcion("lsc70-scan", "Verificar carpeta LSC70", ("-m", "training.importers.lsc70", "--scan-only"), "Revisa las secuencias, etiquetas y participantes sin usar la cámara."),
     Opcion("lsc70-import", "Importar landmarks LSC70", ("-m", "training.importers.lsc70"), "Procesa las imágenes de LSC70AN y guarda landmarks en datasets/processed/. No modifica el modelo actual."),
     Opcion("overnight", "Entrenamiento nocturno (4 h)", ("-m", "training.overnight"), "Importa LSC70 si falta, audita y compara clasificadores; guarda resultados locales. Máximo 4 horas."),
-    Opcion("lsc70-live", "Probar LSC70 entrenado en cámara", ("-m", "training.live_lsc70"), "Compara los candidatos estático y temporal de la última ejecución nocturna. No modifica modelos.", camara=True),
+    Opcion("lsc70-live", "Probar LSC70 entrenado en cámara", ("-m", "training.live_lsc70"), "Compara los candidatos estático y temporal de la última ejecución completa. No modifica modelos.", camara=True),
+    Opcion("lsc70-correct", "Capturar correcciones LSC70", ("-m", "training.capturar_lsc70"), "Captura seis cuadros etiquetados en modo estático o temporal. Guarda solo landmarks locales.", camara=True),
+    Opcion("lsc70-retrain", "Reentrenar Ridge con correcciones", ("-m", "training.retrain_lsc70"), "Reentrena con LSC70 y las nuevas capturas; preserva los modelos anteriores y valida por participante."),
 )
 
 

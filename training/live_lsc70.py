@@ -15,9 +15,12 @@ from core.paths import PROJECT_ROOT
 RUNS = PROJECT_ROOT / "training" / "runs"
 
 
-def find_run(root=RUNS):
+def find_run(root=RUNS, include_corrected=True):
     if root.exists():
-        for folder in sorted(root.glob("overnight_*"), reverse=True):
+        folders = list(root.glob("overnight_*"))
+        if include_corrected:
+            folders += list(root.glob("corrected_*"))
+        for folder in sorted(folders, key=lambda p: p.name.partition("_")[2], reverse=True):
             if not all((folder / (route+"_candidate.npz")).is_file() for route in ("static", "temporal")):
                 continue
             try:
@@ -26,7 +29,7 @@ def find_run(root=RUNS):
                 continue
             if status.get("status") == "completed":
                 return folder
-    raise FileNotFoundError("No hay ejecución nocturna completa con ambos modelos. Usa --run RUTA si los guardaste aparte.")
+    raise FileNotFoundError("No hay ejecución completa con ambos modelos. Usa --run RUTA si los guardaste aparte.")
 
 
 def make_sample(results, width, height, get_side):
@@ -114,6 +117,9 @@ class CameraTrial:
 
     def finish_trial(self):
         v, a, b = infer(self.trial_samples, self.static, self.temporal)
+        # No presentar una clasificación forzada como error de una letra fuera del modelo.
+        if self.trial_target not in self.static.classes:
+            a = None
         row = {"target": self.trial_target,
                "static": a.label if a else None, "temporal": b.label if b else None,
                "static_margin": a.margin if a else None, "temporal_margin": b.margin if b else None,
@@ -190,7 +196,8 @@ class CameraTrial:
             if not p:
                 return name + ": --"
             return f"{name}: {ascii_label(p.label)}  | otras: {' '.join(map(ascii_label,p.alternatives))}  | margen {p.margin:.2f}"
-        put(predline("ESTATICO",a),line,(55,221,253))
+        put(predline("ESTATICO",a) if self.target in self.static.classes else
+            f"ESTATICO: no aplica a {ascii_label(self.target)}",line,(55,221,253))
         put(predline("TEMPORAL",b),2*line,(238,139,156))
         put(f"Ventana: {len(self.samples)}/6  | mano: {v.hand if v else '--'}  | validos: {v.valid_frames if v else '--'}  | {self.interval_ms} ms",3*line)
         if self.trial_start is not None:
@@ -228,7 +235,7 @@ def main(argv=None):
     print("Para salir pulsa Q. No se guardan fotos ni vídeos.",flush=True)
     ejecutar_detector(trial.frame, "Visual Control - LSC70 en vivo", num_manos=2, procesar_tecla=trial.key,
                       render_frame=lambda image: guide.render(image, trial.target, time.monotonic(),
-                                                               trial.interval, trial.trial_start))
+                                                               trial.interval, trial.trial_start, storyboard=True))
     if trial.trials:
         print(f"Informe: {trial.output}")
 
