@@ -1,8 +1,9 @@
-"""Carcasa de Visual Control. No abre cámara ni ejecuta acciones del motor."""
+"""Interfaz de Visual Control conectada al motor de cámara local."""
 import os
 import queue
 import subprocess
 import sys
+import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import webbrowser
@@ -12,6 +13,8 @@ from app.platform_services import Announcer, GlobalHotkeys, HOTKEYS
 from app.preferences import (CATEGORIES, DEFAULTS, data_dir, load_settings, save_settings,
                              build_report, save_report, issue_url)
 from app.state import Controller, GestureGate, Mode, MODES
+from application.runtime import Runtime
+from app.stl_view import STLView
 
 PURPLE = "#9C8BEE"
 DARK = "#414152"
@@ -23,7 +26,7 @@ LIGHT = "#FBF9FF"
 MUTED = "#E1DDFA"
 PANEL = "#EFEAFF"
 FONT = "Segoe UI"
-VERSION = "0.1.0-alpha"
+VERSION = "0.1.0-rc.1"
 PAGES = ("Modos", "Configuración", "Comunidad")
 
 
@@ -34,6 +37,12 @@ class VisualControl:
         self.settings = load_settings()
         self.gesture_gate = GestureGate(self.settings['hold_ms'])
         self.events = queue.Queue()
+        self.runtime = Runtime(command_callback=self.post_gesture_command,
+                               cad_callback=lambda x,y: self.events.put(("cad_rotate",x,y)))
+        self.runtime.configure(self.controller.mode.value,self.settings)
+        self.composition = tk.StringVar(root,value="")
+        self.stl = None
+        self.speaking = False
         self.hotkeys = GlobalHotkeys(self.events)
         self.announcer = Announcer(root.bell)
         self.icons = load_icons(root)
@@ -149,6 +158,8 @@ class VisualControl:
         self.status_text.grid(row=1, column=1, sticky="w")
         self.pause_button = self.button(self.status_panel, "Pausar", self.toggle_pause, pady=6)
         self.pause_button.grid(row=0, column=2, rowspan=2, padx=(6, 0))
+        self.camera_button = self.button(self.status_panel, "Iniciar cámara", self.toggle_camera, pady=6)
+        self.camera_button.grid(row=0, column=3, rowspan=2, padx=(6,0))
 
         viewport = tk.Frame(self.workspace, bg=PURPLE)
         viewport.grid(row=2, column=0, sticky="nsew")
@@ -237,8 +248,110 @@ class VisualControl:
         self.label(quick, "Control sin ventana", 13, INK, PANEL, True).pack(anchor="w")
         self.label(quick, "Ctrl + Alt + V muestra u oculta la app. Ctrl + Alt + N recorre los modos.",
                    10, INK, PANEL, wraplength=540, justify="left").pack(anchor="w", pady=(5, 2))
-        self.label(quick, "Próximamente: gesto bimanual de acceso y selección contextual por aplicación.",
+        self.label(quick, "Con cámara activa: pinza pulgar/meñique con ambas manos para mostrar/ocultar; pulgar/índice con ambas manos para cambiar de modo.",
                    10, INK, PANEL, wraplength=540, justify="left").pack(anchor="w")
+
+        self.tools_panel = tk.Frame(self.content,bg=PANEL,padx=14,pady=12)
+        self.tools_panel.pack(fill="x",pady=(12,0),before=quick)
+        self.lsc_panel = tk.Frame(self.tools_panel,bg=PANEL)
+        self.label(self.lsc_panel,"Composición de texto LSC",13,INK,PANEL,True).pack(anchor="w")
+        self.prediction = self.label(self.lsc_panel,"Esperando cámara",11,INK,PANEL,True,wraplength=480)
+        self.prediction.pack(anchor="w",pady=5)
+        entry=tk.Entry(self.lsc_panel,textvariable=self.composition,font=(FONT,12),bg=LIGHT,fg=INK)
+        entry.pack(fill="x",ipady=5,pady=(0,6))
+        self.label(self.lsc_panel,"Confirma cada letra manualmente; el número es binario de cinco dedos, no LSC.",10,INK,PANEL,wraplength=480).pack(anchor="w")
+        for i,items in enumerate((("Añadir letra","Añadir estática","Añadir número"),("Espacio","Borrar","Copiar","Leer"))):
+            row=tk.Frame(self.lsc_panel,bg=PANEL)
+            row.pack(fill="x",pady=(5,0))
+            fn={"Añadir letra":lambda:self.append_prediction("letter"),"Añadir estática":lambda:self.append_prediction("static"),
+                "Añadir número":lambda:self.append_prediction("number"),"Espacio":lambda:self.composition.set(self.composition.get()+" "),
+                "Borrar":lambda:self.composition.set(self.composition.get()[:-1]),"Copiar":self.copy_composition,"Leer":self.speak_composition}
+            for item in items:self.button(row,item,fn[item],padx=7,pady=5).pack(side="left",padx=(0,4))
+        self.cad_panel=tk.Frame(self.tools_panel,bg=PANEL)
+        self.label(self.cad_panel,"Visor STL local",13,INK,PANEL,True).pack(anchor="w")
+        self.label(self.cad_panel,"Abre una malla y gira con la pinza índice/pulgar de la mano izquierda.",10,INK,PANEL,wraplength=480).pack(anchor="w",pady=4)
+        self.button(self.cad_panel,"Abrir STL",self.open_stl).pack(anchor="w")
+        self.help_panel=tk.Frame(self.tools_panel,bg=PANEL)
+        self.mode_help=self.label(self.help_panel,"",10,INK,PANEL,wraplength=490,justify="left")
+        self.mode_help.pack(anchor="w")
+        self._refresh_tools()
+
+    def _refresh_tools(self):
+        if self.page!="Modos":return
+        for panel in (self.lsc_panel,self.cad_panel,self.help_panel):panel.pack_forget()
+        mode=self.controller.mode
+        if mode in (Mode.LSC,Mode.KEYBOARD):self.lsc_panel.pack(fill="x")
+        elif mode==Mode.CAD:self.cad_panel.pack(fill="x")
+        else:
+            self.help_panel.pack(fill="x")
+            self.mode_help.configure(text={
+                Mode.MOUSE:"Mano izquierda: índice para mover; pinza pulgar/medio para clic izquierdo, pulgar/anular para clic derecho, pulgar/índice para desplazar.",
+                Mode.MULTIMEDIA:"Mano izquierda: pinza pulgar/índice sube volumen, pulgar/medio baja, pulgar/anular reproduce o pausa. Suelta la pinza entre acciones.",
+                Mode.PAUSED:"Reposo: la cámara continúa reconociendo comandos bimanuales, sin mover el cursor ni cambiar volumen."}[mode])
+
+    def append_prediction(self,key):
+        if self.controller.mode not in (Mode.LSC,Mode.KEYBOARD):return
+        snapshot=self.runtime.snapshot()
+        value=snapshot.get(key)
+        if snapshot["camera"]=="on" and value is not None and snapshot["hands"]:
+            self.composition.set(self.composition.get()+str(value).upper())
+        else:self.hint.configure(text="Todavía no hay una predicción disponible.")
+
+    def copy_composition(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.composition.get())
+        self.hint.configure(text="Texto copiado al portapapeles.")
+
+    def speak_composition(self):
+        text=self.composition.get().strip()
+        if not text or self.speaking:return
+        if sys.platform!="win32":
+            self.hint.configure(text="La lectura por voz requiere Windows.");return
+        self.speaking=True
+        def speak():
+            script=("[Console]::InputEncoding=[Text.Encoding]::UTF8; "
+                    "Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                    "try { $s.SelectVoiceByHints([System.Speech.Synthesis.VoiceGender]::NotSet, "
+                    "[System.Speech.Synthesis.VoiceAge]::NotSet,0,[Globalization.CultureInfo]::GetCultureInfo('es-CO')) } catch {}; "
+                    "$s.Speak([Console]::In.ReadToEnd()); $s.Dispose()")
+            try:
+                subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",script],
+                              input=text,encoding="utf-8",timeout=45,check=True,creationflags=0x08000000)
+                self.events.put(("speech_done","Lectura finalizada."))
+            except (OSError,subprocess.SubprocessError):
+                self.events.put(("speech_done","No se pudo leer con la voz de Windows."))
+        threading.Thread(target=speak,daemon=True).start()
+
+    def open_stl(self):
+        path=filedialog.askopenfilename(parent=self.root,filetypes=[("Malla STL","*.stl")])
+        if not path:return
+        try:
+            view=STLView(self.root,path)
+            if self.stl and self.stl.window.winfo_exists():self.stl.window.destroy()
+            self.stl=view
+            self.select_mode(Mode.CAD)
+        except (OSError,ValueError) as exc:messagebox.showerror("Visor STL",str(exc),parent=self.root)
+
+    def toggle_camera(self):
+        state=self.runtime.snapshot()["camera"]
+        if state in ("on","starting"):self.runtime.stop()
+        elif state!="stopping":
+            self.gesture_gate=GestureGate(self.settings["hold_ms"])
+            self.runtime.start()
+        self._refresh_runtime()
+
+    def _refresh_runtime(self):
+        status=self.runtime.snapshot()
+        camera=status["camera"]
+        detail=status["detail"]
+        if camera=="on":detail+=f" · {status['hands']} mano(s) · {status['fps']:.0f} FPS"
+        self.status_text.configure(text=detail)
+        self.camera_button.configure(text={"off":"Iniciar cámara","error":"Reintentar cámara",
+                "starting":"Cancelar","stopping":"Deteniendo…","on":"Detener cámara"}[camera],
+                state="disabled" if camera=="stopping" else "normal")
+        if self.page=="Modos" and self.controller.mode in (Mode.KEYBOARD,Mode.LSC):
+            number=status["number"]
+            self.prediction.configure(text=f"Estable: {str(status['letter'] or '—').upper()} · Estática: {str(status['static'] or '—').upper()} · Número: {number if number is not None else '—'}")
 
     def _arrange_cards(self, width):
         columns = 3 if width >= 780 else 2 if width >= 520 else 1
@@ -293,7 +406,7 @@ class VisualControl:
 
     def _settings_page(self):
         self.label(self.content, "Personaliza tu experiencia", 13, INK, PURPLE, True).pack(anchor="w", pady=(0, 3))
-        self.label(self.content, "Se guardan en este equipo. Los ajustes del motor se aplicarán al integrarlo.",
+        self.label(self.content, "Se guardan en este equipo y se aplican al motor al guardar.",
                    10, wraplength=560, justify="left").pack(anchor="w", pady=(0, 10))
         self.setting_readers = {}
         self.settings_grid = tk.Frame(self.content, bg=PURPLE)
@@ -304,11 +417,11 @@ class VisualControl:
         self._slider(mouse, "Fracción del área útil", "mouse_area", .35, .9)
         self._slider(mouse, "Suavizado", "mouse_smoothing", 0, .95)
         gestures = self._section(self.settings_grid, "Gestos y LSC", "Reduce activaciones involuntarias")
-        self._slider(gestures, "Confianza LSC", "lsc_confidence", .5, .99, .01)
+        self._slider(gestures, "Confianza LSC (previsto)", "lsc_confidence", .5, .99, .01)
         self._slider(gestures, "Confirmación", "hold_ms", 150, 1200, 50, " ms")
         media = self._section(self.settings_grid, "Multimedia y 3D", "Incrementos por acción discreta")
         self._slider(media, "Volumen", "volume_step", 1, 20, 1, "%")
-        self._slider(media, "Rotación CAD", "cad_step", 1, 20, 1, "°")
+        self._slider(media, "Sensibilidad CAD", "cad_step", 1, 20, 1, "°")
         system = self._section(self.settings_grid, "Sistema", "Avisos y gestión de la ventana")
         self._combobox(system, "Aviso al cambiar de modo", "feedback", [
             ("Tono diferente por modo", "tone"), ("Voz del sistema (Windows)", "voice"), ("Silencio", "silent")])
@@ -333,6 +446,7 @@ class VisualControl:
         try:
             self.settings = save_settings({k: reader() for k, reader in self.setting_readers.items()})
             self.gesture_gate = GestureGate(self.settings["hold_ms"])
+            self.runtime.configure(self.controller.mode.value,self.settings)
         except (OSError, ValueError, tk.TclError) as exc:
             messagebox.showerror("Configuración", str(exc), parent=self.root)
             return
@@ -344,6 +458,7 @@ class VisualControl:
         try:
             self.settings = save_settings(DEFAULTS)
             self.gesture_gate = GestureGate(self.settings['hold_ms'])
+            self.runtime.configure(self.controller.mode.value,self.settings)
         except OSError as exc:
             messagebox.showerror("Configuración", str(exc), parent=self.root)
             return
@@ -447,17 +562,25 @@ class VisualControl:
         self.handle_event("pause")
 
     def post_gesture_command(self, command, monotonic_time):
-        """Futuro motor: llamar desde su hilo con comando reconocido o None."""
+        """Recibe un comando reconocido desde el hilo de cámara."""
         action = self.gesture_gate.observe(command, monotonic_time)
         if action:
             self.events.put(action)
 
     def handle_event(self, action):
-        """Único punto de conexión eventual del detector (vía cola, no desde su hilo)."""
+        """Despacha eventos en el hilo de la interfaz."""
+        if isinstance(action,tuple):
+            if action[0]=="cad_rotate" and self.controller.mode==Mode.CAD and not self.controller.hidden and self.stl:
+                self.stl.rotate(*action[1:])
+            elif action[0]=="speech_done":
+                self.speaking=False
+                if not self.controller.hidden:self.hint.configure(text=action[1])
+            return
         if action == "toggle_window":
             self.toggle_window()
             return
         if self.controller.dispatch(action):
+            self.runtime.configure(self.controller.mode.value,self.settings)
             self.announcer.announce(self.controller.mode, self.settings["feedback"])
             # No reconstruir ni refrescar widgets ocultos; solo estado y sonido.
             if not self.controller.hidden:
@@ -468,7 +591,8 @@ class VisualControl:
         info = MODES[mode]
         self.status_icon.configure(image=self.icons["yellow", info.icon])
         self.status_title.configure(text="Modo seleccionado: " + info.title)
-        self.status_text.configure(text="Motor de gestos aún sin conectar" if mode != Mode.PAUSED else "Acciones suspendidas · interfaz de prueba")
+        self._refresh_runtime()
+        self._refresh_tools()
         self.pause_button.configure(text="Reanudar" if mode == Mode.PAUSED else "Pausar")
         for m, (card, button) in self.cards.items():
             selected = mode == m
@@ -477,7 +601,7 @@ class VisualControl:
                              bg=PURPLE if selected else MENU, fg=INK if selected else YELLOW)
         self.hide_button.configure(text="Ocultar" if self.hotkeys.can_hide else "Minimizar")
         if self.hotkeys.can_hide:
-            self.hint.configure(text="Atajos globales activos · La cámara no está en uso en esta carcasa.")
+            self.hint.configure(text="Atajos globales activos · Puedes detener la cámara en cualquier momento.")
         else:
             self.hint.configure(text="Modo local · Sin atajo global de recuperación, se minimiza en lugar de ocultarse.")
 
@@ -487,9 +611,13 @@ class VisualControl:
             self.root.deiconify()
             self.root.lift()
             self.root.focus_force()
+            if self.stl and self.stl.window.winfo_exists() and getattr(self,"stl_was_visible",False):self.stl.window.deiconify()
             self.update_status()
         elif self.hotkeys.can_hide:
             self.controller.dispatch("toggle_window")
+            if self.stl and self.stl.window.winfo_exists():
+                self.stl_was_visible=self.stl.visible
+                self.stl.window.withdraw()
             self.root.withdraw()
         else:
             self.root.iconify()
@@ -514,10 +642,12 @@ class VisualControl:
             if getattr(self, "_last_registered", None) != registered:
                 self._last_registered = registered
                 self.update_status()
+            self._refresh_runtime()
         self.root.after(180 if not self.controller.hidden else 300, self._poll)
 
     def quit(self):
         self.closed = True
+        self.runtime.stop(wait=True)
         self.hotkeys.close()
         self.announcer.close()
         self.root.destroy()

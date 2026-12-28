@@ -122,4 +122,8 @@ Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.
 
 ## Interfaz de escritorio (rama App)
 
-Ejecuta `Visual_Control.bat` o `python -m app`. Esta carcasa permite seleccionar modos, ocultar la ventana en Windows, usar atajos globales, guardar preferencias y preparar reportes. No inicia todavía el motor de gestos. Consulta [el inventario, atajos y contrato de integración](app/README.md).
+Ejecuta `Visual_Control.bat` o `python -m app`. La interfaz permite seleccionar modos, iniciar o detener una sola cámara, ocultar la ventana en Windows, usar atajos globales, guardar preferencias y preparar reportes. Consulta [el inventario, atajos y guía de integración](app/README.md).
+
+## Candidato 0.1.0-rc.1
+
+La aplicación incluye perfiles gestuales separados, el reconocimiento LSC70 con estabilización temporal, composición de texto, voz del sistema, control multimedia, mouse proporcional y visor STL. Exporta los pesos en Training para usar el último modelo: [instrucciones de exportación, prueba y build Windows](docs/RELEASE_0.1.0.md). No se ha publicado una release final todavía. El código web está en `website/index.html`. Las funciones Windows Ink, CAD externo y app móvil nativa siguen pendientes.

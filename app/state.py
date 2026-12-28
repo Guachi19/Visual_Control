@@ -24,8 +24,8 @@ class ModeInfo:
 MODES = {
     Mode.MOUSE: ModeInfo("Mouse", "Cursor · clics · desplazamiento", "mouse-pointer-2", "1", 440),
     Mode.LSC: ModeInfo("Lengua de señas", "Reconocimiento del alfabeto LSC", "hand", "2", 523),
-    Mode.KEYBOARD: ModeInfo("Teclado", "Escritura · números · atajos", "keyboard", "3", 587),
-    Mode.CAD: ModeInfo("Espacio 3D", "Visor STL · navegación CAD", "box", "4", 659),
+    Mode.KEYBOARD: ModeInfo("Teclado", "Composición · números · portapapeles", "keyboard", "3", 587),
+    Mode.CAD: ModeInfo("Espacio 3D", "Visor STL · rotación gestual", "box", "4", 659),
     Mode.MULTIMEDIA: ModeInfo("Multimedia", "Volumen · reproducción", "volume-2", "5", 784),
     Mode.PAUSED: ModeInfo("Reposo", "Suspender acciones de control", "pause", "0", 330),
 }

@@ -1,0 +1,10 @@
+VISUAL CONTROL – v0.1.0-rc.1 (prueba)
+Descomprime la carpeta completa y ejecuta VisualControl.exe.
+Selecciona Mouse (predeterminado), LSC, Teclado, Espacio 3D o Multimedia.
+Pulsa Iniciar cámara; la cámara no se activa hasta que lo autorices.
+Ctrl+Alt+V: mostrar/ocultar. Ctrl+Alt+N: cambiar modo. Ctrl+Alt+0: reposo.
+Pulsa Detener cámara o Salir para liberar la cámara.
+El reconocimiento es experimental y local. No transmite imágenes.
+Reporta errores desde Comunidad. Las capturas y datos de entrenamiento no se incluyen.
+LSC: confirma letras antes de añadirlas al texto. La voz usa Windows.
+Espacio 3D: visor STL simplificado, no integración con programas CAD.
