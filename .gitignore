@@ -6,3 +6,11 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Datasets externos y salidas de entrenamiento locales (no publicar imágenes)
+LSC70/
+LSC70AN/
+LSC70ANH/
+LSC70W/
+training/datasets/raw/
+training/datasets/processed/

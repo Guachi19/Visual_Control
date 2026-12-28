@@ -44,6 +44,8 @@ OPCIONES = (
     Opcion("auditar-lsc", "Auditar dataset LSC", ("-m", "training.auditar_lsc"), "Comprueba filas, clases y duplicados."),
     Opcion("evaluar-lsc", "Evaluación ordinal LSC", ("-m", "training.auditar_lsc", "--holdout"), "Evalúa el último 20% de cada clase sin modificar el modelo."),
     Opcion("tests", "Pruebas automatizadas", ("-m", "unittest", "discover", "-s", "tests", "-v"), "Ejecuta las pruebas offline sin cámara."),
+    Opcion("lsc70-scan", "Verificar carpeta LSC70", ("-m", "training.importers.lsc70", "--scan-only"), "Revisa las secuencias, etiquetas y participantes sin usar la cámara."),
+    Opcion("lsc70-import", "Importar landmarks LSC70", ("-m", "training.importers.lsc70"), "Procesa las imágenes de LSC70AN y guarda landmarks en datasets/processed/. No modifica el modelo actual."),
 )
 
 

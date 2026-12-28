@@ -12,7 +12,7 @@ Desde PowerShell, en la raíz:
 .\.venv\Scripts\python.exe testing_modules.py
 ```
 
-El selector muestra 12 opciones. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
+El selector muestra 14 opciones. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
 
 El entrenamiento y la captura requieren confirmación, porque escriben el modelo o dataset. Para usar el menú en consola si no hay Tkinter, añade `--terminal`. Con `--list` solo se imprimen las opciones.
 
@@ -46,6 +46,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `application/multimedia/` | Espacio reservado para control multimedia; aún sin implementación. |
 | `training/` | Captura, esquema del CSV, auditoría y entrenamiento LSC. |
 | `training/datasets/` | Dataset bruto de entrenamiento, excluido del instalador. |
+| `training/importers/` | Importadores reproducibles de datasets externos. |
 | `models/` | Modelos entrenados que utilizan la ejecución y entrenamiento. |
 | `experiments/` | Pruebas manuales de cámara y detección de manos. |
 | `tests/` | Pruebas automáticas offline y del selector. |
@@ -61,7 +62,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | Archivo actual | Origen | Qué hace |
 |---|---|---|
 | `main.py` | Nuevo | Lanza un módulo por nombre, sin cargar el resto de dependencias. |
-| `testing_modules.py` | Nuevo | Selector gráfico y terminal de 12 pruebas; ejecuta módulos en subprocesos y muestra resultados. |
+| `testing_modules.py` | Nuevo | Selector gráfico y terminal de 14 pruebas; ejecuta módulos en subprocesos y muestra resultados. |
 | `testing_modules.bat` | Nuevo | Abre el selector con doble clic en Windows, usando `.venv` si existe. |
 | `core/detector_comun.py` | Original | Abre/cierra la cámara, espeja la imagen, ejecuta MediaPipe y entrega cada frame al módulo seleccionado. |
 | `core/paths.py` | Nuevo | Centraliza las rutas absolutas del proyecto, modelos y dataset. |
@@ -74,6 +75,8 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `training/entrenar_lsc.py` | Original | Valida datos, evalúa mediante partición aleatoria y escribe el modelo NPZ. |
 | `training/dataset.py` | Nuevo | Define la ruta y columnas compartidas por captura, entrenamiento y auditoría. |
 | `training/auditar_lsc.py` | Nuevo | Revisa distribución, filas inválidas, duplicados y evaluación ordinal 1-NN opcional. |
+| `training/importers/lsc70.py` | Nuevo | Verifica LSC70AN, agrupa seis fotogramas y exporta landmarks por participante. |
+| `training/importers/__init__.py` | Nuevo | Declara el paquete de importadores. |
 | `training/datasets/datos_lsc.csv` | Original | Dataset de landmarks y etiquetas LSC (9.420 filas en la auditoría inicial). |
 | `models/hand_landmarker.task` | Original | Modelo preentrenado MediaPipe para detectar manos y landmarks. |
 | `models/lsc_knn.npz` | Original | Archivo de características y etiquetas del clasificador LSC. |
@@ -82,6 +85,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `experiments/detectar_dos_manos.py` | Original | Ejemplo de detección de ambas manos y lateralidad. |
 | `tests/test_core.py` | Nuevo | Pruebas de rutas, importaciones, normalización, clasificación y entrenamiento offline. |
 | `tests/test_testing_modules.py` | Nuevo | Pruebas del selector, búsqueda por nombre/número e intérprete correcto. |
+| `tests/test_lsc70_importer.py` | Nuevo | Pruebas de nombres, orden, secuencias incompletas, partición y exportación NPZ. |
 | `app/README.md` | Nuevo | Estado y objetivo de la futura interfaz gráfica/instalador. |
 | `website/README.md` | Nuevo | Estado y objetivo del futuro sitio público. |
 | `docs/ROADMAP_v0.1.0.md` | Nuevo | Plan de funcionalidades, integración, empaquetado y publicación. |
@@ -104,6 +108,19 @@ python -m training.auditar_lsc --holdout
 ```
 
 El CSV original está en `training/datasets/datos_lsc.csv`. Los modelos existentes están en `models/`. La captura y el entrenamiento usan el mismo esquema de 63 características. La evaluación aleatoria actual puede sobreestimar la precisión si hay muestras consecutivas de la misma sesión; la evaluación ordinal tampoco sustituye una validación con personas y sesiones independientes.
+
+## Importar LSC70 (Training)
+
+Descarga [LSC70 v2](https://data.mendeley.com/datasets/9ssyn8tff5/2) y deja la carpeta `LSC70` con sus tres subcarpetas en `training/datasets/raw/LSC70/`. No subas las imágenes ni las salidas al repositorio. El importador también detecta `LSC70` en la raíz o directamente en `training/datasets/`.
+
+En el banco de pruebas, ejecuta primero **Verificar carpeta LSC70**, luego **Importar landmarks LSC70**. Por consola:
+
+```powershell
+.\.venv\Scripts\python.exe -m training.importers.lsc70 --scan-only
+.\.venv\Scripts\python.exe -m training.importers.lsc70
+```
+
+El importador procesa únicamente `LSC70AN` para evitar duplicar las capturas recortadas de `LSC70ANH`; `LSC70W` se reserva para vocabulario. Escribe `training/datasets/processed/lsc70_an.npz` y `lsc70_an.json`. No cambia `datos_lsc.csv` ni `models/lsc_knn.npz`. Consulta [el esquema y limitaciones](docs/IMPORTAR_LSC70.md).
 
 ## Pruebas offline
 
