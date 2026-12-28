@@ -136,3 +136,26 @@ Las pruebas offline no necesitan cámara; sí requieren NumPy. Las pruebas con h
 Para preparar una versión descargable se incluirán únicamente módulos de ejecución, recursos y modelos necesarios; no datasets, experimentos, selector de desarrollo ni código de entrenamiento.
 
 Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
+
+## Entrenamiento nocturno (Training)
+
+En `testing_modules.bat` selecciona **15 — Entrenamiento nocturno (4 h)**, o ejecuta:
+
+```powershell
+.\.venv\Scripts\python.exe -m training.overnight --hours 4
+```
+
+La cola importa LSC70AN si no existe el NPZ, audita detecciones, verifica que ningún participante esté en dos particiones, y compara centroide, k-NN y ridge con varios hiperparámetros. Compara un vector estático (sin las letras dinámicas) y uno temporal (seis fotogramas ordenados, desplazamiento de muñeca y máscara de detección). Elige por F1 macro de validación y evalúa únicamente los ganadores en test. No necesita GPU ni nuevos paquetes aparte de los del proyecto. Limita los hilos BLAS a dos, sin imponer un límite absoluto de RAM.
+
+Resultados locales en `training/runs/overnight_.../`: `status.json`, `benchmark.json`, logs por etapa y hasta dos candidatos `*_candidate.npz`. No se modifica `models/lsc_knn.npz`. Los candidatos aún no se pueden usar directamente en el modo de cámara.
+
+El límite de cuatro horas es máximo, no una duración obligatoria. Si termina antes no sigue trabajando artificialmente. Mantén el equipo conectado, sin suspensión y no ejecutes simultáneamente otra importación del mismo dataset. La ventana gráfica no permite terminar el supervisor a la fuerza para evitar dejar hijos huérfanos; para cancelar de forma manual inicia por PowerShell y usa Ctrl+C. Una importación interrumpida deberá reanudarse desde el comienzo.
+
+| Archivo/carpeta | Contenido |
+|---|---|
+| `training/overnight.py` | Supervisor con límite global, logs y estado de cada fase. |
+| `training/benchmark_lsc70.py` | Auditoría, características estáticas/temporales, comparación de modelos y métricas independientes. |
+| `training/runs/` | Resultados privados locales; se excluyen de Git y del instalador. |
+| `tests/test_lsc70_benchmark.py` | Pruebas sintéticas del benchmark, aislamiento de participantes y supervisor. |
+
+Más adelante: validar en cámara real, entrenar un clasificador temporal recurrente o convolucional si los datos lo justifican, y preparar un importador separado para LSC70W. No se combinan los datos recortados ANH con AN como si fueran ejemplos independientes.

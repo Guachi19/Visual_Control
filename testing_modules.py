@@ -46,6 +46,7 @@ OPCIONES = (
     Opcion("tests", "Pruebas automatizadas", ("-m", "unittest", "discover", "-s", "tests", "-v"), "Ejecuta las pruebas offline sin cámara."),
     Opcion("lsc70-scan", "Verificar carpeta LSC70", ("-m", "training.importers.lsc70", "--scan-only"), "Revisa las secuencias, etiquetas y participantes sin usar la cámara."),
     Opcion("lsc70-import", "Importar landmarks LSC70", ("-m", "training.importers.lsc70"), "Procesa las imágenes de LSC70AN y guarda landmarks en datasets/processed/. No modifica el modelo actual."),
+    Opcion("overnight", "Entrenamiento nocturno (4 h)", ("-m", "training.overnight"), "Importa LSC70 si falta, audita y compara clasificadores; guarda resultados locales. Máximo 4 horas."),
 )
 
 
@@ -220,13 +221,13 @@ def menu_grafico():
             escribir("Usa Q dentro de la ventana de cámara para terminar.\n")
         status.set(f"Ejecutando: {opcion.titulo}")
         ejecutar.configure(state="disabled")
-        detener.configure(state="disabled" if opcion.clave == "entrenar-lsc" else "normal")
+        detener.configure(state="disabled" if opcion.clave in ("entrenar-lsc", "overnight") else "normal")
         threading.Thread(target=leer_proceso, args=(proceso,), daemon=True).start()
 
     def parar():
         if proceso is None or proceso.poll() is not None:
             return
-        if modo_activo.clave == "entrenar-lsc":
+        if modo_activo.clave in ("entrenar-lsc", "overnight"):
             return
         if messagebox.askyesno("Detener prueba", "¿Terminar el proceso? Si hay cámara, intenta primero Q en su ventana.", parent=root):
             try:
