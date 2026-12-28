@@ -10,7 +10,13 @@ from application.lsc.lsc_clasificador import normalizar_landmarks
 from application.lsc.temporal_features import DYNAMIC, TemporalStabilizer, motion_steps
 
 
-def frame_samples(results,width,height):
+def hand_slots(swap=False):
+    """Índices físicos (izquierda, derecha) sin reordenar los vectores de LSC70."""
+    left,right=HAND_SLOTS.index('Izq'),HAND_SLOTS.index('Der')
+    return (right,left) if swap else (left,right)
+
+
+def frame_samples(results,width,height,swap=False):
     """Mismo espejo, slots y 63 características que LSC70."""
     features=np.full((2,63),np.nan,np.float32)
     points=np.full((2,21,3),np.nan,np.float32)
@@ -37,7 +43,7 @@ def frame_samples(results,width,height):
         detections.sort(key=lambda row:float(row[2][0,0]))
         a,b=detections
         if abs(float(a[2][0,0]-b[2][0,0]))>.09:
-            detections=[(i,*row[1:]) for i,row in enumerate(detections)]
+            detections=[(i,*row[1:]) for i,row in zip(hand_slots(swap),detections)]
         else:
             detections=[max(detections,key=lambda row:row[3])]
     for h,f,p,_ in detections:

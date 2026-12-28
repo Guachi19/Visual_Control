@@ -9,7 +9,9 @@ import numpy as np
 
 from app.preferences import DEFAULTS
 from application.controls import Engine, pose, palm_center
-from application.live_gestures import frame_samples
+from application.live_gestures import frame_samples, hand_slots
+
+LEFT,RIGHT=hand_slots()
 from tests.test_hand_controls import candidate, frame, landmarks
 
 
@@ -28,12 +30,12 @@ class PalmAndLSC(unittest.TestCase):
     def test_palm_suppresses_tip_noise_and_small_camera_movements(self):
         sample=frame('palm','palm')
         data,actions=self.run_frame(sample,0)
-        np.testing.assert_allclose(data['point'],palm_center(sample[1][0]))
-        sample[1][0,8,0]+=.05
-        sample[1][0,:,0]+=.002
-        sample[1][1,:,0]-=.1
+        np.testing.assert_allclose(data['point'],palm_center(sample[1][LEFT]))
+        sample[1][LEFT,8,0]+=.05
+        sample[1][LEFT,:,0]+=.002
+        sample[1][RIGHT,:,0]-=.1
         self.assertEqual(self.run_frame(sample,.1)[1],actions)
-        sample[1][0,:,0]+=.04
+        sample[1][LEFT,:,0]+=.04
         self.assertGreater(self.run_frame(sample,.2)[1][0][1],actions[0][1])
 
     def test_click_once_per_fist(self):
@@ -51,7 +53,7 @@ class PalmAndLSC(unittest.TestCase):
             _,out=self.run_frame(frame(a,'palm'),i*.11)
         self.assertIn(('down',),out)
         sample=frame('fist','palm')
-        sample[3][0]=False
+        sample[3][LEFT]=False
         self.assertEqual(self.run_frame(sample,.55)[1],[('up',)])
 
     def test_stage_switch_and_shortcut_isolation(self):
@@ -94,7 +96,7 @@ class PalmAndLSC(unittest.TestCase):
         events=[]
         for i in range(17):
             sample=frame('fist','index')
-            sample[1][1,:,0]-=.023*min(i,7)
+            sample[1][RIGHT,:,0]-=.023*min(i,7)
             _,out=self.run_frame(sample,i*.25,'lsc',True)
             events+=out
         self.assertEqual(events,[('text','g')])
@@ -105,7 +107,7 @@ class PalmAndLSC(unittest.TestCase):
         events=[]
         for i in range(22):
             sample=frame('fist','fist')
-            if i in (4,11,14):sample[3][0]=False
+            if i in (4,11,14):sample[3][LEFT]=False
             _,out=self.run_frame(sample,i*.125,'lsc',True)
             events+=out
         self.assertEqual(events,[('text','o')])
@@ -122,7 +124,7 @@ class PalmAndLSC(unittest.TestCase):
         candidate(self.root,'temporal','a')
         for i in range(30):
             sample=frame('palm','palm')
-            sample[3][1]=i<=3 or i==7
+            sample[3][RIGHT]=i<=3 or i==7
             status,events=self.run_frame(sample,i*.1,'lsc',True)
             if i==7:self.assertNotIn('exit_progress',status)
             self.assertEqual(events,[('stop_typing',)] if i==28 else [])

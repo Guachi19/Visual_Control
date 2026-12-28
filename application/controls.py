@@ -1,7 +1,7 @@
 """Máquinas de estado independientes de Windows y de la interfaz."""
 import numpy as np
 from application.desktop.mouse_mapping import calcular_area_mouse
-from application.live_gestures import pinch_ratios
+from application.live_gestures import pinch_ratios, hand_slots
 
 def bounds(size, screen, cfg):
     w,h = map(int,size)
@@ -335,8 +335,8 @@ class Engine:
         from application.live_gestures import LSCProfile
         f,p,size,valid=sample
         # MediaPipe recibe imagen espejo. Mantener los slots originales del entrenamiento.
-        main=1 if cfg['dominant']=='right' else 0
-        other=1-main
+        left,right=hand_slots(cfg.get('swap_hands',False))
+        main,other=(right,left) if cfg['dominant']=='right' else (left,right)
         hand=p[main] if valid[main] else None
         aux=p[other] if valid[other] else None
         writing=mode=='lsc' and bool(cfg.get('typing'))
@@ -346,7 +346,7 @@ class Engine:
             control=None
         # Durante la escritura la mano que deletrea pertenece solo al alfabeto.
         main_pose=('sign' if hand is not None else None) if writing else pose(hand,size)
-        pointer_hand=(p[0] if valid[0] else None) if palm else hand
+        pointer_hand=(p[left] if valid[left] else None) if palm else hand
         point=None
         if pointer_hand is not None and not writing:
             point=(palm_center(pointer_hand) if palm else pointer_hand[8,:2]).tolist()
@@ -354,7 +354,7 @@ class Engine:
         if mode!=self.mode or writing!=self.writing:
             actions+=self.reset(mode)
             self.writing=writing
-        data=dict(ctrl=control=='v',control=control,main_pose=main_pose,
+        data=dict(ctrl=control=='v' and not cfg.get('testing'),control=control,main_pose=main_pose,
                   letter=None,static=None,sub='levels',side=None,
                   detail='',point=point,
                   size=size.tolist(),screen=list(screen),cursor=None)
@@ -367,7 +367,7 @@ class Engine:
                 self.exit_since=None
         else:
             self.exit_since=None
-        if control=='v':
+        if control=='v' and not cfg.get('testing'):
             actions+=self.pointer.release()
             if not self.was_control:
                 self.writer=Writer()
@@ -410,13 +410,13 @@ class Engine:
             mouse_cfg=cfg if mode=='mouse' else dict(cfg,mouse_backend='normal')
             wheel=mode in ('mouse','home')
             if palm:
-                shapes=(control,main_pose) if main==1 else (main_pose,control)
+                shapes=(control,main_pose) if main==right else (main_pose,control)
                 actions+=self.pointer.track(pointer_hand,shapes,size,screen,mouse_cfg,now,wheel)
             else:
                 actions+=self.pointer.update(hand,size,screen,mouse_cfg,wheel=wheel)
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
-                media_hand=(p[1] if valid[1] and shapes[1]!='fist' else None) if palm else aux
+                media_hand=(p[right] if valid[right] and shapes[1]!='fist' else None) if palm else aux
                 actions+=self.media.update(media_hand,size,now,cfg['volume_step'])
                 data.update(sub='arrows' if self.media.arrows else 'levels',side=self.media.side)
         elif mode=='cad':

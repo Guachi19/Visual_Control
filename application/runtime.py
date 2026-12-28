@@ -3,6 +3,7 @@ from pathlib import Path
 import threading
 import time
 from application.controls import Engine
+from application.mouse_diagnostics import MouseFeedback, camera_preview
 from application.live_gestures import frame_samples
 from core.paths import MODELS_DIR
 
@@ -19,6 +20,7 @@ class Runtime:
         self.engine=Engine(self.models/'lsc70')
         self.emit=emit or (lambda event:None)
         self.status=self.blank()
+        self.feedback=MouseFeedback()
 
     @staticmethod
     def blank(camera='off',detail=''):
@@ -28,6 +30,10 @@ class Runtime:
         with self.lock:
             new={**self.settings,**settings}
             if self.mode!=mode or new!=self.settings:
+                if self.mode!=mode or new.get('testing')!=self.settings.get('testing') or new['swap_hands']!=self.settings['swap_hands']:
+                    self.feedback=MouseFeedback()
+                    self.status.pop('clicks',None)
+                self.status.pop('preview',None)
                 self.reset=True
                 self.status.update(letter=None,static=None,ctrl=False,side=None)
             self.mode,self.settings=mode,new
@@ -47,6 +53,7 @@ class Runtime:
         with self.lock:
             if self.thread and self.thread.is_alive():return False
             self.stop_event.clear()
+            self.feedback=MouseFeedback()
             self.status=self.blank('starting','Conectando cámara…')
             self.reset=True
             self.thread=threading.Thread(target=self._run,daemon=True)
@@ -78,7 +85,7 @@ class Runtime:
             cam.set(cv2.CAP_PROP_FRAME_WIDTH,640)
             cam.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
             cam.set(cv2.CAP_PROP_BUFFERSIZE,1)
-            rate=fps=0
+            rate=fps=preview_due=0
             prev=time.monotonic()
             ts=-1
             while not self.stop_event.is_set():
@@ -88,22 +95,34 @@ class Runtime:
                     cam.set(cv2.CAP_PROP_FPS,rate)
                 ok,frame=cam.read()
                 if not ok:raise RuntimeError('No se pudo leer la cámara.')
-                rgb=cv2.cvtColor(cv2.flip(frame,1),cv2.COLOR_BGR2RGB)
+                frame=cv2.flip(frame,1)
+                rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)
                 ts=max(ts+1,time.monotonic_ns()//1_000_000)
                 result=detector.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB,data=rgb),ts)
-                sample=frame_samples(result,rgb.shape[1],rgb.shape[0])
                 now=time.monotonic()
                 fps=.88*fps+.12/max(.001,now-prev)
                 prev=now
                 with self.lock:
                     if self.stop_event.is_set():break
+                    swap=self.settings['swap_hands']
+                    sample=frame_samples(result,rgb.shape[1],rgb.shape[0],swap)
                     if self.reset:
-                        for a in self.engine.reset(self.mode):actions.execute(a)
+                        # Solo WindowsActions sabe si quedó un arrastre real pendiente.
+                        # Un arrastre simulado nunca debe generar un 'up' en Windows.
+                        actions.release()
+                        self.engine.reset(self.mode)
                         self.reset=False
                     status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
-                    for event in events:
-                        if event[0] in ('move','click','down','up','scroll'):actions.execute(event)
-                        else:self.emit(event)
+                    testing=self.settings.get('testing',False)
+                    counts=self.feedback.route(events,actions,self.emit,testing)
+                    if self.mode=='mouse':
+                        status['clicks']=counts
+                        if testing and self.settings.get('preview'):
+                            if now>=preview_due or 'preview' not in self.status:
+                                status['preview']=camera_preview(cv2,frame,sample,swap)
+                                preview_due=now+.1
+                            else:
+                                status['preview']=self.status['preview']
                     self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
                 self.stop_event.wait(max(0,1/rate-(time.monotonic()-tick)))
         except Exception as exc:error=str(exc)

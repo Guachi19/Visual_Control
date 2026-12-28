@@ -30,11 +30,13 @@ class Session:
         self.message_until=0
         self.files=[]
         self.cad=False
+        self.testing=False
         self.configure()
 
     def configure(self):
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
-                              dict(self.settings,typing=self.typing and not self.hidden and not self.paused))
+                              dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
+                                   testing=self.testing,preview=self.testing and not self.hidden and not self.paused))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
         if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
         self.refresh=True
@@ -47,6 +49,7 @@ class Session:
     def select(self,mode):
         if mode not in (*MODES,'home'):return
         self.cad=False
+        self.testing=False
         self.mode=mode
         self.paused=self.typing=False
         if mode in ('home','lsc'):self.hidden=False
@@ -98,6 +101,13 @@ class Session:
         elif op=='mode':self.select(v)
         elif op=='pause':self.command('pause')
         elif op=='hide':self.command('toggle_window')
+        elif op=='test_mouse' and self.mode=='mouse' and not self.hidden:
+            self.testing=bool(v)
+            self.cad=False
+            if self.testing:self.paused=False
+            self.configure()
+            if self.testing and self.engine.snapshot()['camera'] in ('off','error'):
+                self.engine.start()
         elif op=='camera':
             if self.engine.snapshot()['camera'] in ('off','error'):self.engine.start()
             else:
@@ -155,7 +165,7 @@ class Session:
             self.deliver('windows',sorted(windows))
             self.last_windows=windows
             self.refresh=True
-        state={'mode':self.mode,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
+        state={'mode':self.mode,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
                'message':self.message if now<self.message_until else ''}

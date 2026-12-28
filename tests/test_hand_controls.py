@@ -59,8 +59,8 @@ class HandTests(unittest.TestCase):
         for name in ('v','fist','palm'):
             _,points,size,valid=frame(name,'index')
             self.assertTrue(valid.all())
-            self.assertEqual(pose(points[0],size),name)
-            self.assertEqual(pose(points[1],size),'other')
+            self.assertEqual(pose(points[1],size),name)
+            self.assertEqual(pose(points[0],size),'other')
 
     def test_bimanual_hide_and_restore_without_weights(self):
         events=[]

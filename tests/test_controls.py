@@ -74,7 +74,7 @@ class ControlTests(unittest.TestCase):
                      model_type='ridge',mean=np.zeros(63),std=np.ones(63),classes=['d','m'],weights=weights)
             e=Engine(Path(folder))
             frame=sample(right=True)
-            frame[1][0,0,0]=.2
+            frame[1][1,0,0]=.2
             def step(t):return e.step(frame,t,screen,DEFAULTS,'home')
             self.assertEqual(step(0)[0]['letter'],'d')
             self.assertEqual(step(.46)[1],[('command','mode:multimedia')])
@@ -113,9 +113,9 @@ class ControlTests(unittest.TestCase):
             def reset(self):pass
         engine.lsc=Fake()
         engine.step(sample(right=True),0,screen,DEFAULTS,'lsc')
-        self.assertEqual(engine.lsc.mask,[False,True])
-        engine.step(sample(right=True),.1,screen,dict(DEFAULTS,dominant='left'),'lsc')
         self.assertEqual(engine.lsc.mask,[True,False])
+        engine.step(sample(right=True),.1,screen,dict(DEFAULTS,dominant='left'),'lsc')
+        self.assertEqual(engine.lsc.mask,[False,True])
 
     @patch('app.bridge.GlobalHotkeys')
     @patch('app.bridge.edge',return_value=False)

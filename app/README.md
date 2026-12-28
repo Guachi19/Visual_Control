@@ -7,6 +7,28 @@ Consulta %LOCALAPPDATA%\VisualControl\startup.log si falla el arranque. Requiere
 El motor carga models/hand_landmarker.task al iniciar la cámara y los pesos locales
 de models/lsc70/ para las señas. No hace falta repetir el entrenamiento.
 
+## Verificar manos y clics
+
+En **Mouse → Probar clics** se abre la cámara con los puntos articulares, el nombre de cada
+mano y el punto amarillo del cursor. El vídeo se procesa en memoria durante la prueba visible.
+El motor cuenta las acciones sin mover el mouse del sistema ni enviar clics o atajos a Windows.
+
+1. Muestra solo la izquierda y verifica la etiqueta. Repite con la derecha. Si salen al revés,
+   cambia **Invertir manos de la cámara**. El ajuste se guarda y se aplica a toda la app.
+   **Mano que deletrea en LSC** asigna funciones y es independiente de esta corrección.
+2. En el modo de palma, coloca el punto amarillo dentro del rectángulo. Abre ambas manos,
+   cierra el puño izquierdo y vuelve a abrirlo. Repite con el derecho manteniendo visible la izquierda.
+   Comprueba el último clic y los dos contadores. Al invertir las manos se reinician los contadores.
+3. Pulsa **Terminar prueba** con el mouse físico para reactivar el control del equipo.
+
+También puedes cerrar la app y abrir **testing_modules.bat** en la rama App.
+
+| Número | Prueba | Archivo |
+| --- | --- | --- |
+| 1 | Mouse clásico con pinzas y clics reales | application/desktop/gestos1.py |
+| 7 | Puntos y lateralidad original de ambas manos | experiments/detectar_dos_manos.py |
+| 13 | Mouse de la app, vídeo y clics simulados | application/mouse_diagnostics.py y application/controls.py |
+
 ## Controles
 
 El menú tiene Mouse, Multimedia, Teclado y LSC. Volver regresa al menú. Pulsa Iniciar cámara.

@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 
 
 DEFAULTS = {
-    "pointer_mode": "palm",
+    "pointer_mode": "palm", "swap_hands": False,
     "mouse_backend": "normal",
     "mouse_sensitivity": 1.2,
     "mouse_area": 0.60,

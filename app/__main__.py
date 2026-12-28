@@ -65,6 +65,9 @@ def main():
     def closing():session.closed=True
     main_win.events.closed+=closing
     def loop():
+        if '--probar-clics' in sys.argv[1:]:
+            session.select('mouse')
+            session.dispatch({'op':'test_mouse','v':True})
         try:session.run()
         finally:
             for win in list(webview.windows):win.destroy()

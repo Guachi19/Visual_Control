@@ -1,6 +1,8 @@
 Visual Control 0.1.0-rc.2 / Windows
 Extrae el ZIP completo, conserva VCMotor.exe junto a VisualControl.exe y abre VisualControl.exe.
 Requiere WebView2. Inicia la cámara desde el menú. Selecciona la mano principal en Ajustes.
+En Mouse > Probar clics verifica las etiquetas y los contadores sin enviar clics a Windows.
+Si las etiquetas aparecen al revés, activa Invertir manos de la cámara. Termina la prueba con el mouse físico.
 Apunta con la palma izquierda. Por defecto, deletrea con la derecha.
 V con la mano de control (izquierda por defecto) + M Mouse, D Multimedia, T Teclado, L LSC, V Mostrar/Ocultar, P Pausar.
 Cierra el puño izquierdo para clic izquierdo o el derecho para clic derecho. Abre para repetir.

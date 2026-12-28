@@ -81,9 +81,45 @@ function media(){
  '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Índice + pulgar alterna niveles y flechas. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
 function mouse(){
- return title('Mouse','Arrastra el marco y su esquina. El punto amarillo muestra dónde estás apuntando.')+
- '<div class="grid"><div class="stack"><div class="camera" id="cam"><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="stack panel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+
- range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+check('resume','Retomar la última posición')+choices('mouse_backend',{normal:'Mouse normal',ink:'Dibujo · mantener clic'})+btn('center','Centrar área')+'</div></div><p class="notice">Dibujo mantiene el clic izquierdo hasta que abras la mano o salgas del área.</p>'
+ const meters=['left','right'].map((k,i)=>'<section class="meterClick '+k+'"><div class="between"><b>'+(i?'Derecha':'Izquierda')+'</b><strong id="count-'+k+'">0</strong></div><span id="shape-'+k+'"></span></section>').join('')
+ const diagnostics='<div class="clickTest" id="clickTest" hidden><h2>Prueba local</h2><p>Los gestos no se envían a Windows.</p>'+meters+
+  '<div id="eventLog" role="status"></div>'+check('swap_hands','Invertir manos de la cámara')+'</div>'
+ const controls='<div class="stack" id="mouseSettings">'+
+  range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+check('resume','Retomar la última posición')+choices('mouse_backend',{normal:'Mouse normal',ink:'Dibujo · mantener clic'})+btn('center','Centrar área')+'</div>'
+ return title('Mouse','El punto amarillo indica dónde apuntas. Arrastra el marco para ajustar el área.',btn('test_mouse','Probar clics','primary'))+
+ '<div class="grid"><div class="stack"><div class="camera" id="cam"><img id="cameraPreview" alt="Vista local de las manos" hidden><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="panel mousePanel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+controls+diagnostics+'</div></div><p class="notice" id="mouseInfo"></p>'
+}
+function updateMouse(s,controlLeft,poseName){
+ const test=!!state.testing
+ const preview=$('cameraPreview')
+ const show=test&&!!s.preview
+ preview.hidden=!show
+ if(show&&preview.getAttribute('src')!==s.preview)preview.src=s.preview
+ if(!show)preview.removeAttribute('src')
+ $('mouseSettings').hidden=test
+ $('clickTest').hidden=!test
+ document.querySelector('[data-act=test_mouse]').textContent=test?'Terminar prueba':'Probar clics'
+ const counts=s.clicks||{left:0,right:0}
+ const last=counts.last==='right'?'derecho':'izquierdo'
+ const left=controlLeft?s.control:s.main_pose, right=controlLeft?s.main_pose:s.control
+ const p=s.point, cfg=state.cfg
+ const checkBox=$('clickTest').querySelector('input')
+ checkBox.checked=!!cfg.swap_hands
+ const rect=$('rect').style
+ const inside=p&&['left','top'].every((key,i)=>{
+   const start=parseFloat(rect[key]),length=parseFloat(rect[i?'height':'width'])
+   return p[i]*100>=start&&p[i]*100<=start+length
+ })
+ const lastLabel=counts.last?'Último clic '+last:'Sin clics'
+ for(const k of ['left','right']){
+  set('count-'+k,String(counts[k]))
+  set('shape-'+k,poseName(k==='left'?left:right))
+  $('count-'+k).closest('section').classList.toggle('last',counts.last===k)
+ }
+ set('eventLog',state.paused?'En pausa':s.camera!=='on'?'Cámara inactiva':!p?'Muestra la mano que apunta':!inside?'Punto amarillo fuera del marco':lastLabel)
+ if(test)set('mouseGuide',cfg.pointer_mode==='palm'?'Muestra solo la izquierda para verificar la etiqueta. Luego abre ambas manos y cierra un puño a la vez.':'Prueba las pinzas seleccionadas en Ajustes.')
+ set('mouseInfo',test?'La imagen solo se procesa en este equipo. Usa el mouse físico para terminar la prueba.':
+  lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  En Dibujo, mantén cerrado para arrastrar.')
 }
 function shell(){
  return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header><main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
@@ -145,7 +181,7 @@ function update(){
     const route=s.route==='temporal'?'Modelo temporal':s.route==='static'?'Modelo estático':'Vista previa'
     set('static',s.ctrl||!live||s.detail?'':route+' · '+(s.frames||0)+'/6 cuadros'+(!s.route&&s.static?' · '+s.static.toUpperCase():''))
   }
-  if(mode==='mouse')paint()
+  if(mode==='mouse'){paint();updateMouse(s,left,poseName)}
   if(mode==='multimedia'){
    const arrows=s.sub==='arrows'
    const z=$('zones')
@@ -282,7 +318,7 @@ function modal(name,body){
  m.showModal()
 }
 function settings(){
- modal('Ajustes', '<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
+ modal('Ajustes', check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
@@ -290,6 +326,7 @@ document.addEventListener('click',e=>{
  if(b.hasAttribute('data-key'))return press(decodeURIComponent(b.dataset.key))
  const [op,v]=(b.dataset.act||'').split(':')
  if(op==='mode')send('mode',v)
+ if(op==='test_mouse')send('test_mouse',!state.testing)
  if(['camera','pause','hide'].includes(op))send(op)
  if(op==='media')send('multimedia',v)
  if(op==='settings')settings()

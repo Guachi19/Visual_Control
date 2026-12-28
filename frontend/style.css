@@ -64,3 +64,19 @@ textarea::placeholder,input::placeholder{color:#b8b5c9}
 #feedback{font-weight:600;color:var(--yellow)}
 #ctrl{white-space:normal;text-align:center}
 @media(max-height:720px){main{padding-top:20px;padding-bottom:12px}.title{margin-bottom:15px}.tile{min-height:21vh}}
+
+#cameraPreview{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
+#mouseSettings,.clickTest{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#mouseSettings>:is(label.row,select,button),.clickTest>:not(section){grid-column:1/-1}
+.clickTest{gap:12px 8px}
+.clickTest p,.meterClick span{font-size:13px;color:#d4d3e6}
+.clickTest h2{font-size:18px}
+.meterClick{border:1px solid #727285;background:#2b2b3a;padding:12px 10px;border-radius:12px;min-width:0}
+.meterClick.last{border-color:var(--lav);background:#494462}
+.meterClick b{font-size:14px}.meterClick strong{font-size:24px;font-variant-numeric:tabular-nums}
+.meterClick.left .between{color:#fddd37}.meterClick.right .between{color:#a7c7f6}
+.meterClick .between{gap:4px;flex-wrap:wrap;margin-bottom:5px}
+#eventLog{font-size:15px;font-weight:600;text-align:center;background:#282836;padding:11px;border-radius:10px}
+[data-act=test_mouse]{flex-shrink:0}
+@media(max-width:800px){.mousePanel .meterClick .between{flex-direction:column;align-items:start}}
