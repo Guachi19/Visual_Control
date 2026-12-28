@@ -23,12 +23,12 @@ class ControlTests(unittest.TestCase):
         def run(h,backend='normal'):
             return p.update(h,size,screen,dict(DEFAULTS,mouse_backend=backend))
         run(hand())
-        self.assertIn(('click','left'),run(hand(pinch=16)))
-        self.assertEqual(len(run(hand(pinch=16))),1)
+        self.assertIn(('click','left'),run(hand(pinch=12)))
+        self.assertEqual(len(run(hand(pinch=12))),1)
         run(hand())
-        self.assertIn(('click','right'),run(hand(pinch=12)))
+        self.assertIn(('click','right'),run(hand(pinch=16)))
         run(hand())
-        self.assertIn(('down',),run(hand(pinch=16),'ink'))
+        self.assertIn(('down',),run(hand(pinch=12),'ink'))
         self.assertEqual(run(None,'ink'),[('up',)])
         self.assertEqual(run(None,'ink'),[])
 
@@ -117,9 +117,11 @@ class ControlTests(unittest.TestCase):
         engine.step(sample(right=True),.1,screen,dict(DEFAULTS,dominant='left'),'lsc')
         self.assertEqual(engine.lsc.mask,[True,False])
 
+    @patch('app.bridge.GlobalHotkeys')
     @patch('app.bridge.edge',return_value=False)
     @patch('app.bridge.Levels')
-    def test_overlays(self,levels,edge):
+    def test_overlays(self,levels,edge,hotkeys):
+        hotkeys.return_value.can_hide=True
         changes=[]
         s=Session(lambda target,data:changes.append((target,data)))
         try:

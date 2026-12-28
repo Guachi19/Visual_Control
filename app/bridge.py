@@ -56,9 +56,6 @@ class Session:
 
     def command(self,c):
         if c=='toggle_window':
-            if not self.hidden and not self.hotkeys.can_hide:
-                self.note('Ctrl + Alt + V no disponible. La ventana seguirá visible.')
-                return
             self.hidden=not self.hidden
             self.typing=False
             self.until=time.monotonic()+self.settings['overlay_seconds']
@@ -147,13 +144,15 @@ class Session:
             if self.mode=='keyboard':windows.add('keyboard')
             if self.mode=='multimedia' and now<self.until:
                 windows.update(('brightness','volume'))
-        if self.hidden and s.get('ctrl'):windows.add('shortcuts')
+        # Si Windows ya asignó Ctrl+Alt+V a otra aplicación, conservar una salida visible.
+        if self.hidden and (s.get('ctrl') or not self.hotkeys.can_hide):
+            windows.add('shortcuts')
         if windows!=self.last_windows:
             self.deliver('windows',sorted(windows))
             self.last_windows=windows
             self.refresh=True
         state={'mode':self.mode,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
-               'levels':self.levels.values.copy() if self.levels else {},
+               'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
                'message':self.message if now<self.message_until else ''}
         for win in windows:
@@ -161,7 +160,7 @@ class Session:
             if win!='main':
                 old=getattr(self,'previous',{})
                 changed=old.get('levels')!=state['levels'] or any(
-                    old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side'))
+                    old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side','ctrl','progress','candidate','accepted','letter'))
             if self.refresh or changed:
                 self.deliver(win,state)
         self.previous=state

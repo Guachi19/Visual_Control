@@ -47,7 +47,7 @@ const check=(k,label)=>'<label class="row"><input type="checkbox" data-cfg="'+k+
 function title(h,p,action=''){return '<div class="between title"><div><h1>'+h+'</h1><p>'+p+'</p></div>'+action+'</div>'}
 const shortcuts=()=>['M Mouse','D Multimedia','T Teclado','L LSC','V Mostrar / ocultar','P Pausa'].map(t=>'<span><kbd>'+t[0]+'</kbd> '+t.slice(2)+'</span>').join(' ')
 function home(){
- return title('¿Qué quieres controlar?','Elige un modo o mantén la V con la mano de control.')+
+ return title('¿Qué quieres controlar?','Elige un modo o forma una V con la mano de control para usar los atajos.')+
  '<div class="tiles">'+Object.keys(names).map((k,i)=>btn('mode:'+k,art(k)+'<span><b>'+names[k]+'</b><small>'+help[k]+'</small></span><span class="combo">V + '+('MDTL'[i])+'</span>','tile')).join('')+'</div>'
 }
 function lsc(){
@@ -57,20 +57,20 @@ function lsc(){
 function key(v,label=v,style='',cls=''){
  return '<button type="button" data-key="'+encodeURIComponent(v)+'" class="'+cls+'" style="'+style+'">'+label.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</button>'
 }
+let symbolsPage=false
 function deck(){
  const row=a=>'<div class="keyrow">'+a.join('')+'</div>'
  const ks=s=>[...s].map(c=>key(shift?c.toUpperCase():c))
  const special=(v,t,w=1.5)=>key(v,t,'flex:'+w,'special')
- return '<div class="keydeck"><div class="keyrow fn">'+special('Escape','Esc',1)+Array.from({length:12},(_,i)=>key('F'+(i+1))).join('')+special('Delete','Supr',1.2)+'</div><div class="qwerty">'+
- row([...ks(shift?'!"·$%&/()=?':'1234567890\''),special('Backspace','⌫',1.6)])+
- row([special('Tab','Tab'),...ks('qwertyuiop'),key(shift?'¿':'?')])+
- row([...ks('asdfghjklñ'),special('Enter','Enter',2)])+
- row([key('shift','⇧','flex:1.6',shift?'on':'special'),...ks('zxcvbnm'),...ks(shift?';:_':',.-'),special('Up','↑',1)])+
- row([special('Home','Inicio'),...ks('áéíóú'),special(' ','Espacio',5),special('Left','←',1),special('Down','↓',1),special('Right','→',1)])+
- '</div><div class="numpad">'+['/','*','-','+','7','8','9','Backspace','4','5','6','Enter','1','2','3','0','.','Delete'].map(c=>key(c,c==='Backspace'?'⌫':c==='Enter'?'↵':c==='Delete'?'Supr':c,'',c==='Enter'?'tall':c==='0'?'double':c==='Delete'?'special':'')).join('')+'</div></div>'
+ return '<div class="keydeck"><div class="qwerty">'+
+ row(ks(symbolsPage?'1234567890':'qwertyuiop'))+
+ row(ks(symbolsPage?'@#$%&*+-/=':'asdfghjklñ'))+
+ row([key('shift','Mayús','flex:1.6',shift?'on':'special'),...ks(symbolsPage?'!?¿¡()_':'zxcvbnm'),special('Backspace','⌫',1.6)])+
+ row([special('numbers',symbolsPage?'ABC':'123'),special('F11','F11',1.25),key(','),special(' ','Espacio',4.5),key('.'),special('Enter','Enter',1.5)])+
+ '</div></div>'
 }
 function keyboard(){
- return title('Teclado','Prueba aquí o abre el teclado flotante y selecciona un campo en otra aplicación.',btn('hide','Usar en Windows','primary'))+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">Las teclas de función se envían al usar el teclado flotante.</div>'
+ return title('Teclado','Prueba aquí o abre el teclado flotante y selecciona un campo en otra aplicación.',btn('hide','Usar en Windows','primary'))+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
 }
 function meter(k){
  const arrows=state.s.sub==='arrows',left=k==='brightness'
@@ -87,7 +87,7 @@ function mouse(){
 }
 function shell(){
  return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header><main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
- '<p id="detail" class="notice"></p></main><footer><div class="row">'+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
+ '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
 }
 function render(){
  if(role==='main'){
@@ -97,7 +97,7 @@ function render(){
  }else{
   $('app').className='floating'
   if(role==='keyboard')$('app').innerHTML='<div class="between floatbar"><b>Visual Control · Teclado</b><span>Escribe en la ventana activa</span>'+btn('hide','Volver')+'</div>'+deck()
-  else if(role==='shortcuts')$('app').innerHTML='<div class="row floatcmd">'+shortcuts()+'</div>'
+  else if(role==='shortcuts')$('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
   else $('app').innerHTML=meter(role)
  }
 }
@@ -106,6 +106,13 @@ function count(){set('count',writing.length+' caracteres')}
 function msg(t){set('message',t);if($('message'))$('message').hidden=!t}
 function update(){
  const s=state.s
+ const left=state.cfg.dominant==='right'
+ const ctrlName=left?'Izquierda':'Derecha', primaryName=left?'Derecha':'Izquierda'
+ const poseName=g=>({palm:'palma abierta',fist:'puño',v:'V',other:'visible'}[g]||'sin detectar')
+ const command=(s.letter||s.candidate||'…').toUpperCase()
+ const progress=s.accepted?'Listo · suelta la V':s.letter?(s.progress||0)+'%':s.candidate?'Sin atajo':'Muestra la letra'
+ const feedback='V + '+command+' · '+progress
+ if(role==='shortcuts')set('feedback',s.ctrl?(s.detail||feedback):'Ctrl + Alt + V no disponible')
  if(role==='main'){
   let live=s.camera==='on',cam=document.querySelector('[data-act=camera]')
   const label=live?'Detener cámara':s.camera==='starting'?'Cancelar':s.camera==='stopping'?'Cerrando…':'Iniciar cámara'
@@ -113,18 +120,22 @@ function update(){
   cam.classList.toggle('primary',!live);cam.disabled=s.camera==='stopping'
   set('status',live?s.fps+' FPS · '+s.hands+' manos':'Cámara apagada')
   $('status').classList.toggle('live',live)
+  $('hands').hidden=!live
+  set('controlhand','Control · '+ctrlName+' · '+poseName(s.control))
+  set('primaryhand','Principal · '+primaryName+' · '+poseName(s.main_pose))
+  set('recovery',state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
   set('detail',s.detail||'')
   $('ctrl').hidden=!s.ctrl
-  if(s.ctrl)set('ctrl','V  +  '+(s.letter||'…').toUpperCase()+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
+  if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
   document.querySelector('[data-act=pause]').textContent=state.paused?'Reanudar':'Pausar'
   if(mode==='lsc'){
     const t=$('editor')
     const active=state.typing&&!state.paused
     if(t.readOnly===active){t.readOnly=!active;if(active){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
     document.querySelector('[data-act=typing]').textContent=active?'Detener escritura':'Activar escritura'
-    set('sign',(s.letter||'—').toUpperCase())
-    set('gate',!active?'Escritura desactivada':s.control==='fist'?'Puño · escribiendo':s.control==='palm'?'Palma · espacio':'Cierra la mano de control')
-    set('static','Estática · '+(s.static||'—').toUpperCase())
+    set('sign',(s.ctrl?'—':s.letter||'—').toUpperCase())
+    set('gate',s.ctrl?'Atajo en curso':!active?'Escritura desactivada':!live?'Inicia la cámara':s.detail||(!s.main_pose?'Muestra la mano '+primaryName.toLowerCase():s.control==='fist'?'Puño · escribiendo':s.control==='palm'?'Palma · espacio':'Cierra la mano '+ctrlName.toLowerCase()))
+    set('static','Estática · '+(s.static||'—').toUpperCase()+(live&&s.frames!=null?' · '+s.frames+'/6 cuadros':''))
   }
   if(mode==='mouse')paint()
   if(mode==='multimedia'){
@@ -154,7 +165,8 @@ window.receive=d=>{
  if('files'in d){set('files',d.files.join(' · ')||'Sin adjuntos');return}
  if('insert'in d){
   const t=$('editor')
-  if(t&&!t.readOnly&&document.activeElement===t&&!$('modal').open){
+  if(t&&state.typing&&!state.paused&&!$('modal').open){
+   if(document.activeElement!==t)t.focus({preventScroll:true})
    t.setRangeText(d.insert,t.selectionStart,t.selectionEnd,'end');writing=t.value;count();t.scrollTop=t.scrollHeight
   }
   return
@@ -235,7 +247,7 @@ document.addEventListener('keydown',e=>{
  }
 })
 function press(v){
- if(v==='shift'){shift=!shift;document.querySelector('.keydeck').outerHTML=deck();return}
+ if(v==='shift'||v==='numbers'){if(v==='shift')shift=!shift;else symbolsPage=!symbolsPage;document.querySelector('.keydeck').outerHTML=deck();return}
  if(role==='keyboard'){send('key',v)}
  else{
   const t=$('sample')
@@ -286,7 +298,7 @@ document.addEventListener('click',e=>{
   if(!window.speechSynthesis)return alert('Esta vista no tiene voz instalada.')
   speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(writing);u.lang='es-CO';speechSynthesis.speak(u)
  }
- if(op==='commands')modal('Ctrl gestual','<p>Mantén una V con la mano de control, muestra la letra con la otra y suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. El reconocimiento de atajos sigue activo en reposo.</p>')
+ if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. El reconocimiento de atajos sigue activo en reposo.</p>')
  if(op==='report'){send('clear_files');modal('Comunidad','<select id="cat">'+['Reseña','Corrección de reconocimiento','Soporte de entrenamiento','Sugerencia','Reporte de bug'].map(c=>'<option>'+c+'</option>').join('')+'</select><input id="subject" type="text" maxlength="120" placeholder="Título"><textarea id="desc" rows="5" maxlength="5000" placeholder="Describe lo que ocurrió"></textarea><div class="row">'+btn('attach','Adjuntar')+btn('clear_files','Quitar archivos')+'</div><small id="files">Sin adjuntos</small><small>Solo el borrador local guarda archivos. GitHub recibe título y texto. No incluyas datos privados.</small><div class="row">'+btn('draft','Guardar local')+btn('github','Abrir en GitHub','primary')+'</div>')
  }
  if(op==='attach'||op==='clear_files')send(op)

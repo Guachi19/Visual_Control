@@ -31,10 +31,10 @@ def main():
             scale=u.GetDpiForSystem()/96 if hasattr(u,'GetDpiForSystem') else 1
             w,h=round(u.GetSystemMetrics(0)/scale),round(u.GetSystemMetrics(1)/scale)
             if role=='keyboard':
-                ww,hh=min(1150,w-12),min(365,h-64)
+                ww,hh=min(680,w-12),min(238,h-64)
                 x,y=(w-ww)//2,h-hh-56
             elif role=='shortcuts':
-                ww,hh=min(600,w),78
+                ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12
             else:
                 ww,hh=62,min(342,h-80)

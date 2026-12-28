@@ -14,7 +14,7 @@ def frame_samples(results,width,height):
     features=np.full((2,63),np.nan,np.float32)
     points=np.full((2,21,3),np.nan,np.float32)
     valid=np.zeros(2,bool)
-    confidence=np.full(2,-1.)
+    detections=[]
     for hand,categories in zip(results.hand_landmarks,results.handedness):
         if not categories or len(hand)!=21:
             continue
@@ -23,15 +23,25 @@ def frame_samples(results,width,height):
         if side is None:
             continue
         h=HAND_SLOTS.index(side)
-        if category.score<=confidence[h]:
-            continue
         try:
             f=normalizar_landmarks(hand,width,height)
         except ValueError:
             continue
         p=np.asarray([(q.x,q.y,q.z) for q in hand],np.float32)
         if np.isfinite(f).all() and np.isfinite(p).all():
-            features[h],points[h],valid[h],confidence[h]=f,p,True,category.score
+            detections.append((h,f,p,category.score))
+    # En la imagen espejo el lado izquierdo corresponde al slot 0. Dos puños
+    # pueden recibir la misma lateralidad. No descartar el segundo por eso.
+    if len(detections)==2:
+        detections.sort(key=lambda row:float(row[2][0,0]))
+        a,b=detections
+        if abs(float(a[2][0,0]-b[2][0,0]))>.09:
+            detections=[(i,*row[1:]) for i,row in enumerate(detections)]
+        elif a[0]==b[0]:
+            # Cerca del cruce de muñecas prevalece la etiqueta más segura.
+            detections=[max(detections,key=lambda row:row[3])]
+    for h,f,p,_ in detections:
+        features[h],points[h],valid[h]=f,p,True
     return features,points,np.asarray([width,height],np.int32),valid
 
 
@@ -161,18 +171,24 @@ class LSCProfile:
             self.reset()
         if not sample[3].any():
             self.stable.missing(now)
+            self.static_label=None
         if self.due is None or now>=self.due:
             self.samples.append(sample)
+            # Vista inmediata sin adelantar la confirmación temporal de escritura.
+            if sample[3].any():
+                slot=int(np.flatnonzero(sample[3])[0])
+                x=sample[0][slot].copy()
+                if slot==1:x[::3]*=-1
+                self.static_label=self.static.predict(x).label
             self.due=now+self.interval
             if len(self.samples)==6:
                 vectors=sequence_features(*(np.stack(a) for a in zip(*self.samples)))
                 if vectors is not None and sample[3].any():
-                    a=self.static.predict(vectors.static)
                     b=self.temporal.predict(vectors.temporal)
-                    self.static_label=a.label;self.raw=b.label
+                    self.raw=b.label
                     self.stable.update(b,vectors,now)
                 else:
-                    self.raw=self.static_label=None
+                    self.raw=None
                     self.stable.missing(now)
         return self.stable.label
 

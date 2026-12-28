@@ -1,8 +1,9 @@
 Visual Control 0.1.0-rc.2 / Windows
 Extrae el ZIP completo, conserva VCMotor.exe junto a VisualControl.exe y abre VisualControl.exe.
 Requiere WebView2. Inicia la cámara desde el menú. Selecciona la mano principal en Ajustes.
+Por defecto, controla con la izquierda y apunta o deletrea con la derecha. Separa las manos.
 V con la mano opuesta + M Mouse, D Multimedia, T Teclado, L LSC, V Mostrar/Ocultar, P Pausar.
-Pulgar + anular = izquierdo. Pulgar + medio = derecho.
+Pulgar + medio = izquierdo. Pulgar + anular = derecho.
 Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
 En LSC activa escritura, cierra la mano opuesta mientras deletreas y ábrela para añadir un espacio.
 Teclado flotante envía las teclas al programa activo. Prueba en el Bloc de notas.

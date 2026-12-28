@@ -70,19 +70,22 @@ class Pointer:
 
 
 def pose(hand,size):
+    """Usa la base, la articulación media y la punta del MISMO dedo."""
     if hand is None: return None
-    p = hand[:,:2]*size
-    radius = np.linalg.norm(p[5]-p[17])
-    if radius<4: return None
-    extended = []
-    for i in (8,12,16,20):
-        a,b = p[i-2]-p[i-4],p[i]-p[i-2]
-        extended.append(np.dot(a,b)>.35*np.linalg.norm(a)*np.linalg.norm(b)
-                        and np.linalg.norm(p[i]-p[0])>np.linalg.norm(p[i-2]-p[0])+.12*radius)
-    if all(extended): return 'palm'
-    if not any(extended): return 'fist'
-    if extended==[True,True,False,False] and np.linalg.norm(p[8]-p[12])>.33*radius:
+    p=hand[:,:2]*size
+    radius=np.linalg.norm(p[5]-p[17])
+    if radius<4 or not np.isfinite(p).all():return None
+    # MCP, PIP y TIP. Los índices de la punta menos cuatro pertenecen a otro dedo.
+    straight=[]
+    for base,pip,tip in ((5,6,8),(9,10,12),(13,14,16),(17,18,20)):
+        a,b=p[pip]-p[base],p[tip]-p[pip]
+        reach=np.linalg.norm(p[tip]-p[0])-np.linalg.norm(p[pip]-p[0])
+        straight.append(bool(np.dot(a,b)>.25*np.linalg.norm(a)*np.linalg.norm(b)
+                             and reach>.085*radius))
+    if straight==[True,True,False,False] and np.linalg.norm(p[8]-p[12])>.30*radius:
         return 'v'
+    if all(straight) or straight==[True,True,True,False]:return 'palm'
+    if not any(straight):return 'fist'
     return 'other'
 
 
@@ -101,18 +104,40 @@ class Shortcut:
               'p':'pause','v':'toggle_window'}
 
     def __init__(self):
-        self.gate = Hold()
-        self.latched = False
-        self.release_at = None
+        self.latched=False
+        self.release_at=None
+        self.clear()
+
+    def clear(self):
+        self.candidate=None
+        self.since=self.last_match=None
+        self.matches=0
+        self.progress=0
 
     def update(self,control,letter,now,delay):
+        # Una pérdida breve de landmarks no obliga a empezar desde cero.
         if control!='v':
-            self.gate.get(None,now,0)
-            if self.release_at is None: self.release_at=now
-            if now-self.release_at>.18: self.latched=False
+            if self.release_at is None:self.release_at=now
+            if now-self.release_at>=.18:
+                self.latched=False
+                self.clear()
             return None
+        if self.release_at is not None and now-self.release_at>=.18:
+            self.latched=False
+            self.clear()
         self.release_at=None
-        if not self.latched and self.gate.get(letter,now,delay) in self.commands:
+        if self.latched:return None
+        if self.candidate and letter!=self.candidate:
+            if now-self.last_match<.10:return None
+            self.clear()
+        if letter not in self.commands:return None
+        if not self.candidate:
+            self.candidate=letter
+            self.since=now
+        self.last_match=now
+        self.matches+=1
+        self.progress=min(100,round(100*(now-self.since)/delay))
+        if now-self.since>=delay and self.matches>=2:
             self.latched=True
             return self.commands[letter]
         return None
@@ -236,7 +261,8 @@ class Engine:
         control=pose(aux,size)
         actions=[]
         if mode!=self.mode: actions+=self.reset(mode)
-        data=dict(ctrl=control=='v',control=control,letter=None,static=None,sub='levels',side=None,
+        data=dict(ctrl=control=='v',control=control,main_pose=pose(hand,size),
+                  letter=None,static=None,sub='levels',side=None,
                   detail='',point=None if hand is None else hand[8,:2].tolist(),
                   size=size.tolist(),screen=list(screen),cursor=None)
         if control=='v':
@@ -248,7 +274,7 @@ class Engine:
             self.was_control=True
             # Atajos de una postura. El estabilizador temporal se reserva para escritura.
             self.command=None
-            if hand is not None and pose(hand,size)=='v':
+            if data['main_pose']=='v':
                 self.command='v'
             elif hand is not None:
                 if self.shortcut_model is None and now>=getattr(self,'shortcut_retry',0):
@@ -266,8 +292,10 @@ class Engine:
                     label=self.shortcut_model.predict(x).label.casefold()
                     if label in self.keys.commands and label!='v':
                         self.command=label
-            data.update(detail=self.shortcut_error or 'Ctrl gestual activo',letter=self.command)
+                    data['candidate']=label
+            data.update(detail=self.shortcut_error if self.command!='v' else '',letter=self.command)
             cmd=self.keys.update(control,self.command,now,cfg['hold_ms']/1000)
+            data.update(progress=self.keys.progress,accepted=self.keys.latched)
             if cmd:actions.append(('command',cmd))
             return data,actions
         self.keys.update(None,None,now,0)
@@ -297,16 +325,22 @@ class Engine:
                 try:
                     self.lsc=LSCProfile(self.models)
                     self.error=''
-                except (ValueError,OSError,KeyError):
-                    self.error='Revisa los dos modelos exportados en models/lsc70.'
+                except (ValueError,OSError,KeyError) as exc:
+                    missing=[k+'_candidate.npz' for k in ('static','temporal')
+                             if not (self.models/(k+'_candidate.npz')).is_file()]
+                    self.error=('Falta en models/lsc70/ '+', '.join(missing)) if missing else 'Modelo LSC70 inválido · '+str(exc)
                     self.retry_at=now+4
             data['detail']=self.error
             if self.lsc:
                 mask=valid.copy()
                 mask[other]=False
                 letter=self.lsc.update((f,p,size,mask),now)
-                data.update(letter=letter,static=self.lsc.static_label)
+                data.update(letter=letter,static=self.lsc.static_label,
+                            frames=sum(int(row[3][main]) for row in getattr(self.lsc,'samples',())))
                 if cfg.get('typing'):
                     typed=self.writer.update(control,letter,hand is not None,now)
-                    if typed:actions.append(('text',typed))
+                    if typed:
+                        actions.append(('text',typed))
+                        # Abrir la palma cierra una palabra. No reutilizar su última letra.
+                        if typed==' ':self.lsc.reset()
         return data,actions

@@ -16,7 +16,7 @@ DEFAULTS = {
     "mouse_area": 0.60,
     "mouse_smoothing": 0.30,
     "fps": 45, "area_x": .5, "area_y": .5, "resume": True,
-    "dominant": "right", "clicks": "ring_middle", "overlay_seconds": 3,
+    "dominant": "right", "clicks": "middle_ring", "click_layout": 2, "overlay_seconds": 3,
     "volume_step": 5,
     "cad_step": 5,
     "lsc_confidence": 0.75,
@@ -65,7 +65,10 @@ def normalize_settings(raw):
 def load_settings(folder=None):
     path = (folder or data_dir()) / "settings.json"
     try:
-        return normalize_settings(json.loads(path.read_text(encoding="utf-8")))
+        raw=json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw,dict) and raw.get('click_layout')!=2 and raw.get('clicks')=='ring_middle':
+            raw['clicks']='middle_ring'
+        return normalize_settings(raw)
     except (OSError, ValueError):
         return dict(DEFAULTS)
 

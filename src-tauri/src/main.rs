@@ -27,8 +27,8 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
             let sw=monitor.size().width as f64/scale;
             let sh=monitor.size().height as f64/scale;
             let (w,h)=match role {
-                "keyboard"=>((sw-12.).min(1150.),(sh-64.).min(365.)),
-                "shortcuts"=>(sw.min(610.),78.),
+                "keyboard"=>((sw-12.).min(680.),(sh-64.).min(238.)),
+                "shortcuts"=>(sw.min(680.),76.),
                 _=>(62.,sh.min(342.))
             };
             let x=match role {"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
