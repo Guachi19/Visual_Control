@@ -34,6 +34,7 @@ def ejecutar_camara(
     titulo_ventana,
     procesar_tecla=None,
     debe_cerrar=None,
+    render_frame=None,
 ):
     """Abre la cámara y procesa imágenes hasta recibir la tecla de salida.
 
@@ -46,6 +47,8 @@ def ejecutar_camara(
             el programa.
         debe_cerrar: Función opcional sin argumentos que devuelve ``True``
             cuando el procesador solicita cerrar el bucle de cámara.
+        render_frame: Composición opcional posterior al procesamiento; solo cambia
+            la imagen mostrada, no la imagen enviada al detector.
 
     Raises:
         RuntimeError: Si no se puede abrir la cámara.
@@ -63,7 +66,8 @@ def ejecutar_camara(
 
             imagen = cv2.flip(imagen, 1)
             procesar_imagen(imagen)
-            cv2.imshow(titulo_ventana, imagen)
+            mostrada = render_frame(imagen) if render_frame is not None else imagen
+            cv2.imshow(titulo_ventana, mostrada)
 
             tecla = cv2.waitKey(1) & 0xFF
             tecla_consumida = procesar_tecla(tecla) if procesar_tecla else False
@@ -81,6 +85,7 @@ def ejecutar_detector(
     num_manos=2,
     procesar_tecla=None,
     debe_cerrar=None,
+    render_frame=None,
 ):
     """Ejecuta MediaPipe en cada imagen y entrega resultados al procesador.
 
@@ -126,4 +131,5 @@ def ejecutar_detector(
             titulo_ventana,
             procesar_tecla=procesar_tecla,
             debe_cerrar=debe_cerrar,
+            render_frame=render_frame,
         )

@@ -182,3 +182,7 @@ Haz varias repeticiones por letra y alterna distancia, iluminación y mano. Las 
 - `application/lsc/lsc70_inference.py`: carga y ejecuta candidatos sin dataset; transforma las secuencias.
 - `training/live_lsc70.py`: cámara de evaluación, selección y registro de ensayos.
 - `tests/test_live_lsc70.py`: comprueba paridad de características y predicciones con el benchmark.
+
+### Guía visual de letras
+
+La opción 16 muestra un panel lateral con una referencia local de la letra objetivo: una foto para las estáticas y seis imágenes ordenadas en bucle para las dinámicas. A/D actualiza la referencia; al iniciar un ensayo, la animación se sincroniza con la ventana de captura. Se priorizan secuencias de entrenamiento del NPZ procesado con detecciones válidas y se recorta la mano manteniendo un encuadre común en el movimiento. Si falta el índice, se buscan secuencias de entrenamiento en el dataset bruto. Si no existe LSC70AN local, la prueba sigue funcionando sin referencia y muestra un aviso. Puedes indicar `--source "RUTA_A_LSC70"`. No se copian ni publican fotos. `training/lsc70_guide.py` implementa la selección de ejemplos, la animación y el panel; `tests/test_lsc70_guide.py` verifica el orden, las rutas, la selección y el respaldo sin dataset.

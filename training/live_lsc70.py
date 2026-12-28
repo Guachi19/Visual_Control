@@ -208,6 +208,7 @@ def main(argv=None):
     parser.add_argument("--run", type=Path, help="Carpeta de los candidatos; por defecto la última ejecución completa.")
     parser.add_argument("--sample-ms", type=int, default=160, help="Intervalo aproximado entre los seis cuadros (80–500 ms).")
     parser.add_argument("--target", type=str, default="a", help="Letra inicial para ensayos.")
+    parser.add_argument("--source", type=Path, help="Ruta local de LSC70 si no está en la carpeta habitual.")
     args = parser.parse_args(argv)
     if not 80 <= args.sample_ms <= 500:
         parser.error("--sample-ms debe estar entre 80 y 500.")
@@ -219,11 +220,15 @@ def main(argv=None):
     from core.detector_comun import ejecutar_detector, obtener_lado_espejado
     trial = CameraTrial(static, temporal, run, args.sample_ms, args.target.casefold(), cv2,
                         vision.HandLandmarksConnections.HAND_CONNECTIONS, obtener_lado_espejado)
+    from training.lsc70_guide import GuidePanel
+    guide = GuidePanel(cv2, args.source)
     print(f"Modelos: {run}\nEstático: {static.model_type} ({len(static.classes)} clases); temporal: {temporal.model_type} ({len(temporal.classes)} clases).")
     print("A/D cambia la letra objetivo. ESPACIO inicia un ensayo: espera HAZ AHORA y realiza la seña.")
     print("N~ representa Ñ. Margen = diferencia de puntuaciones, NO es probabilidad.")
     print("Para salir pulsa Q. No se guardan fotos ni vídeos.",flush=True)
-    ejecutar_detector(trial.frame, "Visual Control - LSC70 en vivo", num_manos=2, procesar_tecla=trial.key)
+    ejecutar_detector(trial.frame, "Visual Control - LSC70 en vivo", num_manos=2, procesar_tecla=trial.key,
+                      render_frame=lambda image: guide.render(image, trial.target, time.monotonic(),
+                                                               trial.interval, trial.trial_start))
     if trial.trials:
         print(f"Informe: {trial.output}")
 
