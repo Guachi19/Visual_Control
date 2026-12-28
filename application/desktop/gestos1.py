@@ -9,6 +9,7 @@ import numpy as np
 from mediapipe.tasks.python import vision
 
 from core.detector_comun import ejecutar_detector, obtener_lado_espejado
+from application.desktop.mouse_mapping import calcular_area_mouse
 
 RANGO_PELLIZCO_PALMA = 0.15
 RANGO_MAXIMO_PALMA = 1.5
@@ -76,20 +77,14 @@ if ANCHO_PANTALLA <= 0 or ALTO_PANTALLA <= 0:
     raise RuntimeError("No se pudieron obtener las dimensiones de la pantalla")
 
 
-def mover_cursor(punta_indice):
-    """Mueve el cursor de Windows a la posición normalizada del índice.
-
-    Args:
-        punta_indice: Landmark del índice con coordenadas ``x`` e ``y``
-            normalizadas entre 0 y 1.
-
-    Raises:
-        OSError: Si Windows no permite mover el cursor.
-    """
-    x_normalizado = max(0.0, min(1.0, punta_indice.x))
-    y_normalizado = max(0.0, min(1.0, punta_indice.y))
-    x = round(x_normalizado * (ANCHO_PANTALLA - 1))
-    y = round(y_normalizado * (ALTO_PANTALLA - 1))
+def mover_cursor(punta_indice, ancho_frame, alto_frame, area):
+    """Proyecta la punta del índice desde el área activa al monitor."""
+    x, y = area.mapear(
+        punta_indice.x * ancho_frame,
+        punta_indice.y * alto_frame,
+        ANCHO_PANTALLA,
+        ALTO_PANTALLA,
+    )
     if not user32.SetCursorPos(x, y):
         raise ctypes.WinError(ctypes.get_last_error())
 
@@ -219,6 +214,7 @@ def procesar_imagen(imagen, resultados):
     selector_detectado = False
     zona_flechas = None
     ancho_zona = ancho / 3
+    area_mouse = None
 
     for indice, puntos_mano in enumerate(resultados.hand_landmarks):
         categoria = resultados.handedness[indice][0]
@@ -273,7 +269,10 @@ def procesar_imagen(imagen, resultados):
 
         if MODO_ACTIVO == "Mouse":
             punta_indice = puntos_mano[8]
-            mover_cursor(punta_indice)
+            area_mouse = calcular_area_mouse(
+                ancho, alto, ANCHO_PANTALLA, ALTO_PANTALLA
+            )
+            mover_cursor(punta_indice, ancho, alto, area_mouse)
             cv2.circle(
                 imagen,
                 (int(punta_indice.x * ancho), int(punta_indice.y * alto)),
@@ -394,6 +393,29 @@ def procesar_imagen(imagen, resultados):
                 zona_flechas = "derecha"
             else:
                 zona_flechas = "centro"
+
+    # Dibujar el área aun cuando no haya una mano detectada.
+    if MODO_ACTIVO == "Mouse":
+        if area_mouse is None:
+            area_mouse = calcular_area_mouse(
+                ancho, alto, ANCHO_PANTALLA, ALTO_PANTALLA
+            )
+        cv2.rectangle(
+            imagen,
+            (area_mouse.x0, area_mouse.y0),
+            (area_mouse.x1, area_mouse.y1),
+            (255, 210, 70),
+            2,
+        )
+        cv2.putText(
+            imagen,
+            "Area activa del mouse",
+            (area_mouse.x0, min(alto - 8, area_mouse.y1 + 22)),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.5,
+            (255, 210, 70),
+            1,
+        )
 
     if MODO_ACTIVO == "Flechas":
         if zona_flechas == "centro":

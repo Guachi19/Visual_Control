@@ -32,7 +32,7 @@ python main.py dos-manos
 
 No ejecutes directamente archivos internos como `core/detector_comun.py`: el punto de entrada es `testing_modules.py` o `main.py`. Si no puedes activar el entorno, utiliza `.\.venv\Scripts\python.exe main.py mouse`.
 
-Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la interfaz de usuario final. El modo mouse actual utiliza Win32 y requiere Windows.
+Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la interfaz de usuario final. El modo mouse actual utiliza Win32 y requiere Windows. En el modo Mouse aparece un rectángulo centrado del 65% del mayor rectángulo de cámara con la proporción del monitor principal: sus esquinas corresponden a las de la pantalla, y fuera de él el cursor se mantiene en el borde más cercano. Ajusta `FRACCION_AREA_MOUSE` en `application/desktop/mouse_mapping.py` si quieres más o menos recorrido. Los gestos de clic no cambian.
 
 ## Directorios
 
@@ -66,6 +66,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `core/detector_comun.py` | Original | Abre/cierra la cámara, espeja la imagen, ejecuta MediaPipe y entrega cada frame al módulo seleccionado. |
 | `core/paths.py` | Nuevo | Centraliza las rutas absolutas del proyecto, modelos y dataset. |
 | `application/desktop/gestos1.py` | Original | Interpreta mano izquierda: porcentaje, abierta/cerrada, flechas y control de cursor/clics en Windows. |
+| `application/desktop/mouse_mapping.py` | Nuevo | Calcula el rectángulo proporcional al monitor y transforma sus coordenadas de cámara en píxeles de pantalla. |
 | `application/lsc/lsc.py` | Original (`LSC.py`) | Dibuja la mano derecha y reconoce la letra estática mediante el clasificador. |
 | `application/lsc/lsc_clasificador.py` | Original | Normalización de los 21 puntos (63 coordenadas) y clasificación 1-NN. |
 | `application/lsc/numeros.py` | Original | Interpreta cinco dedos extendidos como cinco bits (0–31). |
@@ -82,6 +83,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `experiments/detectar_dos_manos.py` | Original | Ejemplo de detección de ambas manos y lateralidad. |
 | `tests/test_core.py` | Nuevo | Pruebas de rutas, importaciones, normalización, clasificación y entrenamiento offline. |
 | `tests/test_testing_modules.py` | Nuevo | Pruebas del selector, búsqueda por nombre/número e intérprete correcto. |
+| `tests/test_mouse_mapping.py` | Nuevo | Prueba la proporción, las esquinas, el centrado y la saturación del área activa. |
 | `app/README.md` | Nuevo | Estado y objetivo de la futura interfaz gráfica/instalador. |
 | `website/README.md` | Nuevo | Estado y objetivo del futuro sitio público. |
 | `docs/ROADMAP_v0.1.0.md` | Nuevo | Plan de funcionalidades, integración, empaquetado y publicación. |
