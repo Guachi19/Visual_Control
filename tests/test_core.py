@@ -11,7 +11,7 @@ import numpy as np
 
 from application.lsc.lsc_clasificador import ClasificadorLSC, normalizar_landmarks
 from core.paths import PROJECT_ROOT, MODELS_DIR, DATASETS_DIR
-from training import dataset, entrenar_lsc
+from training import dataset, entrenar_lsc, auditar_lsc
 from main import MODOS
 
 
@@ -58,6 +58,9 @@ class CoreTests(unittest.TestCase):
                 for etiqueta, valor in (("a", 0.0), ("b", 1.0)):
                     for _ in range(5):
                         writer.writerow([etiqueta, 0.9] + [valor] * 63)
+            auditoria = auditar_lsc.auditar(ruta_csv, evaluar=True)
+            self.assertEqual(auditoria['filas_validas'], 10)
+            self.assertEqual(auditoria['holdout_ordinal']['aciertos'], 2)
             with patch.object(entrenar_lsc, "RUTA_DATOS", ruta_csv), patch.object(
                 entrenar_lsc, "RUTA_MODELO", ruta_modelo
             ):

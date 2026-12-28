@@ -22,6 +22,7 @@ Los modos se ejecutan por separado; el lanzador **no** es aún la aplicación gr
 ```powershell
 python main.py capturar-lsc
 python main.py entrenar-lsc
+python -m training.auditar_lsc --holdout
 ```
 
 El CSV original está en `training/datasets/datos_lsc.csv`. Los modelos existentes están en `models/`. La captura y el entrenamiento usan el mismo esquema de 63 características. La evaluación aleatoria actual puede sobreestimar la precisión si hay muestras consecutivas de la misma sesión; no debe utilizarse como validación independiente del producto.
@@ -49,4 +50,4 @@ Las pruebas offline no necesitan cámara; sí requieren NumPy. Las pruebas con h
 
 Para preparar una publicación descargable se incluirán únicamente módulos de ejecución, recursos y modelos necesarios; no datasets, experimentos ni código de entrenamiento.
 
-Consulta [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
+Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
