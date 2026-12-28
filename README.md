@@ -119,3 +119,7 @@ Las pruebas offline no necesitan cámara; sí requieren NumPy. Las pruebas con h
 Para preparar una versión descargable se incluirán únicamente módulos de ejecución, recursos y modelos necesarios; no datasets, experimentos, selector de desarrollo ni código de entrenamiento.
 
 Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
+
+## Interfaz de escritorio (rama App)
+
+Ejecuta `Visual_Control.bat` o `python -m app`. Esta carcasa permite seleccionar modos, ocultar la ventana en Windows, usar atajos globales, guardar preferencias y preparar reportes. No inicia todavía el motor de gestos. Consulta [el inventario, atajos y contrato de integración](app/README.md).
