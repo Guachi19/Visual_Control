@@ -9,6 +9,8 @@ Desde la raíz del repo, doble clic en `Visual_Control.bat`, o en PowerShell:
 .\.venv\Scripts\python.exe -m app
 ```
 
+El BAT usa `pythonw.exe` cuando está disponible, para no dejar una consola visible en segundo plano. Si hay un error de arranque, usa el comando PowerShell anterior para ver el diagnóstico.
+
 La app arranca con Mouse **seleccionado**, no ejecutando clics reales. El banco de pruebas `testing_modules.bat` sigue disponible por separado.
 
 ## Modos
