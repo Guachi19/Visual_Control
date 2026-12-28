@@ -121,3 +121,7 @@ Las pruebas offline no necesitan cámara; sí requieren NumPy. Las pruebas con h
 Para preparar una versión descargable se incluirán únicamente módulos de ejecución, recursos y modelos necesarios; no datasets, experimentos, selector de desarrollo ni código de entrenamiento.
 
 Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
+
+## Motor de ejecución 0.1.0-rc.1
+
+`application/runtime.py` comparte una cámara entre los modos; `application/live_gestures.py` divide mouse, multimedia, LSC y CAD en perfiles exclusivos. LSC usa los candidatos estático y temporal compactos en `models/lsc70/` y conserva el estabilizador de Training. La app no necesita el dataset. Consulta [el plan de empaquetado y validación](docs/RELEASE_0.1.0.md).
