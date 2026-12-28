@@ -79,6 +79,10 @@ class Session:
                     self.typing=not self.typing
                     self.configure()
                 else:self.command(args[0])
+            elif op=='stop_typing' and self.typing and self.mode=='lsc':
+                self.typing=False
+                self.configure()
+                self.note('Escritura detenida · mouse activo')
             elif op=='rotate' and self.cad and not self.hidden and not self.paused:
                 self.deliver('main',{'rotate':args})
             elif op=='text' and self.typing and self.mode=='lsc' and not self.paused and not self.hidden:

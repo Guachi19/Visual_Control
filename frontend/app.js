@@ -52,7 +52,7 @@ function home(){
 }
 function lsc(){
  return title('Escritura LSC','Con la mano de control, cierra el puño para escribir y abre la palma para separar palabras.',btn('typing','Activar escritura','primary'))+
- '<div class="grid"><div class="panel"><textarea id="editor" aria-label="Texto LSC" placeholder="Activa la escritura para comenzar…" readonly></textarea><div class="between wrap"><small id="count"></small><div class="row">'+btn('erase','Borrar')+btn('copy','Copiar')+btn('read',icon('volume')+'Leer','primary')+'</div></div></div><div class="panel readout"><small>Seña estable</small><strong id="sign">—</strong><p id="gate"></p><small id="static"></small></div></div><p class="notice">V + L activa o detiene la escritura dentro de LSC. Para repetir una letra, retira la mano que deletrea por un segundo.</p>'
+ '<div class="grid"><div class="panel"><textarea id="editor" aria-label="Texto LSC" placeholder="Activa la escritura para comenzar…" readonly></textarea><div class="between wrap"><small id="count"></small><div class="row">'+btn('erase','Borrar')+btn('copy','Copiar')+btn('read',icon('volume')+'Leer','primary')+'</div></div></div><div class="panel readout"><small>Seña estable</small><strong id="sign">—</strong><p id="gate"></p><small id="static"></small></div></div><p class="notice">Para volver al mouse, deja solo la palma de control abierta 2 s o pulsa Esc. Para repetir una letra, retira la mano que deletrea 1 s.</p>'
 }
 function key(v,label=v,style='',cls=''){
  return '<button type="button" data-key="'+encodeURIComponent(v)+'" class="'+cls+'" style="'+style+'">'+label.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</button>'
@@ -77,13 +77,13 @@ function meter(k){
  return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:'+(left?'prev':'next'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Cambiar pista':'Flechas')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
 }
 function media(){
- return title('Multimedia','Mueve el cursor con la mano principal. Usa la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
+ return title('Multimedia','Usa una mano para apuntar y la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
  '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Índice + pulgar alterna niveles y flechas. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
 function mouse(){
- return title('Mouse','Arrastra el marco y su esquina. El punto amarillo representa tu índice.')+
- '<div class="grid"><div class="stack"><div class="camera" id="cam"><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small>El rectángulo conserva las proporciones del monitor principal.</small></div><div class="stack panel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+
- range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+check('resume','Retomar la última posición')+choices('mouse_backend',{normal:'Mouse normal',ink:'Dibujo · mantener clic'})+btn('center','Centrar área')+'</div></div><p class="notice">Dibujo mantiene presionado el botón izquierdo al cerrar la pinza y lo suelta al perder la mano. Sin presión de lápiz.</p>'
+ return title('Mouse','Arrastra el marco y su esquina. El punto amarillo muestra dónde estás apuntando.')+
+ '<div class="grid"><div class="stack"><div class="camera" id="cam"><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="stack panel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+
+ range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+check('resume','Retomar la última posición')+choices('mouse_backend',{normal:'Mouse normal',ink:'Dibujo · mantener clic'})+btn('center','Centrar área')+'</div></div><p class="notice">Dibujo mantiene el clic izquierdo hasta que abras la mano o salgas del área.</p>'
 }
 function shell(){
  return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header><main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
@@ -108,7 +108,9 @@ function update(){
  const s=state.s
  const left=state.cfg.dominant==='right'
  const ctrlName=left?'Izquierda':'Derecha', primaryName=left?'Derecha':'Izquierda'
- const poseName=g=>({palm:'palma abierta',fist:'puño',v:'V',other:'visible'}[g]||'sin detectar')
+ const palm=state.cfg.pointer_mode==='palm'
+ const writing=mode==='lsc'&&state.typing&&!state.paused
+ const poseName=g=>({sign:'deletreando',palm:'palma abierta',fist:'puño',v:'V',other:'visible'}[g]||'sin detectar')
  const command=(s.letter||s.candidate||'…').toUpperCase()
  const progress=s.accepted?'Listo · suelta la V':s.letter?(s.progress||0)+'%':s.candidate?'Sin atajo':'Muestra la letra'
  const feedback='V + '+command+' · '+progress
@@ -121,10 +123,14 @@ function update(){
   set('status',live?s.fps+' FPS · '+s.hands+' manos':'Cámara apagada')
   $('status').classList.toggle('live',live)
   $('hands').hidden=!live
-  set('controlhand','Control · '+ctrlName+' · '+poseName(s.control))
-  set('primaryhand','Principal · '+primaryName+' · '+poseName(s.main_pose))
-  set('recovery',state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
-  set('detail',s.detail||'')
+  const pointing=palm&&!writing&&!s.ctrl
+  set('controlhand',pointing?'Izquierda · cursor · '+poseName(left?s.control:s.main_pose):
+    'Control · '+ctrlName+' · '+(writing&&!s.control?'esperando puño o palma':poseName(s.control)))
+  set('primaryhand',pointing?'Derecha · '+(mode==='multimedia'?'niveles':'clic derecho')+' · '+poseName(left?s.main_pose:s.control):
+    (writing?'LSC':'Principal')+' · '+primaryName+' · '+poseName(s.main_pose))
+  set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
+  set('mouseGuide',palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
+  set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
   $('ctrl').hidden=!s.ctrl
   if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
   document.querySelector('[data-act=pause]').textContent=state.paused?'Reanudar':'Pausar'
@@ -134,8 +140,10 @@ function update(){
     if(t.readOnly===active){t.readOnly=!active;if(active){t.focus();t.setSelectionRange(t.value.length,t.value.length)}}
     document.querySelector('[data-act=typing]').textContent=active?'Detener escritura':'Activar escritura'
     set('sign',(s.ctrl?'—':s.letter||'—').toUpperCase())
-    set('gate',s.ctrl?'Atajo en curso':!active?'Escritura desactivada':!live?'Inicia la cámara':s.detail||(!s.main_pose?'Muestra la mano '+primaryName.toLowerCase():s.control==='fist'?'Puño · escribiendo':s.control==='palm'?'Palma · espacio':'Cierra la mano '+ctrlName.toLowerCase()))
-    set('static','Estática · '+(s.static||'—').toUpperCase()+(live&&s.frames!=null?' · '+s.frames+'/6 cuadros':''))
+    set('gate',!live?'Inicia la cámara':s.ctrl?'Atajo en curso':s.detail||(!active?'Mouse activo · vista previa':!s.main_pose?'Muestra la mano '+primaryName.toLowerCase():s.control==='fist'?'Puño · escribiendo':s.control==='palm'?'Palma · espacio':'Cierra la mano '+ctrlName.toLowerCase()))
+    if(active&&s.exit_progress!=null)set('gate','Volver al mouse · '+s.exit_progress+'%')
+    const route=s.route==='temporal'?'Modelo temporal':s.route==='static'?'Modelo estático':'Vista previa'
+    set('static',s.ctrl||!live||s.detail?'':route+' · '+(s.frames||0)+'/6 cuadros'+(!s.route&&s.static?' · '+s.static.toUpperCase():''))
   }
   if(mode==='mouse')paint()
   if(mode==='multimedia'){
@@ -146,7 +154,7 @@ function update(){
     z.innerHTML=arrows?btn('media:prev',icon('back')+'Anterior')+btn('media:next',icon('right')+'Siguiente'):art('multimedia')
     document.querySelector('[data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
    }
-   set('guide',arrows?'Vuelve al centro entre pistas. Mueve la mano de control hacia un lado.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
+   set('guide',arrows?'Vuelve al centro entre pistas. Mueve la mano de los niveles hacia un lado.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
    set('hardware',state.errors.join(' · '))
   }
   msg(state.message)
@@ -238,9 +246,13 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const t=e.target,k=t.dataset.cfg
  if(k)changeCfg({[k]:t.type==='checkbox'?t.checked:t.type==='range'?+t.value:t.value})
+ if(k==='pointer_mode')$('pinchOptions').hidden=t.value==='palm'
  if(t.id==='mesh'&&t.files[0])loadMesh(t.files[0]).catch(()=>set('meshInfo','No se pudo leer el STL.'))
 })
 document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&role==='main'&&mode==='lsc'&&state.typing&&!$('modal').open){
+  e.preventDefault();send('typing',false);return
+ }
  const k=e.target.dataset.level
  if(k&&['ArrowDown','ArrowUp'].includes(e.key)){
   e.preventDefault();send('multimedia',{key:k,value:(state.levels[k]||0)+(e.key==='ArrowUp'?5:-5)})
@@ -270,7 +282,7 @@ function modal(name,body){
  m.showModal()
 }
 function settings(){
- modal('Ajustes', '<label>Mano que apunta y deletrea'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. La pinza índice y pulgar desplaza en Mouse si no está asignada a un clic.</small>')
+ modal('Ajustes', '<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
@@ -298,7 +310,7 @@ document.addEventListener('click',e=>{
   if(!window.speechSynthesis)return alert('Esta vista no tiene voz instalada.')
   speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(writing);u.lang='es-CO';speechSynthesis.speak(u)
  }
- if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. El reconocimiento de atajos sigue activo en reposo.</p>')
+ if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
  if(op==='report'){send('clear_files');modal('Comunidad','<select id="cat">'+['Reseña','Corrección de reconocimiento','Soporte de entrenamiento','Sugerencia','Reporte de bug'].map(c=>'<option>'+c+'</option>').join('')+'</select><input id="subject" type="text" maxlength="120" placeholder="Título"><textarea id="desc" rows="5" maxlength="5000" placeholder="Describe lo que ocurrió"></textarea><div class="row">'+btn('attach','Adjuntar')+btn('clear_files','Quitar archivos')+'</div><small id="files">Sin adjuntos</small><small>Solo el borrador local guarda archivos. GitHub recibe título y texto. No incluyas datos privados.</small><div class="row">'+btn('draft','Guardar local')+btn('github','Abrir en GitHub','primary')+'</div>')
  }
  if(op==='attach'||op==='clear_files')send(op)

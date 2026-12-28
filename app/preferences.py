@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 
 
 DEFAULTS = {
+    "pointer_mode": "palm",
     "mouse_backend": "normal",
     "mouse_sensitivity": 1.2,
     "mouse_area": 0.60,
@@ -25,7 +26,7 @@ DEFAULTS = {
     "context_suggestions": False,
     "close_hides": True,
 }
-CHOICES = {"dominant":{"right","left"}, "clicks":{"middle_ring","index_middle","ring_middle"}, "mouse_backend": {"normal", "ink"}, "feedback": {"tone", "voice", "silent"}}
+CHOICES = {"pointer_mode":{"palm","index"}, "dominant":{"right","left"}, "clicks":{"middle_ring","index_middle","ring_middle"}, "mouse_backend": {"normal", "ink"}, "feedback": {"tone", "voice", "silent"}}
 RANGES = {"fps":(15,90),"area_x":(0,1),"area_y":(0,1),"overlay_seconds":(1,10), "mouse_sensitivity": (.5, 2.5), "mouse_area": (.35, .9),
           "mouse_smoothing": (0., .95), "volume_step": (1, 20),
           "cad_step": (1, 20), "lsc_confidence": (.5, .99), "hold_ms": (150, 1200)}

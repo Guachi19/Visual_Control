@@ -10,14 +10,15 @@ de models/lsc70/ para las señas. No hace falta repetir el entrenamiento.
 ## Controles
 
 El menú tiene Mouse, Multimedia, Teclado y LSC. Volver regresa al menú. Pulsa Iniciar cámara.
-Por defecto la izquierda controla y la derecha apunta y deletrea. En Ajustes puedes invertir las manos, cambiar las pinzas,
-el tiempo de confirmación y los FPS. El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equipo.
+Por defecto la mano izquierda apunta y la derecha deletrea. En Ajustes puedes invertir las manos para LSC y
+los atajos, elegir el control anterior de índice y pinzas, cambiar el tiempo de confirmación y ajustar los FPS.
+El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equipo.
 
-- Mouse: apunta con el índice. Pulgar y medio hacen clic izquierdo, pulgar y anular hacen clic derecho.
-  Pulgar e índice con desplazamiento vertical hacen scroll. Ajusta el área en la cuadrícula y observa el cursor
-  en la pantalla pequeña. Al perder el dedo, se conserva el último punto. El modo Dibujo mantiene
-  pulsado el botón izquierdo durante la pinza. No inyecta presión ni eventos de lápiz Windows Ink.
-- Multimedia: la mano principal sigue apuntando. Con la otra, junta pulgar y medio durante 250 ms
+- El mouse sigue el centro de la palma izquierda. Abre la mano y cierra el puño de ese lado para
+  hacer clic izquierdo o derecho. Abre antes de repetir. Mantén la izquierda en el área activa.
+  Pulgar e índice izquierdos con desplazamiento vertical hacen scroll. Al perder la mano se conserva
+  la última posición. En Dibujo, el puño izquierdo mantiene presionado el botón hasta abrir o salir del área.
+- En Multimedia apunta con la izquierda. Con la derecha junta pulgar y medio durante 250 ms
   a la izquierda para brillo o a la derecha para volumen. Separa para subir, junta para bajar y
   vuelve al centro para terminar. Pulgar e índice alternan Niveles y Flechas. Vuelve al centro entre pistas.
   En modo oculto, lleva el cursor a un lateral del monitor principal. Ambas barras aparecen y se ocultan
@@ -25,10 +26,15 @@ el tiempo de confirmación y los FPS. El objetivo inicial es 45 FPS. El valor me
 - Teclado: escribe en el cuadro local o usa «Usar en Windows» y enfoca un campo de otra aplicación.
   Mayús cambia la siguiente letra. 123 alterna entre letras y símbolos. F11 actúa en el modo flotante.
   El teclado flotante envía las teclas a la ventana activa. Prueba primero en el Bloc de notas.
-- LSC: pulsa Activar escritura o repite V + L dentro de LSC. Con el cursor de texto activo,
-  cierra la mano de control y deletrea con la principal. Al abrir la mano de control se emite un
-  espacio si ya escribiste letras. Para repetir una letra, retira la mano principal un segundo.
-  Estática muestra una vista previa. La escritura espera una secuencia de seis muestras y confirmación.
+- En LSC puedes apuntar y hacer clic hasta pulsar Activar escritura o repetir V + L.
+  Al escribir, el mouse y los atajos gestuales quedan suspendidos. Cierra la izquierda y
+  deletrea con la derecha. Abre la izquierda para añadir un espacio después de cada palabra.
+  Para repetir una letra, retira la derecha un segundo manteniendo la izquierda cerrada.
+  Detén la escritura con Esc, el botón o dejando solo la palma izquierda abierta durante dos segundos.
+  Si cambias la mano de escritura en Ajustes se invierten estos roles en LSC.
+  El modelo estático evalúa la postura media de seis muestras. El temporal interviene en trayectorias
+  con movimiento en al menos dos intervalos. Se requieren dos confirmaciones antes de escribir.
+  La pantalla muestra la ejecución indicada en manifest.json para compararla con el módulo 16.
   Si falta static_candidate.npz o temporal_candidate.npz, revisa la carpeta models/lsc70.
   La escritura por señas se limita al editor local. Al ocultar o pausar se desactiva.
 - STL y Comunidad siguen en la barra inferior. El visor admite giro por arrastre o pinza índice-pulgar.

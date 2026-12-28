@@ -20,6 +20,21 @@ class Pointer:
         self.last = self.scroll = None
         return [('up',)] if up else []
 
+    def move(self,point,screen,cfg):
+        gain = cfg['mouse_sensitivity']
+        if self.pos is None or not cfg['resume']:
+            goal = .5+(point-.5)*gain
+        elif self.last is None:
+            goal = self.pos
+        else:
+            goal = self.target+(point-self.last)*gain
+        self.last = point
+        self.target = np.clip(goal,0,1)
+        if self.pos is None: self.pos = self.target
+        lag = cfg['mouse_smoothing']/(1+10*np.linalg.norm(self.target-self.pos))
+        self.pos = self.pos*lag + self.target*(1-lag)
+        return [('move',*map(int,np.rint(self.pos*(np.array(screen)-1))))]
+
     def update(self, hand, size, screen, cfg, *, mouse=True, wheel=True):
         if hand is None:
             return self.release()
@@ -39,19 +54,7 @@ class Pointer:
                 return [('scroll',step)]
             return []
         self.scroll = None
-        gain = cfg['mouse_sensitivity']
-        if self.pos is None or not cfg['resume']:
-            goal = .5+(point-.5)*gain
-        elif self.last is None:
-            goal = self.pos
-        else:
-            goal = self.target+(point-self.last)*gain
-        self.last = point
-        self.target = np.clip(goal,0,1)
-        if self.pos is None: self.pos = self.target
-        lag = cfg['mouse_smoothing']/(1+10*np.linalg.norm(self.target-self.pos))
-        self.pos = self.pos*lag + self.target*(1-lag)
-        result = [('move',*map(int,np.rint(self.pos*(np.array(screen)-1))))]
+        result = self.move(point,screen,cfg)
         if not mouse:
             return self.release()+result
         if self.down and r[left]>.40:
@@ -97,6 +100,80 @@ class Hold:
     def get(self,label,now,delay):
         if label != self.label: self.label,self.since = label,now
         return label if now-self.since>=delay else None
+
+
+def palm_center(hand):
+    # Centro entre la muñeca y los nudillos, independiente de las puntas.
+    return .35*hand[0,:2]+.65*hand[[5,9,13,17],:2].mean(axis=0)
+
+
+class FistClick:
+    def __init__(self):
+        self.hold=Hold()
+        self.ready=False
+
+    def update(self,shape,now):
+        if shape is None:
+            self.ready=False
+        stable=self.hold.get(shape,now,.085)
+        if stable=='palm':
+            self.ready=True
+        if stable=='fist' and self.ready:
+            self.ready=False
+            return True
+        return False
+
+
+class PalmPointer(Pointer):
+    def __init__(self):
+        super().__init__()
+        self.buttons=(FistClick(),FistClick())
+
+    def release(self):
+        self.buttons=(FistClick(),FistClick())
+        return super().release()
+
+    def track(self,left,shapes,size,screen,cfg,now,wheel):
+        if left is None or shapes[0] is None:
+            return self.release()
+        x,y,w,h=bounds(size,screen,cfg)
+        point=(palm_center(left)*size-[x,y])/[w,h]
+        if not np.isfinite(point).all() or np.any(point<0) or np.any(point>1):
+            return self.release()
+        a,b=shapes
+        result=[]
+        if self.down and a!='fist':
+            self.down=False
+            result.append(('up',))
+        if wheel and a!='fist':
+            r=pinch_ratios(left,size)
+            if r[0]<.24 and min(r[1:])>.38:
+                self.last=None
+                if self.scroll is None:self.scroll=point[1]
+                if abs(point[1]-self.scroll)>.045:
+                    self.buttons=(FistClick(),FistClick())
+                    result.append(('scroll',1 if point[1]<self.scroll else -1))
+                    self.scroll=point[1]
+                return result
+        self.scroll=None
+        primary,secondary=[k.update(shape,now) for k,shape in zip(self.buttons,shapes)]
+        # Cerrar la mano desplaza los nudillos. Fijar el clic antes de ese salto.
+        if a=='fist' and not self.down:
+            self.last=None
+            if primary and b!='fist' and self.pos is not None:
+                if cfg['mouse_backend']=='ink':
+                    self.down=True
+                    result.append(('down',))
+                else:
+                    result.append(('click','left'))
+            return result
+        if secondary and a!='fist' and self.pos is not None:
+            return result+[('click','right')]
+        # Zona muerta en píxeles de cámara. Acumula movimientos lentos desde
+        # el último punto aceptado en vez de perder cada paso pequeño.
+        if self.last is not None and np.linalg.norm((point-self.last)*[w,h])<2.2*size[0]/640:
+            point=self.last
+        return result+self.move(point,screen,cfg)
 
 
 class Shortcut:
@@ -228,7 +305,7 @@ class Media:
 class Engine:
     def __init__(self,models):
         self.models=models
-        self.pointer=Pointer()
+        self.pointer=PalmPointer()
         self.media=Media()
         self.keys=Shortcut()
         self.writer=Writer()
@@ -242,10 +319,14 @@ class Engine:
 
     def reset(self,mode):
         actions=self.pointer.release()
-        self.pointer=Pointer()
+        self.pointer=PalmPointer()
         self.writer=Writer()
         self.media=Media()
         self.mode=mode
+        self.writing=False
+        self.capturing=False
+        self.gate_lost=None
+        self.exit_since=None
         self.rotation=None
         if self.lsc: self.lsc.reset()
         return actions
@@ -258,13 +339,34 @@ class Engine:
         other=1-main
         hand=p[main] if valid[main] else None
         aux=p[other] if valid[other] else None
+        writing=mode=='lsc' and bool(cfg.get('typing'))
+        palm=cfg.get('pointer_mode','palm')=='palm'
         control=pose(aux,size)
+        if writing and control not in ('fist','palm'):
+            control=None
+        # Durante la escritura la mano que deletrea pertenece solo al alfabeto.
+        main_pose=('sign' if hand is not None else None) if writing else pose(hand,size)
+        pointer_hand=(p[0] if valid[0] else None) if palm else hand
+        point=None
+        if pointer_hand is not None and not writing:
+            point=(palm_center(pointer_hand) if palm else pointer_hand[8,:2]).tolist()
         actions=[]
-        if mode!=self.mode: actions+=self.reset(mode)
-        data=dict(ctrl=control=='v',control=control,main_pose=pose(hand,size),
+        if mode!=self.mode or writing!=self.writing:
+            actions+=self.reset(mode)
+            self.writing=writing
+        data=dict(ctrl=control=='v',control=control,main_pose=main_pose,
                   letter=None,static=None,sub='levels',side=None,
-                  detail='',point=None if hand is None else hand[8,:2].tolist(),
+                  detail='',point=point,
                   size=size.tolist(),screen=list(screen),cursor=None)
+        if writing and control=='palm' and hand is None:
+            if self.exit_since is None:self.exit_since=now
+            elapsed=now-self.exit_since
+            data['exit_progress']=min(100,round(elapsed*50))
+            if elapsed>=2:
+                actions.append(('stop_typing',))
+                self.exit_since=None
+        else:
+            self.exit_since=None
         if control=='v':
             actions+=self.pointer.release()
             if not self.was_control:
@@ -304,12 +406,18 @@ class Engine:
             if self.lsc:self.lsc.reset()
             self.cooldown=now+.25
         if now<getattr(self,'cooldown',0):return data,actions
-        if mode in ('mouse','keyboard','multimedia','home'):
+        if mode in ('mouse','keyboard','multimedia','home') or (mode=='lsc' and not writing):
             mouse_cfg=cfg if mode=='mouse' else dict(cfg,mouse_backend='normal')
-            actions+=self.pointer.update(hand,size,screen,mouse_cfg,wheel=mode in ('mouse','home'))
+            wheel=mode in ('mouse','home')
+            if palm:
+                shapes=(control,main_pose) if main==1 else (main_pose,control)
+                actions+=self.pointer.track(pointer_hand,shapes,size,screen,mouse_cfg,now,wheel)
+            else:
+                actions+=self.pointer.update(hand,size,screen,mouse_cfg,wheel=wheel)
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
-                actions+=self.media.update(aux,size,now,cfg['volume_step'])
+                media_hand=(p[1] if valid[1] and shapes[1]!='fist' else None) if palm else aux
+                actions+=self.media.update(media_hand,size,now,cfg['volume_step'])
                 data.update(sub='arrows' if self.media.arrows else 'levels',side=self.media.side)
         elif mode=='cad':
             if hand is not None and pinch_ratios(hand,size)[0]<.30:
@@ -320,7 +428,7 @@ class Engine:
                         actions.append(('rotate',float(dx)*cfg['cad_step'],float(dy)*cfg['cad_step']))
                 self.rotation=point
             else:self.rotation=None
-        elif mode=='lsc':
+        if mode=='lsc':
             if self.lsc is None and now>=getattr(self,'retry_at',0):
                 try:
                     self.lsc=LSCProfile(self.models)
@@ -334,13 +442,29 @@ class Engine:
             if self.lsc:
                 mask=valid.copy()
                 mask[other]=False
+                if writing:
+                    # Empezar limpio al cerrar la mano, sin reiniciar por un
+                    # fotograma perdido o por una apertura sin confirmar.
+                    if control=='fist':
+                        if not self.capturing:
+                            self.lsc.reset()
+                        self.capturing=True
+                        self.gate_lost=None
+                    else:
+                        if self.gate_lost is None:self.gate_lost=now
+                        if now-self.gate_lost>=(.16 if control=='palm' else .65):
+                            self.capturing=False
                 letter=self.lsc.update((f,p,size,mask),now)
                 data.update(letter=letter,static=self.lsc.static_label,
+                            route=getattr(self.lsc,'route',None),
+                            model_source=getattr(self.lsc,'source',None),
                             frames=sum(int(row[3][main]) for row in getattr(self.lsc,'samples',())))
                 if cfg.get('typing'):
                     typed=self.writer.update(control,letter,hand is not None,now)
                     if typed:
                         actions.append(('text',typed))
                         # Abrir la palma cierra una palabra. No reutilizar su última letra.
-                        if typed==' ':self.lsc.reset()
+                        if typed==' ':
+                            self.capturing=False
+                            self.lsc.reset()
         return data,actions
