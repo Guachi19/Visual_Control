@@ -12,9 +12,11 @@ from urllib.parse import urlencode
 
 DEFAULTS = {
     "mouse_backend": "normal",
-    "mouse_sensitivity": 1.0,
+    "mouse_sensitivity": 1.2,
     "mouse_area": 0.60,
-    "mouse_smoothing": 0.65,
+    "mouse_smoothing": 0.30,
+    "fps": 45, "area_x": .5, "area_y": .5, "resume": True,
+    "dominant": "right", "clicks": "ring_middle", "overlay_seconds": 3,
     "volume_step": 5,
     "cad_step": 5,
     "lsc_confidence": 0.75,
@@ -23,8 +25,8 @@ DEFAULTS = {
     "context_suggestions": False,
     "close_hides": True,
 }
-CHOICES = {"mouse_backend": {"normal", "ink"}, "feedback": {"tone", "voice", "silent"}}
-RANGES = {"mouse_sensitivity": (.5, 2.5), "mouse_area": (.35, .9),
+CHOICES = {"dominant":{"right","left"}, "clicks":{"middle_ring","index_middle","ring_middle"}, "mouse_backend": {"normal", "ink"}, "feedback": {"tone", "voice", "silent"}}
+RANGES = {"fps":(15,90),"area_x":(0,1),"area_y":(0,1),"overlay_seconds":(1,10), "mouse_sensitivity": (.5, 2.5), "mouse_area": (.35, .9),
           "mouse_smoothing": (0., .95), "volume_step": (1, 20),
           "cad_step": (1, 20), "lsc_confidence": (.5, .99), "hold_ms": (150, 1200)}
 CATEGORIES = ("Reseña", "Corrección de reconocimiento", "Soporte de entrenamiento",
@@ -94,7 +96,7 @@ def build_report(category, title, details, mode, rating=None):
         raise ValueError("La valoración debe estar entre 1 y 5.")
     return {"category": category, "title": title, "details": details, "mode": str(mode),
             "rating": rating, "created_at": datetime.now(timezone.utc).isoformat(),
-            "app_version": "0.1.0-rc.1", "status": "local_draft"}
+            "app_version": "0.1.0-rc.2", "status": "local_draft"}
 
 
 def save_report(report, files=(), folder=None):

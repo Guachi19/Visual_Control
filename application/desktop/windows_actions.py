@@ -15,12 +15,19 @@ class WindowsActions:
         self.user32.SetCursorPos.restype=wintypes.BOOL
         self.user32.mouse_event.argtypes=[wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,ctypes.c_size_t]
         self.user32.keybd_event.argtypes=[wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t]
+        self.drag=False
         self.screen=(self.user32.GetSystemMetrics(0),self.user32.GetSystemMetrics(1))
+
+    def release(self):
+        if self.drag:self.execute(('up',))
 
     def execute(self,event):
         kind,*args=event
         if kind=="move":
             self.user32.SetCursorPos(*args)
+        elif kind in ("down","up"):
+            self.drag=kind=="down"
+            self.user32.mouse_event(2 if self.drag else 4,0,0,0,0)
         elif kind=="click":
             flags=(2,4) if args[0]=="left" else (8,16)
             for flag in flags:

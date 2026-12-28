@@ -10,9 +10,9 @@ from app.state import MODES
 
 # RegisterHotKey registra atajos concretos, no captura la escritura del usuario.
 HOTKEYS = {1: ("V", "toggle_window"), 2: ("0", "pause"),
-           3: ("1", "mode:mouse"), 4: ("2", "mode:lsc"),
-           5: ("3", "mode:keyboard"), 6: ("4", "mode:cad"),
-           7: ("5", "mode:multimedia"), 8: ("N", "cycle_next")}
+           3: ("1", "mode:mouse"), 4: ("2", "mode:multimedia"),
+           5: ("3", "mode:keyboard"), 6: ("4", "mode:lsc"),
+           8: ("N", "cycle_next")}
 IS_WINDOWS = sys.platform == "win32"
 
 

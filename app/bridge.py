@@ -1,0 +1,204 @@
+"""Estado compartido por Tauri y la vista local de desarrollo."""
+import json
+import queue
+import sys
+import time
+import webbrowser
+from app.platform_services import GlobalHotkeys,Announcer
+from app.preferences import load_settings,save_settings,build_report,save_report,issue_url
+from app.state import Mode
+from application.runtime import Runtime
+from application.desktop.system_io import Levels,edge,send_key
+
+MODES=('mouse','multimedia','keyboard','lsc')
+
+class Session:
+    def __init__(self,deliver):
+        self.deliver=deliver
+        self.events=queue.Queue()
+        self.hotkeys=GlobalHotkeys(self.events)
+        self.voice=Announcer()
+        self.settings=load_settings()
+        self.engine=Runtime(emit=self.events.put)
+        self.levels=None
+        self.hidden=self.paused=self.typing=self.closed=False
+        self.mode='home'
+        self.until=0
+        self.last_windows=set()
+        self.refresh=True
+        self.message=''
+        self.message_until=0
+        self.files=[]
+        self.cad=False
+        self.configure()
+
+    def configure(self):
+        self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
+                              dict(self.settings,typing=self.typing and not self.hidden and not self.paused))
+        if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
+        if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
+        self.refresh=True
+
+    def note(self,s):
+        self.message=s
+        self.message_until=time.monotonic()+3.5
+        self.refresh=True
+
+    def select(self,mode):
+        if mode not in (*MODES,'home'):return
+        self.cad=False
+        self.mode=mode
+        self.paused=self.typing=False
+        if mode in ('home','lsc'):self.hidden=False
+        if mode in MODES:self.voice.announce(Mode(mode),self.settings['feedback'])
+        self.until=time.monotonic()+self.settings['overlay_seconds']
+        self.configure()
+
+    def command(self,c):
+        if c=='toggle_window':
+            if not self.hidden and not self.hotkeys.can_hide:
+                self.note('Ctrl + Alt + V no disponible. La ventana seguirá visible.')
+                return
+            self.hidden=not self.hidden
+            self.typing=False
+            self.until=time.monotonic()+self.settings['overlay_seconds']
+            self.configure()
+        elif c=='pause':
+            self.paused=not self.paused
+            self.typing=False
+            if self.paused:self.voice.announce(Mode.PAUSED,self.settings['feedback'])
+            elif self.mode in MODES:self.voice.announce(Mode(self.mode),self.settings['feedback'])
+            self.configure()
+        elif c=='cycle_next':
+            self.select(MODES[(MODES.index(self.mode)+1)%4] if self.mode in MODES else 'mouse')
+        elif c.startswith('mode:'):self.select(c[5:])
+
+    def dispatch(self,event):
+        if isinstance(event,str):return self.command(event)
+        if isinstance(event,tuple):
+            op,*args=event
+            if op=='command':
+                if args[0]=='mode:lsc' and self.mode=='lsc' and not self.hidden and not self.paused:
+                    self.typing=not self.typing
+                    self.configure()
+                else:self.command(args[0])
+            elif op=='rotate' and self.cad and not self.hidden and not self.paused:
+                self.deliver('main',{'rotate':args})
+            elif op=='text' and self.typing and self.mode=='lsc' and not self.paused and not self.hidden:
+                self.deliver('main',{'insert':args[0]})
+            elif self.mode=='multimedia' and not self.paused:
+                if op=='adjust':self.levels.change(*args,relative=True)
+                elif op=='transport':send_key(args[0])
+                self.until=time.monotonic()+self.settings['overlay_seconds']
+            return
+        op=event.get('op')
+        v=event.get('v')
+        if op=='ready':self.refresh=True
+        elif op=='mode':self.select(v)
+        elif op=='pause':self.command('pause')
+        elif op=='hide':self.command('toggle_window')
+        elif op=='camera':
+            if self.engine.snapshot()['camera'] in ('off','error'):self.engine.start()
+            else:
+                self.typing=False
+                self.configure()
+                self.engine.stop()
+        elif op=='settings':
+            self.settings=save_settings({**self.settings,**v})
+            self.configure()
+        elif op=='typing' and self.mode=='lsc' and not self.hidden and not self.paused:
+            self.typing=bool(v)
+            self.configure()
+        elif op=='key' and self.mode=='keyboard' and self.hidden and not self.paused:send_key(v)
+        elif op=='cad':
+            self.cad=bool(v)
+            self.configure()
+        elif op=='clear_files':
+            self.files=[]
+            self.deliver('main',{'files':[]})
+        elif op=='attach':
+            from application.desktop.system_io import pick_attachment
+            from pathlib import Path
+            if len(self.files)>=8:return
+            selected=pick_attachment()
+            if selected and selected not in self.files:self.files.append(selected)
+            self.deliver('main',{'files':[Path(p).name for p in self.files]})
+        elif op=='report':
+            report=build_report(v['category'],v['title'],v['details'],self.mode)
+            if v.get('github'):webbrowser.open(issue_url(report))
+            else:
+                save_report(report,self.files)
+                self.files=[]
+                self.note('Borrador guardado en VisualControl/outbox.')
+        elif op=='multimedia' and self.mode=='multimedia' and not self.paused:
+            if v=='toggle':self.engine.toggle_media()
+            elif v in ('prev','next','play'):send_key(v)
+            elif isinstance(v,dict):self.levels.change(v['key'],v['value'])
+            self.until=time.monotonic()+self.settings['overlay_seconds']
+            self.refresh=True
+        elif op=='exit':self.closed=True
+
+    def tick(self,now):
+        s=self.engine.snapshot()
+        if self.mode=='multimedia' and self.hidden and not self.paused and edge():
+            self.until=now+self.settings['overlay_seconds']
+        windows=set() if self.hidden else {'main'}
+        if self.hidden and not self.paused:
+            if self.mode=='keyboard':windows.add('keyboard')
+            if self.mode=='multimedia' and now<self.until:
+                windows.update(('brightness','volume'))
+        if self.hidden and s.get('ctrl'):windows.add('shortcuts')
+        if windows!=self.last_windows:
+            self.deliver('windows',sorted(windows))
+            self.last_windows=windows
+            self.refresh=True
+        state={'mode':self.mode,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
+               'levels':self.levels.values.copy() if self.levels else {},
+               'errors':list(self.levels.errors.values()) if self.levels else [],
+               'message':self.message if now<self.message_until else ''}
+        for win in windows:
+            changed=state!=getattr(self,'previous',None)
+            if win!='main':
+                old=getattr(self,'previous',{})
+                changed=old.get('levels')!=state['levels'] or any(
+                    old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side'))
+            if self.refresh or changed:
+                self.deliver(win,state)
+        self.previous=state
+        self.refresh=False
+
+    def run(self):
+        try:
+            next_tick=0
+            while not self.closed:
+                try:
+                    evt=self.events.get(timeout=max(0,next_tick-time.monotonic()))
+                    self.dispatch(evt)
+                except queue.Empty:pass
+                except Exception as exc:self.note(str(exc))
+                now=time.monotonic()
+                if now>=next_tick or self.refresh:
+                    self.tick(now)
+                    next_tick=now+(.06 if self.mode=='mouse' and not self.hidden else .12)
+        finally:
+            self.engine.stop(wait=True)
+            self.hotkeys.close()
+            self.voice.close()
+            if self.levels:self.levels.closed=True
+
+
+def serve():
+    import threading
+    def write(win,data):
+        print(json.dumps([win,data],ensure_ascii=True,allow_nan=False),flush=True)
+    session=Session(write)
+    def listen():
+        try:
+            for line in sys.stdin:
+                try:session.events.put(json.loads(line))
+                except ValueError:pass
+        finally:session.events.put({'op':'exit'})
+    threading.Thread(target=listen,daemon=True).start()
+    session.run()
+
+if __name__=='__main__':serve()

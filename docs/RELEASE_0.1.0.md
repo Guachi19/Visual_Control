@@ -1,5 +1,5 @@
 # Preparar v0.1.0
-Estado: candidato 0.1.0-rc.1, todavía no publicado. La rama Training conserva pruebas y fuentes.
+Estado: candidato 0.1.0-rc.2, todavía no publicado. La rama Training conserva pruebas y fuentes.
 Application contiene inferencia y acciones. App incluye el motor, interfaz, sitio y empaquetador.
 No se necesita copiar ni fusionar todas las herramientas de entrenamiento.
 
@@ -26,12 +26,12 @@ Inicia cámara explícitamente. Confirma que solamente hay un módulo activo y q
 acciones, no la cámara. Si no quieres cámara en segundo plano, usa Detener cámara.
 
 ## Windows descargable
-Necesitas Python 3.11 x64 y acceso a instalar dependencias (solo en el equipo de compilación).
+Para compilar necesitas Windows, Python 3.11 x64, Rust estable con Cargo MSVC, Visual Studio Build Tools para C++, SDK de Windows y WebView2. Para la prueba local basta el lanzador de [App](../app/README.md) con .venv y WebView2, sin Rust.
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\release\build_windows.ps1
 ```
-El build comprueba modelos e inicializa MediaPipe tanto antes como después de empaquetar.
-Produce release/dist/VisualControl-v0.1.0-rc.1-Windows.zip; descomprimir completo.
+El build compila el anfitrión Tauri y prueba el detector y los modelos del motor antes y después de empaquetarlo. No valida la interfaz ni la cámara física.
+Produce release/dist/VisualControl-v0.1.0-rc.2-Windows.zip; descomprimir completo.
 No incluye dataset ni entorno virtual ni herramientas de Training.
 
 ## Pruebas antes de lanzar
@@ -49,4 +49,4 @@ No incluye dataset ni entorno virtual ni herramientas de Training.
 
 Alcance: Windows de escritorio. El sitio es adaptable al móvil; la aplicación móvil nativa,
 Windows Ink, selección contextual, integración Fusion/Inventor/SolidWorks, traducción de frases
-LSC y voz personalizada quedan para más adelante. El compositor confirma letras manualmente.
+LSC y voz personalizada quedan para más adelante. El compositor escribe en su campo activo mientras se mantiene el puño de la mano de control.

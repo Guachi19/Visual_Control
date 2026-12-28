@@ -1,0 +1,12 @@
+{
+  "productName":"Visual Control",
+  "version":"0.1.0-rc.2",
+  "identifier":"com.guachi19.visualcontrol",
+  "build":{"frontendDist":"../frontend"},
+  "app":{
+    "withGlobalTauri":true,
+    "windows":[{"label":"main","title":"Visual Control","width":980,"height":700,"minWidth":680,"minHeight":540,"center":true}],
+    "security":{"csp":null}
+  },
+  "bundle":{"active":false,"icon":["icons/icon.ico"]}
+}

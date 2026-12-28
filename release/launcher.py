@@ -22,7 +22,8 @@ def verify_models():
 def self_test():
     import cv2
     import mediapipe
-    import tkinter
+    import pycaw.pycaw
+    import screen_brightness_control
     from mediapipe.tasks import python
     from mediapipe.tasks.python import vision
     verify_models()
@@ -30,7 +31,7 @@ def self_test():
         base_options=python.BaseOptions(model_asset_path=str(MODELS_DIR/"hand_landmarker.task")),
         running_mode=vision.RunningMode.VIDEO,num_hands=2))
     detector.close()
-    import app.ui
+    import app.bridge
 
 if __name__=="__main__":
     import sys
@@ -42,5 +43,5 @@ if __name__=="__main__":
     elif "--verify-models" in sys.argv:
         verify_models()
     else:
-        from app.ui import main
-        main()
+        from app.bridge import serve
+        serve()

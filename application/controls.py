@@ -1,0 +1,312 @@
+"""Máquinas de estado independientes de Windows y de la interfaz."""
+import numpy as np
+from application.desktop.mouse_mapping import calcular_area_mouse
+from application.live_gestures import pinch_ratios
+
+def bounds(size, screen, cfg):
+    w,h = map(int,size)
+    r = calcular_area_mouse(w,h,*screen,cfg['mouse_area'])
+    return ((w-r.ancho)*cfg['area_x'], (h-r.alto)*cfg['area_y'], r.ancho, r.alto)
+
+
+class Pointer:
+    def __init__(self):
+        self.last = self.pos = self.scroll = None
+        self.armed = self.down = False
+
+    def release(self):
+        up = self.down
+        self.armed = self.down = False
+        self.last = self.scroll = None
+        return [('up',)] if up else []
+
+    def update(self, hand, size, screen, cfg, *, mouse=True, wheel=True):
+        if hand is None:
+            return self.release()
+        x,y,w,h = bounds(size,screen,cfg)
+        point = (hand[8,:2]*size-[x,y])/[w,h]
+        r = pinch_ratios(hand,size)
+        if not np.isfinite(point).all() or np.any(point<0) or np.any(point>1) or r[3]<.24:
+            return self.release()
+        left,right = {'middle_ring':(1,2),'index_middle':(0,1),'ring_middle':(2,1)}[cfg['clicks']]
+        if wheel and left!=0 and r[0]<.24 and min(r[1:3])>.38 and not self.down:
+            self.last = None
+            self.armed = False
+            if self.scroll is None: self.scroll = point[1]
+            if abs(point[1]-self.scroll)>.045:
+                step = 1 if point[1]<self.scroll else -1
+                self.scroll = point[1]
+                return [('scroll',step)]
+            return []
+        self.scroll = None
+        gain = cfg['mouse_sensitivity']
+        if self.pos is None or not cfg['resume']:
+            goal = .5+(point-.5)*gain
+        elif self.last is None:
+            goal = self.pos
+        else:
+            goal = self.target+(point-self.last)*gain
+        self.last = point
+        self.target = np.clip(goal,0,1)
+        if self.pos is None: self.pos = self.target
+        lag = cfg['mouse_smoothing']/(1+10*np.linalg.norm(self.target-self.pos))
+        self.pos = self.pos*lag + self.target*(1-lag)
+        result = [('move',*map(int,np.rint(self.pos*(np.array(screen)-1))))]
+        if not mouse:
+            return self.release()+result
+        if self.down and r[left]>.40:
+            result.append(('up',))
+            self.down = False
+        if min(r[left],r[right])>.42:
+            self.armed = True
+        if self.armed and not self.down and (r[left]<.28) != (r[right]<.28):
+            self.armed = False
+            if r[left]<.28 and cfg['mouse_backend']=='ink':
+                self.down = True
+                result.append(('down',))
+            else:
+                result.append(('click','left' if r[left]<.28 else 'right'))
+        return result
+
+
+def pose(hand,size):
+    if hand is None: return None
+    p = hand[:,:2]*size
+    radius = np.linalg.norm(p[5]-p[17])
+    if radius<4: return None
+    extended = []
+    for i in (8,12,16,20):
+        a,b = p[i-2]-p[i-4],p[i]-p[i-2]
+        extended.append(np.dot(a,b)>.35*np.linalg.norm(a)*np.linalg.norm(b)
+                        and np.linalg.norm(p[i]-p[0])>np.linalg.norm(p[i-2]-p[0])+.12*radius)
+    if all(extended): return 'palm'
+    if not any(extended): return 'fist'
+    if extended==[True,True,False,False] and np.linalg.norm(p[8]-p[12])>.33*radius:
+        return 'v'
+    return 'other'
+
+
+class Hold:
+    def __init__(self):
+        self.label = None
+        self.since = 0
+
+    def get(self,label,now,delay):
+        if label != self.label: self.label,self.since = label,now
+        return label if now-self.since>=delay else None
+
+
+class Shortcut:
+    commands={'m':'mode:mouse','d':'mode:multimedia','t':'mode:keyboard','l':'mode:lsc',
+              'p':'pause','v':'toggle_window'}
+
+    def __init__(self):
+        self.gate = Hold()
+        self.latched = False
+        self.release_at = None
+
+    def update(self,control,letter,now,delay):
+        if control!='v':
+            self.gate.get(None,now,0)
+            if self.release_at is None: self.release_at=now
+            if now-self.release_at>.18: self.latched=False
+            return None
+        self.release_at=None
+        if not self.latched and self.gate.get(letter,now,delay) in self.commands:
+            self.latched=True
+            return self.commands[letter]
+        return None
+
+
+class Writer:
+    def __init__(self):
+        self.control = Hold()
+        self.last = self.lost = None
+        self.word = False
+        self.closed = False
+
+    def update(self,pose_name,letter,seen,now):
+        stable = self.control.get(pose_name,now,.16)
+        if stable=='palm':
+            space = self.closed and self.word
+            self.closed = self.word = False
+            self.last = None
+            return ' ' if space else None
+        if stable!='fist': return None
+        self.closed = True
+        if not seen:
+            if self.lost is None: self.lost = now
+            if now-self.lost>.65: self.last=None
+            return None
+        self.lost=None
+        if not letter:
+            self.last=None
+        elif letter!=self.last:
+            self.last=letter
+            self.word=True
+            return letter
+
+
+class Media:
+    """Al separar yemas, fija el lado de inicio hasta salir del ajuste."""
+    def __init__(self):
+        self.arrows=False
+        self.pinched=False
+        self.ready=False
+        self.side=None
+        self.last=None
+        self.gate=Hold()
+        self.since=None
+
+    def update(self,hand,size,now,step):
+        if hand is None:
+            self.pinched=self.ready=False
+            self.side=self.last=self.since=None
+            self.gate=Hold()
+            return []
+        r=pinch_ratios(hand,size)
+        x=hand[9,0]
+        if r[0]>.43: self.pinched=False
+        if r[0]<.23 and min(r[1:])>.35 and not self.pinched and self.side is None:
+            self.pinched=True
+            self.arrows=not self.arrows
+            self.ready=False
+            self.gate=Hold()
+            return [('overlay',)]
+        if self.pinched:return []
+        if self.arrows:
+            zone='prev' if x<.34 else 'next' if x>.66 else 'center'
+            stable=self.gate.get(zone,now,.12)
+            if stable=='center': self.ready=True
+            elif stable and self.ready:
+                self.ready=False
+                return [('transport',stable)]
+            return []
+        # Mantener pulgar y medio juntos activa el ajuste, sin saltar al 0%.
+        if self.side is None:
+            zone='brightness' if x<.42 else 'volume' if x>.58 else None
+            if self.gate.get(zone if r[1]<.26 and r[0]>.36 else None,now,.25):
+                self.side=zone
+                self.last=float(r[1])
+                return [('overlay',)]
+        elif r[3]<.27 or .46<x<.54:
+            self.side=None
+            self.gate=Hold()
+        else:
+            delta=float(r[1])-self.last
+            if abs(delta)>=.075:
+                n=int(delta/.075)
+                self.last+=n*.075
+                return [('adjust',self.side,n*step)]
+        return []
+
+class Engine:
+    def __init__(self,models):
+        self.models=models
+        self.pointer=Pointer()
+        self.media=Media()
+        self.keys=Shortcut()
+        self.writer=Writer()
+        self.lsc=None
+        self.shortcut_model=None
+        self.shortcut_error=''
+        self.error=''
+        self.mode=None
+        self.command=None
+        self.was_control=False
+
+    def reset(self,mode):
+        actions=self.pointer.release()
+        self.pointer=Pointer()
+        self.writer=Writer()
+        self.media=Media()
+        self.mode=mode
+        self.rotation=None
+        if self.lsc: self.lsc.reset()
+        return actions
+
+    def step(self,sample,now,screen,cfg,mode):
+        from application.live_gestures import LSCProfile
+        f,p,size,valid=sample
+        # MediaPipe recibe imagen espejo. Mantener los slots originales del entrenamiento.
+        main=1 if cfg['dominant']=='right' else 0
+        other=1-main
+        hand=p[main] if valid[main] else None
+        aux=p[other] if valid[other] else None
+        control=pose(aux,size)
+        actions=[]
+        if mode!=self.mode: actions+=self.reset(mode)
+        data=dict(ctrl=control=='v',control=control,letter=None,static=None,sub='levels',side=None,
+                  detail='',point=None if hand is None else hand[8,:2].tolist(),
+                  size=size.tolist(),screen=list(screen),cursor=None)
+        if control=='v':
+            actions+=self.pointer.release()
+            if not self.was_control:
+                self.writer=Writer()
+                self.media=Media()
+                if self.lsc:self.lsc.reset()
+            self.was_control=True
+            # Atajos de una postura. El estabilizador temporal se reserva para escritura.
+            self.command=None
+            if hand is not None and pose(hand,size)=='v':
+                self.command='v'
+            elif hand is not None:
+                if self.shortcut_model is None and now>=getattr(self,'shortcut_retry',0):
+                    from application.lsc.lsc70_inference import Candidate
+                    try:
+                        self.shortcut_model=(self.lsc.static if self.lsc else
+                                             Candidate(self.models/'static_candidate.npz','static'))
+                        self.shortcut_error=''
+                    except (ValueError,OSError,KeyError):
+                        self.shortcut_retry=now+3
+                        self.shortcut_error='Para los atajos con letras falta el modelo estático LSC70.'
+                if self.shortcut_model is not None:
+                    x=f[main].copy()
+                    if main==1:x[::3]*=-1
+                    label=self.shortcut_model.predict(x).label.casefold()
+                    if label in self.keys.commands and label!='v':
+                        self.command=label
+            data.update(detail=self.shortcut_error or 'Ctrl gestual activo',letter=self.command)
+            cmd=self.keys.update(control,self.command,now,cfg['hold_ms']/1000)
+            if cmd:actions.append(('command',cmd))
+            return data,actions
+        self.keys.update(None,None,now,0)
+        if self.was_control:
+            self.was_control=False
+            if self.lsc:self.lsc.reset()
+            self.cooldown=now+.25
+        if now<getattr(self,'cooldown',0):return data,actions
+        if mode in ('mouse','keyboard','multimedia','home'):
+            mouse_cfg=cfg if mode=='mouse' else dict(cfg,mouse_backend='normal')
+            actions+=self.pointer.update(hand,size,screen,mouse_cfg,wheel=mode in ('mouse','home'))
+            if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
+            if mode=='multimedia':
+                actions+=self.media.update(aux,size,now,cfg['volume_step'])
+                data.update(sub='arrows' if self.media.arrows else 'levels',side=self.media.side)
+        elif mode=='cad':
+            if hand is not None and pinch_ratios(hand,size)[0]<.30:
+                point=hand[8,:2].copy()
+                if self.rotation is not None:
+                    dx,dy=point-self.rotation
+                    if max(abs(dx),abs(dy))<.18:
+                        actions.append(('rotate',float(dx)*cfg['cad_step'],float(dy)*cfg['cad_step']))
+                self.rotation=point
+            else:self.rotation=None
+        elif mode=='lsc':
+            if self.lsc is None and now>=getattr(self,'retry_at',0):
+                try:
+                    self.lsc=LSCProfile(self.models)
+                    self.error=''
+                except (ValueError,OSError,KeyError):
+                    self.error='Revisa los dos modelos exportados en models/lsc70.'
+                    self.retry_at=now+4
+            data['detail']=self.error
+            if self.lsc:
+                mask=valid.copy()
+                mask[other]=False
+                letter=self.lsc.update((f,p,size,mask),now)
+                data.update(letter=letter,static=self.lsc.static_label)
+                if cfg.get('typing'):
+                    typed=self.writer.update(control,letter,hand is not None,now)
+                    if typed:actions.append(('text',typed))
+        return data,actions

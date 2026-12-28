@@ -2,7 +2,15 @@
 
 Prototipo de interacción por visión artificial en Python. Utiliza una cámara y MediaPipe para reconocer manos y distribuir sus resultados a módulos independientes. El objetivo de la v0.1.0 es una aplicación descargable; todavía no es una versión publicada.
 
-## Banco de pruebas (recomendado)
+## Probar Visual Control 0.1.0-rc.2 en Windows
+
+En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán las dependencias necesarias en el primer arranque. La interfaz usa HTML, CSS y JavaScript. El lanzador de desarrollo usa WebView2 y el empaquetado de escritorio usa Tauri.
+
+[Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.0.md)
+
+Mantén la V con la mano de control y usa M, D, T o L para Mouse, Multimedia, Teclado o LSC. Usa V + V para recuperar la ventana y V + P para pausar. El objetivo predeterminado es 45 FPS.
+
+## Banco de pruebas de desarrollo
 
 En Windows, haz doble clic en **testing_modules.bat**. Si existe un entorno virtual `.venv`, el lanzador lo usa automáticamente. También puedes abrir `testing_modules.py` desde VS Code con el intérprete de tu entorno.
 
@@ -49,7 +57,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `models/` | Modelos entrenados que utilizan la ejecución y entrenamiento. |
 | `experiments/` | Pruebas manuales de cámara y detección de manos. |
 | `tests/` | Pruebas automáticas offline y del selector. |
-| `app/` | Futura interfaz gráfica de usuario y empaquetado Windows. |
+| `app/` | Control de ventanas y conexión entre interfaz y motor. |
 | `website/` | Futura web de descarga y tutoriales. |
 | `docs/` | Auditorías, planificación y documentación. |
 | `.vscode/` | Ajustes de desarrollo de Visual Studio Code. |
@@ -82,7 +90,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `experiments/detectar_dos_manos.py` | Original | Ejemplo de detección de ambas manos y lateralidad. |
 | `tests/test_core.py` | Nuevo | Pruebas de rutas, importaciones, normalización, clasificación y entrenamiento offline. |
 | `tests/test_testing_modules.py` | Nuevo | Pruebas del selector, búsqueda por nombre/número e intérprete correcto. |
-| `app/README.md` | Nuevo | Estado y objetivo de la futura interfaz gráfica/instalador. |
+| `app/README.md` | Nuevo | Guía de la interfaz y los gestos. |
 | `website/README.md` | Nuevo | Estado y objetivo del futuro sitio público. |
 | `docs/ROADMAP_v0.1.0.md` | Nuevo | Plan de funcionalidades, integración, empaquetado y publicación. |
 | `docs/AUDITORIA_LSC.md` | Nuevo | Resultados y limitaciones de la auditoría inicial del dataset. |
@@ -120,10 +128,3 @@ Para preparar una versión descargable se incluirán únicamente módulos de eje
 
 Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
 
-## Interfaz de escritorio (rama App)
-
-Ejecuta `Visual_Control.bat` o `python -m app`. La interfaz permite seleccionar modos, iniciar o detener una sola cámara, ocultar la ventana en Windows, usar atajos globales, guardar preferencias y preparar reportes. Consulta [el inventario, atajos y guía de integración](app/README.md).
-
-## Candidato 0.1.0-rc.1
-
-La aplicación incluye perfiles gestuales separados, el reconocimiento LSC70 con estabilización temporal, composición de texto, voz del sistema, control multimedia, mouse proporcional y visor STL. Exporta los pesos en Training para usar el último modelo: [instrucciones de exportación, prueba y build Windows](docs/RELEASE_0.1.0.md). No se ha publicado una release final todavía. El código web está en `website/index.html`. Las funciones Windows Ink, CAD externo y app móvil nativa siguen pendientes.

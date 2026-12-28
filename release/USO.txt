@@ -1,10 +1,9 @@
-VISUAL CONTROL – v0.1.0-rc.1 (prueba)
-Descomprime la carpeta completa y ejecuta VisualControl.exe.
-Selecciona Mouse (predeterminado), LSC, Teclado, Espacio 3D o Multimedia.
-Pulsa Iniciar cámara; la cámara no se activa hasta que lo autorices.
-Ctrl+Alt+V: mostrar/ocultar. Ctrl+Alt+N: cambiar modo. Ctrl+Alt+0: reposo.
-Pulsa Detener cámara o Salir para liberar la cámara.
-El reconocimiento es experimental y local. No transmite imágenes.
-Reporta errores desde Comunidad. Las capturas y datos de entrenamiento no se incluyen.
-LSC: confirma letras antes de añadirlas al texto. La voz usa Windows.
-Espacio 3D: visor STL simplificado, no integración con programas CAD.
+Visual Control 0.1.0-rc.2 / Windows
+Extrae el ZIP completo, conserva VCMotor.exe junto a VisualControl.exe y abre VisualControl.exe.
+Requiere WebView2. Inicia la cámara desde el menú. Selecciona la mano principal en Ajustes.
+V con la mano opuesta + M Mouse, D Multimedia, T Teclado, L LSC, V Mostrar/Ocultar, P Pausar.
+Pulgar + anular = izquierdo. Pulgar + medio = derecho.
+Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
+En LSC activa escritura, cierra la mano opuesta mientras deletreas y ábrela para añadir un espacio.
+Teclado flotante envía las teclas al programa activo. Prueba en el Bloc de notas.
+En Multimedia oculta la ventana y acerca el puntero a los bordes laterales del monitor principal.
