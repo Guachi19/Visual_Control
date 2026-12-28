@@ -35,6 +35,7 @@ def ejecutar_camara(
     procesar_tecla=None,
     debe_cerrar=None,
     render_frame=None,
+    procesar_mouse=None,
 ):
     """Abre la cámara y procesa imágenes hasta recibir la tecla de salida.
 
@@ -49,6 +50,7 @@ def ejecutar_camara(
             cuando el procesador solicita cerrar el bucle de cámara.
         render_frame: Composición opcional posterior al procesamiento; solo cambia
             la imagen mostrada, no la imagen enviada al detector.
+        procesar_mouse: Callback opcional de OpenCV para clics en la ventana.
 
     Raises:
         RuntimeError: Si no se puede abrir la cámara.
@@ -57,6 +59,7 @@ def ejecutar_camara(
     if not camara.isOpened():
         raise RuntimeError("No se pudo abrir la camara")
 
+    callback_pendiente = procesar_mouse is not None
     try:
         while True:
             ok, imagen = camara.read()
@@ -68,6 +71,12 @@ def ejecutar_camara(
             procesar_imagen(imagen)
             mostrada = render_frame(imagen) if render_frame is not None else imagen
             cv2.imshow(titulo_ventana, mostrada)
+            if callback_pendiente:
+                callback_pendiente = False
+                try:
+                    cv2.setMouseCallback(titulo_ventana, procesar_mouse)
+                except cv2.error as exc:
+                    print(f"No se pudo activar el mouse de la ventana: {exc}")
 
             tecla = cv2.waitKey(1) & 0xFF
             tecla_consumida = procesar_tecla(tecla) if procesar_tecla else False
@@ -86,6 +95,7 @@ def ejecutar_detector(
     procesar_tecla=None,
     debe_cerrar=None,
     render_frame=None,
+    procesar_mouse=None,
 ):
     """Ejecuta MediaPipe en cada imagen y entrega resultados al procesador.
 
@@ -132,4 +142,5 @@ def ejecutar_detector(
             procesar_tecla=procesar_tecla,
             debe_cerrar=debe_cerrar,
             render_frame=render_frame,
+            procesar_mouse=procesar_mouse,
         )

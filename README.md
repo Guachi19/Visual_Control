@@ -209,3 +209,7 @@ Las capturas guardan únicamente coordenadas, máscaras, tamaños, etiqueta, mod
 - `training/capturar_lsc70.py`: captura por modo y letra, con guía visual.
 - `training/retrain_lsc70.py`: reentrenamiento Ridge, validación y protección de candidatos originales.
 - `tests/test_lsc70_corrections.py`: pruebas offline de almacenamiento, selección de ruta y reentrenamiento.
+
+### Retirar o recuperar una captura
+
+En la opción 17, usa el botón **Eliminar última (Z)** o la tecla Z para retirar la última captura válida de la letra y el modo seleccionados, incluso de una sesión previa. **Restaurar (U)** recupera la última captura retirada de esa letra y modo. Los archivos retirados se mueven a `training/datasets/processed/lsc70_corrections/discarded/`, que no se consulta durante el entrenamiento. No se borran ni se editan LSC70, el CSV antiguo ni los modelos. El contador se actualiza inmediatamente. Durante un ensayo en curso, Esc cancela la captura sin guardarla; durante la edición de letras o un ensayo los botones de retirada no actúan. Cierra la cámara antes de actualizar el código.

@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from training.lsc70_corrections import save_correction, load_corrections, labels_for
+from training.lsc70_corrections import (save_correction, load_corrections, labels_for,
+                                         discard_latest, restore_latest, counts)
 from training.capturar_lsc70 import Capture
 from training.retrain_lsc70 import retrain
 from training.benchmark_lsc70 import benchmark
@@ -50,6 +51,43 @@ class CorrectionTests(unittest.TestCase):
             self.assertEqual(errors,[])
             self.assertEqual(rows["temporal"][0][1],"h")
             self.assertEqual(rows["static"][0][0].shape,(63,))
+
+    def test_discard_and_restore_only_selected_label_and_mode(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            first=save_correction(sequence(1),"temporal","h",160,root)
+            latest=save_correction(sequence(2),"temporal","h",160,root)
+            other=save_correction(sequence(3),"temporal","k",160,root)
+            static=save_correction(sequence(4),"static","k",160,root)
+            self.assertEqual(counts(root)["temporal","h"],2)
+            discarded=discard_latest("temporal","h",root)
+            self.assertTrue(discarded.is_file())
+            self.assertFalse(latest.exists())
+            self.assertTrue(first.exists() and other.exists() and static.exists())
+            self.assertEqual(counts(root)["temporal","h"],1)
+            self.assertEqual(restore_latest("temporal","h",root),latest)
+            self.assertEqual(counts(root)["temporal","h"],2)
+            self.assertIsNone(restore_latest("temporal","h",root))
+            self.assertIsNone(discard_latest("static","a",root))
+
+    def test_capture_shortcut_and_mouse(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder)
+            save_correction(sequence(1),"temporal","h",160,root)
+            capture=Capture(SimpleNamespace(EVENT_LBUTTONDOWN=1),(),None,"temporal","h",160,root,None)
+            capture.button_bounds={"discard":(0,0,30,30),"restore":(40,0,70,30)}
+            with patch("training.capturar_lsc70.time.monotonic",return_value=10):
+                capture.mouse(1,5,5,0,None)
+            self.assertEqual(capture.totals["temporal","h"],0)
+            with patch("training.capturar_lsc70.time.monotonic",return_value=11):
+                capture.key(ord("u"))
+            self.assertEqual(capture.totals["temporal","h"],1)
+            capture.start=10
+            with patch("training.capturar_lsc70.time.monotonic",return_value=12):
+                capture.mouse(1,5,5,0,None)
+            self.assertEqual(capture.totals["temporal","h"],1)
 
     def test_capture_switch_and_typed_label(self):
         with tempfile.TemporaryDirectory() as folder:

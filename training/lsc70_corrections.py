@@ -44,21 +44,27 @@ def save_correction(samples, mode, label, interval_ms, folder=CORRECTIONS, sessi
     return path
 
 
+def read_correction(path):
+    """Valida un archivo de captura antes de contarlo o usarlo."""
+    with np.load(path, allow_pickle=False) as d:
+        if int(d["schema_version"]) != 1:
+            raise ValueError("Versión no soportada.")
+        mode = str(d["route"])
+        label = validate_label(mode, str(d["label"]))
+        vec = sequence_features(d["features"], d["landmarks"], d["image_sizes"], d["valid_mask"])
+        if vec is None or vec.valid_frames < 5:
+            raise ValueError("Detecciones insuficientes.")
+    return mode, label, getattr(vec, mode)
+
+
 def load_corrections(folder=CORRECTIONS):
-    """Retorna (vectores, etiquetas) por ruta y lista de archivos rechazados."""
+    """Solo lee archivos activos, nunca los que se han descartado."""
     rows = {mode: [] for mode in ROUTES}
     rejected = []
     for path in sorted(Path(folder).glob("*.npz")):
         try:
-            with np.load(path, allow_pickle=False) as d:
-                if int(d["schema_version"]) != 1:
-                    raise ValueError("Versión no soportada.")
-                mode = str(d["route"])
-                label = validate_label(mode, str(d["label"]))
-                vec = sequence_features(d["features"], d["landmarks"], d["image_sizes"], d["valid_mask"])
-                if vec is None or vec.valid_frames < 5:
-                    raise ValueError("Detecciones insuficientes.")
-                rows[mode].append((getattr(vec, mode), label))
+            mode, label, vec = read_correction(path)
+            rows[mode].append((vec, label))
         except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
             rejected.append({"file": path.name, "reason": str(exc)})
     return rows, rejected
@@ -67,3 +73,50 @@ def load_corrections(folder=CORRECTIONS):
 def counts(folder=CORRECTIONS):
     rows, _ = load_corrections(folder)
     return Counter((mode, label) for mode, samples in rows.items() for _, label in samples)
+
+
+def latest_matching(folder, mode, label):
+    """Busca la captura válida más reciente de esa letra y ruta, nunca las demás."""
+    label = validate_label(mode, label)
+    for path in sorted(Path(folder).glob("*.npz"), reverse=True):
+        if not path.is_file() or path.is_symlink():
+            continue
+        try:
+            route, captured_label, _ = read_correction(path)
+            if route == mode and captured_label == label:
+                return path
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            continue
+    return None
+
+
+def discard_latest(mode, label, folder=CORRECTIONS):
+    """Retira de entrenamiento sin borrar el archivo del disco."""
+    folder = Path(folder)
+    source = latest_matching(folder, mode, label)
+    if source is None:
+        return None
+    trash = folder / "discarded"
+    trash.mkdir(exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f") + "_" + uuid.uuid4().hex[:8]
+    destination = trash / (stamp + "__" + source.name)
+    if destination.exists():
+        raise FileExistsError(destination)
+    source.rename(destination)
+    return destination
+
+
+def restore_latest(mode, label, folder=CORRECTIONS):
+    """Recupera la última muestra retirada de la letra/modo seleccionados."""
+    folder = Path(folder)
+    source = latest_matching(folder / "discarded", mode, label)
+    if source is None:
+        return None
+    prefix, sep, filename = source.name.partition("__")
+    if not sep or not filename or Path(filename).name != filename:
+        raise ValueError("Nombre de muestra descartada no válido.")
+    destination = folder / filename
+    if destination.exists():
+        raise FileExistsError(destination)
+    source.rename(destination)
+    return destination

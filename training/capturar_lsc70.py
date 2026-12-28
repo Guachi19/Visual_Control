@@ -3,8 +3,10 @@ import argparse
 import time
 import uuid
 from pathlib import Path
+import numpy as np
 
-from training.lsc70_corrections import CORRECTIONS, counts, labels_for, save_correction, validate_label
+from training.lsc70_corrections import (CORRECTIONS, counts, labels_for, save_correction,
+                                        validate_label, discard_latest, restore_latest)
 from training.live_lsc70 import ascii_label, make_sample
 from training.lsc70_guide import GuidePanel
 
@@ -23,12 +25,44 @@ class Capture:
         self.edit = False
         self.text = ""
         self.message = "C/Espacio: capturar una secuencia"
+        self.button_bounds = {}
+        self.last_edit = float("-inf")
 
     def choose_mode(self):
         self.mode = "temporal" if self.mode == "static" else "static"
         if self.label not in labels_for(self.mode):
             self.label = labels_for(self.mode)[0]
         self.message = "Modo cambiado: " + self.mode
+
+    def edit_last(self, restore=False):
+        if self.start is not None or self.edit:
+            return False
+        # Evita retirar varias muestras por un doble clic o repetición de tecla.
+        now=time.monotonic()
+        if now-self.last_edit < .45:
+            return False
+        self.last_edit=now
+        try:
+            path=(restore_latest if restore else discard_latest)(self.mode,self.label,self.folder)
+            if path is None:
+                self.message="No hay muestras que " + ("restaurar" if restore else "retirar")
+                return False
+            self.totals[self.mode,self.label] += 1 if restore else -1
+            self.message=f"{'RESTAURADA' if restore else 'RETIRADA'} {ascii_label(self.label)} | {self.totals[self.mode,self.label]} ejemplos"
+            print(self.message, path.name, flush=True)
+            return True
+        except (OSError,ValueError) as exc:
+            self.message="No se pudo modificar la muestra"
+            print(self.message,exc,flush=True)
+            return False
+
+    def mouse(self,event,x,y,flags,param):
+        if event != self.cv.EVENT_LBUTTONDOWN:
+            return
+        for action,(x0,y0,x1,y1) in self.button_bounds.items():
+            if x0 <= x < x1 and y0 <= y < y1:
+                self.edit_last(restore=(action=="restore"))
+                break
 
     def key(self, key):
         if self.edit:
@@ -55,6 +89,9 @@ class Capture:
                 self.message="Captura cancelada"
                 return True
             return False
+        if key in (ord("z"),ord("Z"),ord("u"),ord("U")):
+            self.edit_last(restore=key in (ord("u"),ord("U")))
+            return True
         if key in (ord("m"),ord("M")):
             self.choose_mode()
             return True
@@ -128,10 +165,31 @@ class Capture:
             status=self.message
         put(status,3,yellow)
         put("M: modo | A/D: letra | Enter: escribir letra | C/Espacio: capturar",4)
-        put("Esc: cancelar captura | Q: salir | Solo landmarks, sin fotos",5)
+        put("Esc: cancelar captura | Z: retirar | U: restaurar | Q: salir",5)
 
     def render(self,camera):
-        return self.guide.render(camera,self.label,time.monotonic(),self.interval,self.start,storyboard=True)
+        shown=self.guide.render(camera,self.label,time.monotonic(),self.interval,self.start,storyboard=True)
+        cv=self.cv
+        h,w=shown.shape[:2]
+        bar=np.full((48,w,3),(65,65,82),dtype=np.uint8)
+        self.button_bounds={}
+        inactive=self.start is not None or self.edit
+        items=[("discard","Eliminar ultima (Z)"),("restore","Restaurar (U)")]
+        bw=min(240,(w-36)//2)
+        for i,(action,label) in enumerate(items):
+            x0=12+i*(bw+12); x1=x0+bw
+            y0,y1=6,42
+            self.button_bounds[action]=(x0,h+y0,x1,h+y1)
+            color=(90,90,100) if inactive or (action=="discard" and not self.totals[self.mode,self.label]) else ((23,31,146) if action=="discard" else (125,104,104))
+            cv.rectangle(bar,(x0,y0),(x1,y1),color,-1)
+            scale=.52
+            tw,th=cv.getTextSize(label,cv.FONT_HERSHEY_SIMPLEX,scale,1)[0]
+            if tw>bw-14:
+                scale=scale*(bw-14)/tw
+                tw,th=cv.getTextSize(label,cv.FONT_HERSHEY_SIMPLEX,scale,1)[0]
+            cv.putText(bar,label,(x0+(bw-tw)//2,y0+(y1-y0+th)//2),
+                       cv.FONT_HERSHEY_SIMPLEX,scale,(55,221,253) if not inactive else (170,170,170),1,cv.LINE_AA)
+        return np.concatenate((shown,bar),axis=0)
 
 
 def main(argv=None):
@@ -156,7 +214,7 @@ def main(argv=None):
                     args.mode,label,args.sample_ms,args.output,GuidePanel(cv2,args.source))
     print("Captura correctiva. M cambia modo, Enter escribe letra, C/Espacio captura. Solo landmarks.",flush=True)
     ejecutar_detector(capture.frame,"Visual Control - Correcciones LSC70",num_manos=2,
-                      procesar_tecla=capture.key,render_frame=capture.render)
+                      procesar_tecla=capture.key,render_frame=capture.render,procesar_mouse=capture.mouse)
 
 
 if __name__=="__main__":
