@@ -311,6 +311,7 @@ class Engine:
         self.writer=Writer()
         self.lsc=None
         self.shortcut_model=None
+        self.legacy_shortcut=None
         self.shortcut_error=''
         self.error=''
         self.mode=None
@@ -379,19 +380,28 @@ class Engine:
             if data['main_pose']=='v':
                 self.command='v'
             elif hand is not None:
-                if self.shortcut_model is None and now>=getattr(self,'shortcut_retry',0):
+                if self.shortcut_model is None and self.legacy_shortcut is None and now>=getattr(self,'shortcut_retry',0):
                     from application.lsc.lsc70_inference import Candidate
                     try:
                         self.shortcut_model=(self.lsc.static if self.lsc else
                                              Candidate(self.models/'static_candidate.npz','static'))
                         self.shortcut_error=''
+                    except FileNotFoundError:
+                        from application.lsc.lsc_clasificador import ClasificadorLSC
+                        try:
+                            self.legacy_shortcut=ClasificadorLSC.cargar(self.models.parent/'lsc_knn.npz')
+                            self.shortcut_error='Atajos con el modelo básico KNN'
+                        except (ValueError,OSError,KeyError):
+                            self.shortcut_retry=now+3
+                            self.shortcut_error='Falta el modelo de atajos.'
                     except (ValueError,OSError,KeyError):
                         self.shortcut_retry=now+3
                         self.shortcut_error='Para los atajos con letras falta el modelo estático LSC70.'
-                if self.shortcut_model is not None:
+                if self.shortcut_model is not None or self.legacy_shortcut is not None:
                     x=f[main].copy()
                     if main==1:x[::3]*=-1
-                    label=self.shortcut_model.predict(x).label.casefold()
+                    label=(self.shortcut_model.predict(x).label if self.shortcut_model is not None
+                           else self.legacy_shortcut.predecir(x)).casefold()
                     if label in self.keys.commands and label!='v':
                         self.command=label
                     data['candidate']=label

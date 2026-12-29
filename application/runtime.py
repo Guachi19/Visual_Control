@@ -52,10 +52,14 @@ class Runtime:
     def snapshot(self):
         with self.lock:return self.status.copy()
 
-    def start(self):
+    def start(self,source=None):
         with self.lock:
             if self.thread and self.thread.is_alive():return False
             self.stop_event.clear()
+            self.phone=None
+            if source:
+                from application.phone import Phone
+                self.phone=Phone(source,self.stop_event)
             self.feedback=MouseFeedback()
             self.status=self.blank('starting','Conectando cámara…')
             self.reset=True
@@ -83,11 +87,17 @@ class Runtime:
                 model_asset_buffer=(self.models/'hand_landmarker.task').read_bytes()),
                 running_mode=vision.RunningMode.VIDEO,num_hands=2)
             detector=vision.HandLandmarker.create_from_options(opts)
-            cam=cv2.VideoCapture(0)
-            if not cam.isOpened():raise RuntimeError('Cámara no disponible')
-            cam.set(cv2.CAP_PROP_FRAME_WIDTH,640)
-            cam.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
-            cam.set(cv2.CAP_PROP_BUFFERSIZE,1)
+            if self.phone:
+                cam=self.phone
+                with self.lock:
+                    self.status.update(code=cam.code,detail='Esperando al celular…')
+                cam.connect()
+            else:
+                cam=cv2.VideoCapture(0)
+                if not cam.isOpened():raise RuntimeError('Cámara no disponible')
+                cam.set(cv2.CAP_PROP_FRAME_WIDTH,640)
+                cam.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
+                cam.set(cv2.CAP_PROP_BUFFERSIZE,1)
             rate=fps=preview_due=0
             prev=time.monotonic()
             ts=-1
@@ -95,7 +105,7 @@ class Runtime:
                 tick=time.monotonic()
                 if rate!=self.settings['fps']:
                     rate=self.settings['fps']
-                    cam.set(cv2.CAP_PROP_FPS,rate)
+                    if not self.phone:cam.set(cv2.CAP_PROP_FPS,rate)
                 ok,frame=cam.read()
                 if not ok:raise RuntimeError('No se pudo leer la cámara.')
                 frame=cv2.flip(frame,1)
@@ -128,8 +138,12 @@ class Runtime:
                         else:
                             status['preview']=self.status['preview']
                     self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
+                    if self.phone:
+                        from application.phone import indicator
+                        response=indicator(self.status,self.mode,self.settings,sample)
+                if self.phone:cam.reply(response)
                 self.stop_event.wait(max(0,1/rate-(time.monotonic()-tick)))
-        except Exception as exc:error=str(exc)
+        except Exception as exc:error='' if self.stop_event.is_set() else str(exc)
         finally:
             for release in (lambda:actions and actions.release(),lambda:cam and cam.release(),
                             lambda:detector and detector.close()):

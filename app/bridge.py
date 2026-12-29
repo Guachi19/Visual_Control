@@ -20,6 +20,9 @@ class Session:
         self.hotkeys=GlobalHotkeys(self.events)
         self.voice=Announcer()
         self.settings=load_settings()
+        from application.phone import addresses
+        self.addresses=addresses()
+        self.remote=False
         self.engine=Runtime(emit=self.events.put)
         self.levels=None
         self.hidden=self.paused=self.typing=self.closed=False
@@ -124,6 +127,16 @@ class Session:
             self.configure()
             if self.testing and self.engine.snapshot()['camera'] in ('off','error'):
                 self.engine.start()
+        elif op=='phone' and self.engine.snapshot()['camera'] in ('off','error'):
+            if not v.get('test'):
+                self.testing=False
+                self.configure()
+            else:
+                self.select('mouse')
+                self.monitor=False
+                self.testing=True
+                self.configure()
+            self.remote=self.engine.start(v['source'])
         elif op=='camera':
             if self.engine.snapshot()['camera'] in ('off','error'):self.engine.start()
             else:
@@ -168,6 +181,10 @@ class Session:
 
     def tick(self,now):
         s=self.engine.snapshot()
+        if self.remote and s['camera'] in ('off','error'):
+            self.remote=False
+            self.hidden=self.typing=False
+            self.configure()
         if self.mode=='multimedia' and self.hidden and not self.paused and edge():
             self.until=now+self.settings['overlay_seconds']
         windows=set() if self.hidden else {'main'}
@@ -182,7 +199,7 @@ class Session:
             self.deliver('windows',sorted(windows))
             self.last_windows=windows
             self.refresh=True
-        state={'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
+        state={'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
                'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],

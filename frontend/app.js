@@ -219,11 +219,14 @@ function updateMonitor(s,left,poseName){
 
 function shell(){
  return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('monitor',icon('eye')+'<span id="monitorText">Ver cámara</span>')+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header>'+livePanel()+'<main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
- '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
+ '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('phone','Celular')+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
 }
 function render(){
  if(role==='main'){
+  const pairing=$('pairInfo')&&$('modal').open?$('modal'):null
+  if(pairing)pairing.close()
   $('app').innerHTML=shell()
+  if(pairing){$('modal').replaceWith(pairing);pairing.showModal()}
   if(mode==='keyboard'){$('sample').value=sample;$('sample').focus({preventScroll:true})}
   if(mode==='lsc'){$('editor').value=writing;count()}
  }else{
@@ -238,6 +241,11 @@ function count(){set('count',writing.length+' caracteres')}
 function msg(t){set('message',t);if($('message'))$('message').hidden=!t}
 function update(){
  const s=state.s
+ if($('pairInfo')){
+  for(const transport of ['wifi','bt'])document.querySelector('[data-act='+transport+']').disabled=s.camera==='starting'
+  set('pairInfo',s.code?'Código   '+s.code.match(/.{4}/g).join('  '):s.camera==='on'?'Celular conectado':s.detail||'Selecciona la conexión')
+  if(s.camera==='on'&&$('modal').open)$('modal').close()
+ }
  const left=state.cfg.dominant==='right'
  const ctrlName=left?'Izquierda':'Derecha', primaryName=left?'Derecha':'Izquierda'
  const palm=state.cfg.pointer_mode==='palm'
@@ -433,6 +441,19 @@ document.addEventListener('click',e=>{
  if(op==='test_mouse')send('test_mouse',!state.testing)
  if(['camera','pause','hide'].includes(op))send(op)
  if(op==='media')send('multimedia',v)
+ if(op==='phone'){
+  if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')
+  modal('Cámara del celular','<label><input type="checkbox" id="safe" checked> Probar clics sin controlar Windows</label><p>Wi-Fi · IP del PC <b id="ipList"></b></p>'+btn('wifi','Recibir por Wi-Fi','primary')+
+   '<label>Puerto Bluetooth entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+
+   '<h3 id="pairInfo"></h3><small>Introduce el código en Android. Para cancelar, cierra este panel y pulsa Cancelar.</small>')
+  set('ipList',state.addresses.join(' · ')||'Consulta ipconfig')
+  update()
+ }
+ if(op==='wifi'||op==='bt'){
+  const src=op==='wifi'?'wifi':$('port').value.trim().toUpperCase()
+  if(src!=='wifi'&&!/^COM[1-9][0-9]{0,2}$/.test(src))return set('pairInfo','Puerto inválido')
+  send('phone',{source:src,test:$('safe').checked})
+ }
  if(op==='settings')settings()
  if(op==='dismiss')$('modal').close()
  if(op==='center')changeCfg({area_x:.5,area_y:.5})

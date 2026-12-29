@@ -129,3 +129,5 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 .monitoring main:has(.keydeck) .keydeck button{height:clamp(30px,5vh,42px)}
 @media(max-width:800px){.monitoring:has(.keydeck) .liveChoice{font-size:11px}}
 @media(max-height:565px){.monitoring header,.monitoring footer{padding-block:5px}.monitoring #livePanel{padding-block:6px}.monitoring .liveSide{gap:7px}.monitoring .liveSignal,.monitoring #liveReadout{gap:5px}}
+#pairInfo{color:#a5f5d7;font:600 19px monospace;letter-spacing:1px;white-space:pre-wrap}
+@media(max-width:850px){footer,footer .row{flex-wrap:wrap;gap:4px}}
