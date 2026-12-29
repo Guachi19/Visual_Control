@@ -97,11 +97,14 @@ class ControlTests(unittest.TestCase):
         self.assertTrue(m.arrows)
         self.assertEqual(m.update(h,size,1,5),[])
         h=hand()
-        m.update(h,size,1.1,5);m.update(h,size,1.3,5)
-        h[9,0]=.78
-        m.update(h,size,1.4,5)
-        self.assertEqual(m.update(h,size,1.6,5),[('transport','next')])
-        self.assertEqual(m.update(h,size,1.9,5),[])
+        h[:,0]=.5
+        m.update(h,size,1.1,5)
+        m.navigation(h,None,'palm',None,False,1.1)
+        m.navigation(h,None,'palm',None,False,1.3)
+        h[:,0]=.78
+        m.navigation(h,None,'palm',None,False,1.4)
+        self.assertEqual(m.navigation(h,None,'palm',None,False,1.6),[('navigate','arrow_right')])
+        self.assertEqual(m.navigation(h,None,'palm',None,False,1.9),[])
 
     def test_lsc_excludes_control_hand(self):
         engine=Engine(None)

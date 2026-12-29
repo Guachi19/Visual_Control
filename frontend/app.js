@@ -79,11 +79,11 @@ function keyboard(){
 }
 function meter(k){
  const arrows=state.s.sub==='arrows',left=k==='brightness'
- return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:'+(left?'prev':'next'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Cambiar pista':'Flechas')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
+ return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Enviar flecha':'Flechas')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
 }
 function media(){
  return title('Multimedia','Usa una mano para apuntar y la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
- '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Índice + pulgar alterna niveles y flechas. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
+ '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Pinza índice + pulgar de la derecha alterna Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
@@ -153,7 +153,7 @@ function livePanel(){
  return '<section id="livePanel" aria-label="Cámara en vivo" hidden>'+
   '<div class="liveLeft"><div id="liveFrame"><img id="liveVideo" alt="Cámara con los nodos y el lado de cada mano" hidden>'+
   '<span id="liveWaiting"></span><div id="liveArea" hidden></div><i id="livePoint" hidden></i>'+
-  '<div id="liveBadge"></div></div>'+
+  '<div id="liveThirds" hidden><span>←</span><span>Centro</span><span>→</span></div><div id="liveBadge"></div></div>'+
   '<div class="liveHands"><span id="liveLeft"></span><span id="liveRight"></span></div></div>'+
   '<div class="liveSide"><div class="between"><h2>Modo activo</h2><span id="liveMode"></span></div>'+
   '<div class="liveChoices">'+items+'</div>'+
@@ -194,7 +194,10 @@ function updateMonitor(s,left,poseName){
  set('liveLeft','Izquierda · '+poseName(left?s.control:s.main_pose))
  set('liveRight','Derecha · '+poseName(left?s.main_pose:s.control))
  const writingNow=mode==='lsc'&&state.typing&&!paused
- const point=visible&&!paused&&!s.ctrl&&!writingNow
+ const thirds=mode==='multimedia'&&(s.sub==='arrows'||s.app_chord)
+ $('liveThirds').hidden=!visible||!thirds
+ $('liveThirds').dataset.nav=s.nav||''
+ const point=visible&&!paused&&!s.ctrl&&!writingNow&&!thirds
  $('liveArea').hidden=!point
  $('livePoint').hidden=!point||!s.point
  const [w,h]=s.size||[640,480]
@@ -207,11 +210,11 @@ function updateMonitor(s,left,poseName){
  const available=s.camera==='on'
  const pct=s.ctrl?(s.accepted?100:s.progress||0):s.exit_progress||0
  set('liveGesture',!available?'Esperando cámara':s.ctrl?'V + '+(key||'…').toUpperCase()+(s.accepted?' · Confirmado':''):
-  writingNow?(s.exit_progress!=null?'Volver al mouse':'Escritura LSC'):'Haz la V con la '+(left?'izquierda':'derecha'))
+  writingNow?(s.exit_progress!=null?'Volver al mouse':'Escritura LSC'):thirds?'Centro → lateral':'Haz la V con la '+(left?'izquierda':'derecha'))
  set('livePct',s.ctrl||s.exit_progress!=null?pct+'%':'')
  $('liveProgress').value=pct
  set('liveLast',shortcutSummary(state.last_shortcut))
- const actions={left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
+ const actions={arrow_left:'Flecha ←',arrow_right:'Flecha →',window_left:'Ventana anterior',window_right:'Ventana siguiente',app_left:'Alt + Mayús + Tab',app_right:'Alt + Tab',left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
  const clicks=s.clicks||{left:0,right:0}
  let action=actions[s.action]||'Cursor',detail='Clics · '+clicks.left+' izquierdos · '+clicks.right+' derechos'
  const typing=document.querySelector('[data-act=liveTyping]')
@@ -221,8 +224,8 @@ function updateMonitor(s,left,poseName){
  $('liveTransport').hidden=mode!=='multimedia'||paused
  if(mode==='multimedia'){
   const pctText=k=>state.levels[k]==null?'—':state.levels[k]+'%'
-  action=actions[s.side]||actions[s.action]||(s.sub==='arrows'?'Flechas':'Niveles')
-  detail='Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
+  action=actions[s.nav]||actions[s.side]||(s.app_chord?'Cambiar programa':s.sub==='arrows'?'Flechas':'Niveles')
+  detail=s.sub==='arrows'?'Izquierda · centro → lateral · vuelve al centro':'Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
   $('liveTransport').lastElementChild.textContent=s.sub==='arrows'?'Niveles':'Flechas'
  }else if(mode==='lsc'){
   action='Seña · '+(s.ctrl?'—':s.letter||'—').toUpperCase()+'   ·   '+(s.frames||0)+'/6'
@@ -282,6 +285,10 @@ function update(){
  const command=(s.letter||s.candidate||'…').toUpperCase()
  const progress=s.accepted?'Listo · suelta la V':s.letter?(s.progress||0)+'%':s.candidate?'Sin atajo':'Muestra la letra'
  const feedback='V + '+command+' · '+progress
+ if(['brightness','volume'].includes(role)&&$('app').dataset.sub!==s.sub){
+  $('app').dataset.sub=s.sub||'levels'
+  $('app').innerHTML=meter(role)
+ }
  if(role==='keyboard'){
   set('cursorMode',({normal:'Lineal',tablet:'Tableta',ink:'Dibujo'})[state.cfg.mouse_backend])
   set('dockMove',state.dock==='top'?'Mover abajo':'Mover arriba')
@@ -324,10 +331,11 @@ function update(){
    const z=$('zones')
    if(z.dataset.sub!==String(arrows)){
     z.dataset.sub=String(arrows);z.className=arrows?'zones':''
-    z.innerHTML=arrows?btn('media:prev',icon('back')+'Anterior')+btn('media:next',icon('right')+'Siguiente'):art('multimedia')
+    z.innerHTML=arrows?btn('media:arrow_left',icon('back')+'Izquierda')+'<span class="zoneCenter">Centro</span>'+btn('media:arrow_right',icon('right')+'Derecha'):art('multimedia')
     document.querySelector('main [data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
    }
-   set('guide',arrows?'Vuelve al centro entre pistas. Mueve la mano de los niveles hacia un lado.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
+   z.dataset.nav=s.nav||''
+   set('guide',arrows?'Palma izquierda: del tercio central a un lateral. Regresa al centro para repetir. Oculto: derecha cambia ventana; V derecha + izquierda cambia programa.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
    set('hardware',state.errors.join(' · '))
   }
   syncMouseModes()
@@ -336,6 +344,7 @@ function update(){
  }
  for(const k of ['volume','brightness']){
   if(!$(k))continue
+  $(k).dataset.nav=s.nav||''
   let val=state.levels[k],rail=$(k).querySelector('.rail')
   $(k).classList.toggle('hot',s.side===k)
   if(drag?.level===k)continue

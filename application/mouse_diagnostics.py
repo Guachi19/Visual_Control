@@ -26,7 +26,7 @@ class MouseFeedback:
                 self.action='drag' if kind=='down' else self.last
             elif kind=='up':self.action='release'
             elif kind=='scroll':self.action='scrollUp' if event[1]>0 else 'scrollDown'
-            elif kind=='transport':self.action=event[1]
+            elif kind in ('transport','navigate'):self.action=event[1]
             elif kind=='adjust':self.action=event[1]
             elif kind=='overlay':self.action=None
         return dict(self.counts,last=self.last)

@@ -46,7 +46,7 @@ class Session:
     def configure(self):
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
-                                   testing=self.testing,
+                                   testing=self.testing,hidden=self.hidden,
                                    preview=not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
         if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
@@ -115,6 +115,7 @@ class Session:
             elif self.mode=='multimedia' and not self.paused:
                 if op=='adjust':self.levels.change(*args,relative=True)
                 elif op=='transport':send_key(args[0])
+                elif op=='navigate':self.navigate(args[0])
                 self.until=time.monotonic()+self.settings['overlay_seconds']
             return
         op=event.get('op')
@@ -186,10 +187,17 @@ class Session:
         elif op=='multimedia' and self.mode=='multimedia' and not self.paused:
             if v=='toggle':self.engine.toggle_media()
             elif v in ('prev','next','play'):send_key(v)
+            elif v in ('arrow_left','arrow_right'):self.navigate(v)
             elif isinstance(v,dict):self.levels.change(v['key'],v['value'])
             self.until=time.monotonic()+self.settings['overlay_seconds']
             self.refresh=True
         elif op=='exit':self.closed=True
+
+    def navigate(self,action):
+        if action in ('arrow_left','arrow_right'):
+            send_key('Left' if action.endswith('left') else 'Right')
+        elif self.hidden and action in ('window_left','window_right','app_left','app_right'):
+            send_key(action)
 
     def tick(self,now):
         s=self.engine.snapshot()
@@ -231,7 +239,7 @@ class Session:
             if win!='main':
                 old=getattr(self,'previous',{})
                 changed=old.get('levels')!=state['levels'] or any(
-                    old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side','ctrl','progress','candidate','accepted','letter'))
+                    old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side','ctrl','progress','candidate','accepted','letter','nav','app_chord'))
             if self.refresh or changed:
                 self.deliver(win,state)
         self.previous=state

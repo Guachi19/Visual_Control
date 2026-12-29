@@ -88,11 +88,19 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   hacer clic izquierdo o derecho. Abre antes de repetir. Mantén la izquierda en el área activa.
   Pulgar e índice izquierdos con desplazamiento vertical hacen scroll. En Lineal, al perder la mano se conserva
   la última posición. En Dibujo, el puño izquierdo mantiene presionado el botón hasta abrir o salir del área.
-- En Multimedia apunta con la izquierda. Con la derecha junta pulgar y medio durante 250 ms
-  a la izquierda para brillo o a la derecha para volumen. Separa para subir, junta para bajar y
-  vuelve al centro para terminar. Pulgar e índice alternan Niveles y Flechas. Vuelve al centro entre pistas.
-  En modo oculto, lleva el cursor a un lateral del monitor principal. Ambas barras aparecen y se ocultan
-  al alejarte tras 3 segundos configurables. El brillo depende del primer monitor compatible detectado.
+- En Multimedia, Niveles conserva la palma izquierda para apuntar y la pinza derecha de pulgar y medio
+  para brillo o volumen. Junta índice y pulgar de la derecha para alternar entre Niveles y Flechas.
+  En Flechas, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
+  durante 120 ms y desplázala a un tercio lateral durante 120 ms. Vuelve al centro para cada acción.
+  - **Izquierda** envía la tecla ← o → a la ventana activa, igual que los botones de flechas.
+  - **Derecha**, con la app oculta, recorre ventanas con Alt + Esc (Mayús para retroceder).
+  - **V derecha + palma izquierda**, en oculto, envía Alt + Tab o Mayús + Alt + Tab para cambiar
+    de tarea. Conserva el gesto V + V para mostrar u ocultar la app.
+  El cursor se mantiene quieto durante los desplazamientos de Flechas. La pinza derecha permite
+  retornar a Niveles para usar el mouse y los controles de brillo y volumen. La vista Ver cámara
+  dibuja los tres tercios y resalta el sentido de la última orden. Las barras laterales aparecen
+  al enviar una orden o acercar el cursor a un borde. Las teclas multimedia anterior, siguiente y
+  pausa permanecen disponibles por separado.
 - Teclado: escribe en el cuadro local o usa «Usar en Windows» y enfoca un campo de otra aplicación.
   Mayús cambia la siguiente letra. 123 alterna entre letras y símbolos. F11 actúa en el modo flotante.
   El teclado flotante envía las teclas a la ventana activa. Prueba primero en el Bloc de notas.

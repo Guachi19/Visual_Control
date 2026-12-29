@@ -172,3 +172,10 @@ html[data-role=keyboard] #app{background:linear-gradient(120deg,#343047cf,#22213
 .floating .keydeck button:active{background:var(--yellow);color:#211d32}
 @media(max-width:1040px){#keyboardNote{display:none}}
 @media(max-width:620px){.keyboardBrand b,.floatbar button svg{display:none}.floatbar .row{gap:5px}}
+
+#liveThirds{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);pointer-events:none;z-index:2}
+#liveThirds span{display:grid;place-content:center;color:#fff8dc;font-weight:700;font-size:16px;background:#24243018;text-shadow:0 1px 5px #000}
+#liveThirds span+span{border-left:1px dashed #fddd3780}
+#liveThirds[data-nav$="_left"] span:first-child,#liveThirds[data-nav$="_right"] span:last-child{background:#9c8bee66;color:#fddd37}
+.zones .zoneCenter{flex:1;display:grid;place-content:center;border:1px dashed #9c8bee66;border-radius:12px;color:#c4c2d6;font-size:14px}
+.zones[data-nav$="_left"] [data-act="media:arrow_left"],.zones[data-nav$="_right"] [data-act="media:arrow_right"],.meter[data-nav$="_left"] [data-act="media:arrow_left"],.meter[data-nav$="_right"] [data-act="media:arrow_right"]{background:#9c8bee;color:#201d34}

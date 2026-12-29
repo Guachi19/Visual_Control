@@ -254,6 +254,28 @@ class Writer:
             return letter
 
 
+class Thirds:
+    """Una orden al salir del tercio central, con confirmación y rearme."""
+    def __init__(self):
+        self.gate=Hold()
+        self.armed=False
+
+    def update(self,hand,now):
+        if hand is None:
+            self.gate=Hold()
+            self.armed=False
+            return None
+        x=float(palm_center(hand)[0])
+        zone='left' if x<1/3 else 'right' if x>2/3 else 'center'
+        stable=self.gate.get(zone,now,.12)
+        if stable=='center':
+            self.armed=True
+        elif stable and self.armed:
+            self.armed=False
+            return stable
+        return None
+
+
 class Media:
     """Al separar yemas, fija el lado de inicio hasta salir del ajuste."""
     def __init__(self):
@@ -264,6 +286,38 @@ class Media:
         self.last=None
         self.gate=Hold()
         self.since=None
+        self.reset_navigation()
+
+    def reset_navigation(self):
+        self.left=Thirds()
+        self.right=Thirds()
+        self.context=None
+        self.last_nav=None
+        self.nav_at=0
+
+    def navigation(self,left,right,left_pose,right_pose,hidden,now):
+        chord=hidden and right_pose=='v' and left_pose!='v'
+        context=(self.arrows,hidden,chord)
+        if self.context!=context:
+            self.reset_navigation()
+            self.context=context
+        # Los atajos de letras y las pinzas no se confunden con desplazamientos.
+        left_dir=self.left.update(left if left_pose=='palm' and (self.arrows or chord) else None,now)
+        right_dir=self.right.update(right if hidden and self.arrows and right_pose=='palm' and not chord else None,now)
+        action=None
+        if chord and left_dir:
+            action='app_'+left_dir
+        elif right_dir:
+            action='window_'+right_dir
+        elif left_dir:
+            action='arrow_'+left_dir
+        if action:
+            self.last_nav,self.nav_at=action,now
+            return [('navigate',action)]
+        return []
+
+    def flash(self,now):
+        return self.last_nav if now-self.nav_at<.8 else None
 
     def update(self,hand,size,now,step):
         if hand is None:
@@ -277,18 +331,12 @@ class Media:
         if r[0]<.23 and min(r[1:])>.35 and not self.pinched and self.side is None:
             self.pinched=True
             self.arrows=not self.arrows
+            self.reset_navigation()
             self.ready=False
             self.gate=Hold()
             return [('overlay',)]
         if self.pinched:return []
-        if self.arrows:
-            zone='prev' if x<.34 else 'next' if x>.66 else 'center'
-            stable=self.gate.get(zone,now,.12)
-            if stable=='center': self.ready=True
-            elif stable and self.ready:
-                self.ready=False
-                return [('transport',stable)]
-            return []
+        if self.arrows:return []
         # Mantener pulgar y medio juntos activa el ajuste, sin saltar al 0%.
         if self.side is None:
             zone='brightness' if x<.42 else 'volume' if x>.58 else None
@@ -327,7 +375,9 @@ class Engine:
         actions=self.pointer.release()
         self.pointer=PalmPointer()
         self.writer=Writer()
+        arrows=self.media.arrows if mode=='multimedia' and self.mode in (None,'multimedia') else False
         self.media=Media()
+        self.media.arrows=arrows
         self.mode=mode
         self.writing=False
         self.capturing=False
@@ -361,7 +411,7 @@ class Engine:
             actions+=self.reset(mode)
             self.writing=writing
         data=dict(ctrl=control=='v' and not cfg.get('testing'),control=control,main_pose=main_pose,
-                  letter=None,static=None,sub='levels',side=None,
+                  letter=None,static=None,sub='arrows' if mode=='multimedia' and self.media.arrows else 'levels',side=None,
                   detail='',point=point,
                   size=size.tolist(),screen=list(screen),cursor=None)
         if writing and control=='palm' and hand is None:
@@ -373,11 +423,19 @@ class Engine:
                 self.exit_since=None
         else:
             self.exit_since=None
-        if control=='v' and not cfg.get('testing'):
+        media_mode=mode=='multimedia'
+        hidden=bool(cfg.get('hidden'))
+        left_hand=p[left] if valid[left] else None
+        right_hand=p[right] if valid[right] else None
+        left_pose,right_pose=(control,main_pose) if main==right else (main_pose,control)
+        media_chord=media_mode and hidden and right_pose=='v' and left_pose!='v'
+        if control=='v' and not cfg.get('testing') and not media_chord:
             actions+=self.pointer.release()
             if not self.was_control:
                 self.writer=Writer()
+                arrows=self.media.arrows
                 self.media=Media()
+                self.media.arrows=arrows
                 if self.lsc:self.lsc.reset()
             self.was_control=True
             # Atajos de una postura. El estabilizador temporal se reserva para escritura.
@@ -421,6 +479,19 @@ class Engine:
             if self.lsc:self.lsc.reset()
             self.cooldown=now+.25
         if now<getattr(self,'cooldown',0):return data,actions
+        if media_mode:
+            # Leer la pinza derecha antes de decidir si el ratón está activo.
+            if not media_chord:
+                actions+=self.media.update(right_hand if right_pose not in ('fist','v') else None,
+                                           size,now,cfg['volume_step'])
+            if self.media.arrows or media_chord:
+                actions+=self.pointer.release()
+                actions+=self.media.navigation(left_hand,right_hand,left_pose,right_pose,hidden,now)
+                data.update(ctrl=False,sub='arrows' if self.media.arrows else 'levels',side=self.media.side,
+                            nav=self.media.flash(now),app_chord=media_chord,
+                            cursor=self.pointer.pos.tolist() if self.pointer.pos is not None else None)
+                return data,actions
+            self.media.reset_navigation()
         if mode in ('mouse','keyboard','multimedia','home') or (mode=='lsc' and not writing):
             wheel=mode in ('mouse','home')
             if palm:
@@ -430,8 +501,6 @@ class Engine:
                 actions+=self.pointer.update(hand,size,screen,cfg,wheel=wheel)
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
-                media_hand=(p[right] if valid[right] and shapes[1]!='fist' else None) if palm else aux
-                actions+=self.media.update(media_hand,size,now,cfg['volume_step'])
                 data.update(sub='arrows' if self.media.arrows else 'levels',side=self.media.side)
         elif mode=='cad':
             if hand is not None and pinch_ratios(hand,size)[0]<.30:

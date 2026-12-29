@@ -18,7 +18,22 @@ class Payload(c.Union):
 class Input(c.Structure):
     _fields_=[('type',w.DWORD),('data',Payload)]
 
+CHORDS={'window_left':(0x10,0x12,0x1B),'window_right':(0x12,0x1B),
+        'app_left':(0x10,0x12,0x09),'app_right':(0x12,0x09)}
+
+
 def send_key(value):
+    if value in CHORDS:
+        keys=CHORDS[value]
+        events=[(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)]
+        batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag,0,0))) for vk,flag in events))
+        sent=c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))
+        if sent!=len(batch):
+            # Soltar cualquier modificador que haya entrado antes del fallo.
+            releases=(Input*len(keys))(*(Input(1,Payload(key=Key(vk,0,2,0,0))) for vk in reversed(keys)))
+            c.windll.user32.SendInput(len(releases),releases,c.sizeof(Input))
+            raise OSError('Windows rechazó el cambio de ventana.')
+        return
     if value in KEYS:
         vk,scan,flag=KEYS[value],0,1 if value in ('Left','Right','Up','Down','Delete','Home','End') else 0
     elif len(value)==1 and value.isprintable() and ord(value)<65536:

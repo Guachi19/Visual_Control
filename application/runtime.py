@@ -32,13 +32,15 @@ class Runtime:
             # Abrir o cerrar la imagen no debe reiniciar un arrastre ni el modelo LSC.
             if not new.get('preview'):
                 self.status.pop('preview',None)
-            if self.mode!=mode or any(v!=self.settings.get(k) for k,v in new.items() if k!='preview'):
+            if self.mode!=mode or any(v!=self.settings.get(k) for k,v in new.items() if k not in ('preview','hidden')):
                 if self.mode!=mode or new.get('testing')!=self.settings.get('testing') or new['swap_hands']!=self.settings['swap_hands']:
                     self.feedback=MouseFeedback()
                     self.status.pop('clicks',None)
                 self.status.pop('preview',None)
                 self.reset=True
                 self.status.update(letter=None,static=None,ctrl=False,side=None)
+            if new.get('hidden')!=self.settings.get('hidden'):
+                self.engine.media.reset_navigation()
             self.mode,self.settings=mode,new
 
     def toggle_media(self):
@@ -47,6 +49,7 @@ class Runtime:
             m.arrows=not m.arrows
             m.side=None
             m.ready=False
+            m.reset_navigation()
             self.status['sub']='arrows' if m.arrows else 'levels'
 
     def snapshot(self):
