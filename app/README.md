@@ -39,6 +39,16 @@ en **Ajustes** y en el panel **Celular** del PC. La elección se guarda y se apl
 - **Dibujo** usa el mismo mapa que Tableta y mantiene presionado el botón izquierdo con el puño
   cerrado. Abre la mano o sal del marco para soltarlo. Usa el mouse de Windows y carece de presión de lápiz.
 
+En los tres perfiles, apunta con la izquierda y cierra el puño del lado del botón.
+Windows recibe la pulsación al cerrar y la liberación al abrir. Para arrastrar, mueve
+la izquierda con el puño correspondiente cerrado. Con el perfil de índice mantén la pinza.
+En Lineal y Tableta se filtra el temblor inicial. Dibujo permite movimientos finos desde el inicio.
+
+Los botones y teclas de Visual Control se activan al soltar sobre el elemento inicial.
+Las barras y los controles arrastrables responden durante el movimiento.
+Cada aplicación externa interpreta los eventos de su propio modo. Si se pierde la mano,
+sales del marco o cambias de modo, se libera el botón que estaba presionado.
+
 ## Teclado sobre Windows
 
 1. Inicia la cámara y oculta la ventana con **V + V** desde Inicio, Mouse, Multimedia o Teclado.
@@ -49,7 +59,7 @@ en **Ajustes** y en el panel **Celular** del PC. La elección se guarda y se apl
 4. Flechas y Reproductor reservan los gestos para Multimedia. **V + T** sale de esos controles
    y abre el teclado. **V + M** recupera el mouse con el teclado recogido.
 
-El teclado semitransparente ocupa todo el ancho y el 39 % de la altura útil del monitor principal.
+El teclado semitransparente ocupa todo el ancho y el 47 % de la altura útil del monitor principal.
 Cambia de borde al acercarse la línea de escritura. La detección consulta la posición del cursor
 de texto y el tipo de control mediante Win32 y UI Automation. No lee el texto del campo.
 Si el programa no expone esos datos, **V + T** o **Ctrl + Alt + 3** vuelve a mostrar el teclado.
@@ -64,8 +74,8 @@ las etiquetas y los dos contadores. Los clics se envían a Windows incluso con e
    cambia **Invertir manos de la cámara**. El ajuste se guarda y se aplica a toda la app.
    **Mano que deletrea en LSC** asigna funciones y es independiente de esta corrección.
 2. En Lineal, abre ambas manos y apunta con la palma izquierda dentro del rectángulo.
-   Cierra el puño izquierdo sobre una línea del Bloc de notas para colocar el cursor de texto.
-   Abre la mano. Cierra el puño derecho para abrir el menú contextual.
+   Cierra el puño izquierdo sobre una línea del Bloc de notas y muévelo para seleccionar texto.
+   Abre la mano para soltar. Cierra y abre el puño derecho para abrir el menú contextual.
    Comprueba que cada contador haya subido una vez. Abre la mano antes de repetir.
 3. **Ocultar clics** cierra el panel y mantiene el control activo. **Pausar** suspende las acciones.
 
@@ -162,7 +172,10 @@ Ctrl + Alt + 1/2/3/4 elige cada modo. Detener cámara libera el dispositivo.
 
 ## Código
 
-- frontend/ contiene el HTML, CSS y JavaScript común a las dos formas de ejecución.
+- frontend/index.html carga la interfaz. app.js y style.css contienen la ventana principal y los controles compartidos.
+- frontend/keyboard.js define las teclas, Mayús, símbolos, escritura y edición.
+- frontend/overlays.js y frontend/overlays.css dibujan el teclado flotante, las barras y los tercios.
+- frontend/Logo.png identifica la aplicación en Inicio y en los controles para volver a la ventana.
 - app/__main__.py abre WebView2 para probar desde el entorno local sin compilar Rust.
 - src-tauri/ es el anfitrión de escritorio del build de distribución. Se comunica por entrada/salida
   estándar con el motor, sin servidor HTTP externo.

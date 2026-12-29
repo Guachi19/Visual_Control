@@ -27,9 +27,9 @@ def keyboard_bounds(area, side, folded=False):
     if folded:
         # El área física de la ventana se reduce al tirador, el resto deja pasar clics.
         dpi = c.windll.user32.GetDpiForSystem()/96 if sys.platform == 'win32' else 1
-        w, h = min(right-left, round(156*dpi)), min(bottom-top, round(56*dpi))
+        w, h = min(right-left, round(224*dpi)), min(bottom-top, round(76*dpi))
         return [left+(right-left-w)//2, bottom-h, w, h]
-    height = round((bottom-top)*.39)
+    height = round((bottom-top)*.47)
     return [left, top if side=='top' else bottom-height, right-left, height]
 
 
@@ -136,7 +136,8 @@ class KeyboardDock:
         self.busy = False
         self.due = self.retry_until = self.ignore_until = 0
         self.click = None
-        self.pressed = False
+        self.press_origin = None
+        self.dragged = False
 
     def reset(self, active):
         self.active = active
@@ -145,7 +146,8 @@ class KeyboardDock:
         self.click = self.override = self.last_line = None
         self.side = 'bottom'
         self.due = self.ignore_until = 0
-        self.pressed = False
+        self.press_origin = None
+        self.dragged = False
 
     def expand(self):
         self.token += 1
@@ -158,7 +160,8 @@ class KeyboardDock:
         self.token += 1
         self.folded = True
         self.override = self.click = None
-        self.pressed = False
+        self.press_origin = None
+        self.dragged = False
         self.ignore_until = now + .16
         if sys.platform == 'win32':
             c.windll.user32.GetAsyncKeyState(1)  # descartar el clic de Ocultar
@@ -191,17 +194,27 @@ class KeyboardDock:
         if bottom+16 > y and top-16 < y+h:
             self.side = 'top' if top+bottom >= self.area[1]+self.area[3] else 'bottom'
 
+    def observe_button(self, pressed, xy, now):
+        if self.press_origin is None:
+            self.press_origin = xy
+        if any(abs(x-y)>6 for x,y in zip(self.press_origin, xy)):
+            self.dragged = True
+        if not pressed:
+            if not self.dragged:
+                self.clicked(xy, now)
+            self.press_origin = None
+            self.dragged = False
+
     def poll(self, now):
         if not self.active or sys.platform != 'win32':
             return
         if self.folded:
             user = c.windll.user32
             key = user.GetAsyncKeyState(1)
-            if not key & 0x8000 and (self.pressed or key & 1):
+            if key & 0x8001 or self.press_origin is not None:
                 pt = w.POINT()
                 if user.GetCursorPos(c.byref(pt)):
-                    self.clicked((pt.x, pt.y), now)
-            self.pressed = bool(key & 0x8000)
+                    self.observe_button(bool(key & 0x8000), (pt.x, pt.y), now)
         if self.busy and not self.results.empty():
             self.busy = False
             self.apply(*self.results.get_nowait())

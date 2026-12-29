@@ -7,7 +7,9 @@ Mouse > Ver clics muestra las etiquetas y los contadores. Los clics controlan Wi
 Si las etiquetas aparecen al revés, activa Invertir manos de la cámara. Pulsa Pausar para suspender las acciones.
 Apunta con la palma izquierda. Por defecto, deletrea con la derecha.
 V con la mano de control (izquierda por defecto) + M Mouse, D Multimedia, T Teclado, L LSC, V Mostrar/Ocultar, P Pausar.
-Cierra el puño izquierdo para clic izquierdo o el derecho para clic derecho. Abre para repetir.
+Cierra el puño del lado del botón para presionar y ábrelo para soltar.
+Mueve la izquierda mientras mantienes cerrado el puño para arrastrar.
+En Visual Control suelta sobre el mismo botón o tecla para activarlo.
 Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
 En LSC el mouse funciona hasta activar la escritura. Cierra la izquierda para escribir y ábrela para un espacio.
 Para volver al mouse pulsa Esc o deja solo la palma izquierda abierta 2 segundos.

@@ -8,7 +8,7 @@
 
 ## Conexión
 
-- **Wi-Fi**. Conecta ambos equipos a la misma red privada, pulsa **Recibir por Wi-Fi** y permite el acceso de Python en redes privadas si Windows lo solicita. Introduce en el teléfono la IPv4 del adaptador Wi-Fi y el código de cuatro grupos. Pulsa **Wi-Fi** y concede acceso a la cámara. Si hay varias IP, identifica la de Wi-Fi con ipconfig. Usa TCP 48731 sin redirigir puertos del router.
+- **Wi-Fi**. Conecta ambos equipos a la misma red privada, pulsa **Recibir por Wi-Fi** y permite el acceso de Python en redes privadas si Windows lo solicita. Copia en Android los valores **IP del PC** y **Código del PC** del panel Celular. El código de cuatro grupos aparece al pulsar **Recibir por Wi-Fi** en el PC. Pulsa **Wi-Fi** y concede acceso a la cámara. Si hay varias IP, identifica la de Wi-Fi con ipconfig. Usa TCP 48731 sin redirigir puertos del router.
 - **Bluetooth clásico**. Vincula el teléfono y el PC desde los ajustes de ambos equipos. En Windows abre Más opciones de Bluetooth, Puertos COM, Agregar, Entrante. Introduce ese puerto (por ejemplo COM5) en Visual Control y pulsa **Recibir por Bluetooth**. En Android solo escribe el código, pulsa **Bluetooth**, concede los permisos y elige el PC. Requiere un adaptador con perfil serie SPP. Usa menor resolución y compresión más alta. Si el controlador no ofrece COM entrante, usa Wi-Fi.
 - Para cambiar de conexión, detén la cámara, espera a que termine y vuelve a **Celular**. Se genera un código diferente. Si cierras el panel durante la espera, puedes reabrirlo o pulsar **Cancelar**. No compartas el código. Solo se acepta un cliente por sesión.
 
@@ -16,7 +16,7 @@
 
 En el PC puedes cambiar entre **Lineal** (retoma el último punto), **Tableta** (salta al punto de entrada sin hacer clic) y **Dibujo** (mantén cerrado el puño izquierdo para trazar). El selector está en **Celular** antes de conectar y en **Mouse** durante la sesión.
 
-El marco verde representa el monitor principal y respeta la posición y el tamaño ajustados en Mouse. El círculo blanco indica el cursor calculado por el motor. La cámara es espejo. Mueve la palma izquierda, cierra el puño del lado del clic y abre entre clics. Si la lateralidad aparece invertida, usa Ajustes → Invertir manos.
+El marco verde representa el monitor principal y respeta la posición y el tamaño ajustados en Mouse. El círculo blanco indica el cursor calculado por el motor. La cámara es espejo. Mueve la palma izquierda, cierra el puño del lado del botón y ábrelo para soltar. Si lo mantienes cerrado mientras mueves la izquierda, podrás arrastrar. Si la lateralidad aparece invertida, usa Ajustes → Invertir manos.
 
 Con la configuración predeterminada, mantén V con la izquierda y forma con la derecha M (mouse), D (multimedia), T (teclado), L (LSC), P (pausa) o V (ocultar o mostrar). Suelta la V entre órdenes. Ctrl + Alt + V recupera la ventana. En escritura LSC se conservan las reglas originales de puño y palma.
 

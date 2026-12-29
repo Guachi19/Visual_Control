@@ -120,6 +120,7 @@ class Runtime:
                 cam.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
                 cam.set(cv2.CAP_PROP_BUFFERSIZE,1)
             rate=fps=preview_due=0
+            pressed_at=None
             prev=time.monotonic()
             ts=-1
             while not self.stop_event.is_set():
@@ -158,6 +159,7 @@ class Runtime:
                             # Solo WindowsActions sabe si quedó un arrastre real pendiente.
                             # Un arrastre simulado nunca debe generar un 'up' en Windows.
                             actions.release()
+                            pressed_at=None
                             self.engine.reset(self.mode)
                             self.reset=False
                         status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
@@ -168,9 +170,16 @@ class Runtime:
                             if desktop_available():raise
                             self.reset=True
                             continue
-                        # Un clic inyectado puede durar menos que un ciclo de la interfaz.
-                        if self.settings.get('hidden') and self.mode in ('keyboard','multimedia','mouse','home') and not testing and (('click','left') in events or ('up',) in events):
-                            self.emit(('keyboard_click',status.get('cursor'),actions.screen))
+                        # El teclado flotante solo debe seguir clics izquierdos, no arrastres.
+                        if self.settings.get('hidden') and self.mode in ('keyboard','multimedia','mouse','home') and not testing:
+                            cursor=status.get('cursor')
+                            if ('down',) in events:pressed_at=cursor
+                            if pressed_at and (not cursor or any(abs(u-v)*n>6 for u,v,n in zip(pressed_at,cursor,actions.screen))):
+                                pressed_at=None
+                            if ('click','left') in events or (('up',) in events and pressed_at):
+                                self.emit(('keyboard_click',cursor,actions.screen))
+                            if ('up',) in events:pressed_at=None
+                        else:pressed_at=None
                         if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
                             status['clicks']=counts
                             status['action']=self.feedback.action

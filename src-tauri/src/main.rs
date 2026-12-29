@@ -19,7 +19,8 @@ fn anchor_meter(app: &AppHandle, win: &tauri::WebviewWindow, role: &str) -> taur
             let area = monitor.work_area();
             let size = win.outer_size()?;
             let dx = if role == "volume" { area.size.width.saturating_sub(size.width) } else { 0 };
-            let dy = area.size.height.saturating_sub(size.height) / 2;
+            let free = area.size.height.saturating_sub(size.height);
+            let dy = (free / 2).min(free.saturating_sub((244. * monitor.scale_factor()).round() as u32));
             win.set_position(tauri::PhysicalPosition::new(
                 area.position.x + dx as i32, area.position.y + dy as i32
             ))?;
@@ -44,23 +45,23 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
             let sh=monitor.size().height as f64/scale;
             let area=monitor.work_area();
             let (w,h)=match role {
-                "keyboard"=>(sw,sh*0.39),
-                "navigation"=>(area.size.width as f64/scale,(sh/6.).clamp(92.,126.)),
+                "keyboard"=>(224.,76.),
+                "navigation"=>(area.size.width as f64/scale,(sh/6.+10.).clamp(108.,156.)),
                 "shortcuts"=>(sw.min(680.),76.),
-                _=>(72.,sh.min(342.))
+                _=>(116.,(area.size.height as f64/scale-244.).clamp(260.,510.))
             };
             let x=match role {"navigation"=>area.position.x as f64/scale,"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
             let y=match role {
                 "keyboard"=>sh-h,
                 // Reservar el borde inferior para la pestaña del teclado.
-                "navigation"=>area.position.y as f64/scale+(area.size.height as f64/scale-h-64.).max(0.),
+                "navigation"=>area.position.y as f64/scale+(area.size.height as f64/scale-h-84.).max(0.),
                 "shortcuts"=>12.,
                 _=>(sh-h)/2.
             };
             let win=WebviewWindowBuilder::new(app,role,WebviewUrl::App("index.html".into()))
                 .title(format!("VC · {role}")).position(x,y).inner_size(w,h)
                 .resizable(false).decorations(false).shadow(false).always_on_top(true)
-                .transparent(role=="keyboard" || role=="navigation").skip_taskbar(true).focused(false).focusable(false)
+                .transparent(role!="shortcuts").skip_taskbar(true).focused(false).focusable(false)
                 .initialization_script(format!("window.VC_ROLE='{role}';")).build()?;
             anchor_meter(app, &win, role)?;
             if role=="navigation" {win.set_ignore_cursor_events(true)?;}

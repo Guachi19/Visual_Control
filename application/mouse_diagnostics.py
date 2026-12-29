@@ -21,7 +21,7 @@ class MouseFeedback:
                 else:
                     emit(event)
             if kind in ('click','down'):
-                self.last=event[1] if kind=='click' else 'left'
+                self.last=event[1] if len(event)>1 else 'left'
                 self.counts[self.last]+=1
                 self.action='drag' if kind=='down' else self.last
             elif kind=='up':self.action='release'

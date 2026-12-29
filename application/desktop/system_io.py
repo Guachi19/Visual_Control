@@ -74,7 +74,7 @@ def edge():
     pt=w.POINT()
     user=c.windll.user32
     if not user.GetCursorPos(c.byref(pt)):return False
-    gap=round(74*user.GetDpiForSystem()/96) if hasattr(user,"GetDpiForSystem") else 74
+    gap=round(152*user.GetDpiForSystem()/96) if hasattr(user,"GetDpiForSystem") else 152
     return 0<=pt.x<gap or user.GetSystemMetrics(0)-gap<=pt.x<user.GetSystemMetrics(0)
 
 class Levels:

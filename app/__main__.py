@@ -2,10 +2,13 @@
 from pathlib import Path
 import sys
 
-def meter_position(role,area,width,height):
+def meter_position(role,area,width,height,scale=1):
     left,top,right,bottom=area
+    usable=bottom-top
+    # Reservar la franja de tercios y la pestaña del teclado en pantallas pequeñas.
+    limit=bottom-round(244*scale)-height
     return (left if role=='brightness' else max(left,right-width),
-            max(top,top+(bottom-top-height)//2))
+            max(top,min(limit,top+(usable-height)//2)))
 
 
 def anchor_meter(role,win):
@@ -17,8 +20,25 @@ def anchor_meter(role,win):
     user=c.windll.user32
     rect=w.RECT()
     if user.GetWindowRect(hwnd,c.byref(rect)):
-        x,y=meter_position(role,work_area(),rect.right-rect.left,rect.bottom-rect.top)
+        scale=user.GetDpiForSystem()/96 if hasattr(user,"GetDpiForSystem") else 1
+        x,y=meter_position(role,work_area(),rect.right-rect.left,rect.bottom-rect.top,scale)
         user.SetWindowPos(hwnd,None,x,y,0,0,0x0015)  # no redimensionar, activar ni cambiar orden
+
+
+def frontend_html(base):
+    """WebView2 abre el mismo HTML que Tauri, con los recursos locales incorporados."""
+    import base64
+    import re
+    html=(base/'index.html').read_text(encoding='utf-8')
+    def inline(match):
+        path=base/(match[1] or match[2])
+        tag='style' if match[1] else 'script'
+        return f'<{tag}>{path.read_text(encoding="utf-8")}</{tag}>'
+    html=re.sub(r'<link rel="stylesheet" href="([\w.-]+)">|<script src="([\w.-]+)"></script>',inline,html)
+    logo=base64.b64encode((base/'Logo.png').read_bytes()).decode('ascii')
+    html=html.replace('url("Logo.png")','url("data:image/png;base64,'+logo+'")')
+    # El adaptador local usa eval para resolver las promesas de su API.
+    return html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
 
 
 def main():
@@ -27,10 +47,7 @@ def main():
     from app.bridge import Session
     import json
     base=Path(__file__).resolve().parents[1]/'frontend'
-    template=(base/'index.html').read_text(encoding='utf-8')
-    html=template.replace('<link rel="stylesheet" href="style.css">','<style>'+(base/'style.css').read_text(encoding='utf-8')+'</style>').replace('<script src="app.js"></script>','<script>'+(base/'app.js').read_text(encoding='utf-8')+'</script>')
-    # El adaptador de desarrollo local usa eval para resolver las promesas de su API.
-    html=html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
+    html=frontend_html(base)
     windows={}
     active={'main'}
     ready=set()
@@ -54,16 +71,18 @@ def main():
                 rect=keyboard_bounds(session.keyboard.area,session.keyboard.side,session.keyboard.folded)
                 x,y,ww,hh=(round(v/scale) for v in rect)
             elif role=='navigation':
-                ww,hh=w,min(126,max(92,h//6))
+                ww,hh=w,min(156,max(108,h//6+10))
                 from application.desktop.keyboard_dock import work_area
                 left,top,right,bottom=(round(v/scale) for v in work_area())
                 ww=right-left
-                x,y=left,max(top,bottom-hh-64)
+                x,y=left,max(top,bottom-hh-84)
             elif role=='shortcuts':
                 ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12
             else:
-                ww,hh=72,min(342,h-80)
+                from application.desktop.keyboard_dock import work_area
+                _,top,_,bottom=work_area()
+                ww,hh=116,min(510,max(260,round((bottom-top)/scale)-244))
                 x,y=(0 if role=='brightness' else w-ww),(h-hh)//2
             win=webview.create_window('VC · '+role,width=ww,height=hh,min_size=(42,55),
                 x=x,y=y,on_top=True,focus=False,frameless=True,easy_drag=False,resizable=False,**opts)
@@ -71,12 +90,13 @@ def main():
             # Las ayudas flotantes no son candidatas para Alt+Tab ni toman el foco.
             hwnd=ctypes.c_void_p(win.native.Handle.ToInt64())
             style=(u.GetWindowLongW(hwnd,-20) | 0x08000000 | 0x80) & ~0x40000
-            if role in ('keyboard','navigation'):style|=0x80000
+            if role!='shortcuts':style|=0x80000
             if role=='navigation':style|=0x20  # WS_EX_TRANSPARENT, paso de clics al escritorio
             u.SetWindowLongW(hwnd,-20,style)
             u.SetWindowPos(hwnd,None,0,0,0,0,0x0037)  # marco actualizado sin mover ni activar
-            if role in ('keyboard','navigation'):
-                u.SetLayeredWindowAttributes(hwnd,0,209 if role=='keyboard' else 186,2)
+            if role!='shortcuts':
+                alpha={'keyboard':219,'navigation':177}.get(role,222)
+                u.SetLayeredWindowAttributes(hwnd,0,alpha,2)
         windows[role]=win
         return win
 

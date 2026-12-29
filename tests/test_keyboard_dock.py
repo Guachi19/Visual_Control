@@ -97,6 +97,16 @@ class KeyboardTests(unittest.TestCase):
         self.s.tick(4)
         self.assertGreater(dict(self.out)['keyboard_bounds'][1],500)
 
+    def test_drag_across_text_is_not_a_request_to_open(self):
+        self.dock.ignore_until=0
+        self.dock.observe_button(True,(100,200),1)
+        self.dock.observe_button(True,(150,290),1.2)
+        self.dock.observe_button(False,(100,200),1.3)
+        self.assertIsNone(self.dock.click)
+        self.dock.observe_button(True,(100,200),2)
+        self.dock.observe_button(False,(102,201),2.3)
+        self.assertEqual(self.dock.click,(102,201))
+
     def test_manual_controls_and_pause(self):
         self.dock.apply(self.dock.token,(900,924))
         self.s.dispatch(dict(op='move_keyboard'))

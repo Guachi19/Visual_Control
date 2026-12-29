@@ -51,11 +51,11 @@ class MouseTests(TestCase):
         for dominant in ('right','left'):
             self.engine=Engine(None)
             clicks=[]
-            for i,pair in enumerate([('palm','palm'),('fist','palm'),('palm','palm'),('palm','fist')]):
+            for i,pair in enumerate([('palm','palm'),('fist','palm'),('palm','palm'),('palm','fist'),('palm','palm')]):
                 for dt in (0,.1,.2):
                     _,events=self.process(detection(*pair),i*.4+dt,dominant=dominant)
-                    clicks.extend(ev for ev in events if ev[0]=='click')
-            self.assertEqual(clicks,[('click','left'),('click','right')])
+                    clicks.extend(ev for ev in events if ev[0]!='move')
+            self.assertEqual(clicks,[('down',),('up',),('down','right'),('up','right')])
 
     def test_test_mode_never_drives_windows(self):
         feedback=MouseFeedback()

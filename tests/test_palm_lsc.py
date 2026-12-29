@@ -41,11 +41,11 @@ class PalmAndLSC(unittest.TestCase):
     def test_click_once_per_fist(self):
         events=[]
         for i,(a,b) in enumerate([('fist','palm'),('palm','palm'),('fist','palm'),
-                                   ('palm','palm'),('palm','fist'),('fist','fist')]):
+                                   ('palm','palm'),('palm','fist'),('fist','fist'),('palm','palm')]):
             for dt in (0,.04,.11,.22,.33):
                 _,out=self.run_frame(frame(a,b),i*.5+dt)
                 events.extend(x for x in out if x[0]!='move')
-        self.assertEqual(events,[('click','left'),('click','right')])
+        self.assertEqual(events,[('down',),('up',),('down','right'),('up','right')])
 
     def test_draw_releases_on_loss(self):
         self.cfg['mouse_backend']='ink'

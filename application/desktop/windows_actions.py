@@ -53,8 +53,14 @@ class WindowsActions:
             if not self.user32.SetCursorPos(*args):
                 raise OSError("Windows no permitió mover el cursor.")
         elif kind in ("down","up"):
-            self._send(BUTTONS['left'][0 if kind=='down' else 1])
-            self.drag=kind=="down"
+            if kind=='down':
+                if self.drag:return
+                button=args[0] if args else 'left'
+                self._send(BUTTONS[button][0])
+                self.drag=button
+            elif self.drag:
+                self._send(BUTTONS[self.drag][1])
+                self.drag=False
         elif kind=="click":
             self._send(*BUTTONS[args[0]])
         elif kind=="scroll":

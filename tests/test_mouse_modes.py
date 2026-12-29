@@ -37,7 +37,7 @@ class MouseModeTests(unittest.TestCase):
         return self.runtime.feedback.route(events,self.actions,Mock(),cfg['testing'])
 
     def click_pair(self):
-        for i,sides in enumerate([('palm','palm'),('fist','palm'),('palm','palm'),('palm','fist')]):
+        for i,sides in enumerate([('palm','palm'),('fist','palm'),('palm','palm'),('palm','fist'),('palm','palm')]):
             for dt in [0,.1,.2,.3]:
                 totals=self.step(detection(*sides),i*.5+dt)
         self.assertEqual(totals,dict(left=1,right=1,last='right'))
@@ -45,14 +45,14 @@ class MouseModeTests(unittest.TestCase):
     def test_panel_sends_both_buttons_once_and_keeps_counts(self):
         self.session.dispatch(dict(op='test_mouse',v=True))
         self.click_pair()
-        self.assertEqual(self.sent,[[2,4],[8,16]])
+        self.assertEqual(self.sent,[[2],[4],[8],[16]])
         self.session.dispatch(dict(op='test_mouse',v=False))
         self.assertEqual(self.runtime.feedback.counts,dict(left=1,right=1))
 
     def test_mobile_default_sends_and_simulation_is_explicit(self):
         self.session.dispatch(dict(op='phone',v={'source':'wifi'}))
         self.click_pair()
-        self.assertEqual(self.sent,[[2,4],[8,16]])
+        self.assertEqual(self.sent,[[2],[4],[8],[16]])
         self.session.dispatch(dict(op='phone',v={'source':'COM4','test':True}))
         self.sent.clear()
         self.click_pair()
@@ -64,13 +64,13 @@ class MouseModeTests(unittest.TestCase):
         self.actions.user32.SendInput.side_effect=None
         self.actions.user32.SendInput.return_value=0
         with self.assertRaises(OSError):
-            self.runtime.feedback.route([('click','left')],self.actions,Mock(),False)
+            self.runtime.feedback.route([('down',)],self.actions,Mock(),False)
         self.assertEqual(self.runtime.feedback.counts,dict(left=0,right=0))
 
-    def test_tablet_clicks_are_discrete(self):
+    def test_tablet_lifts_each_button_once(self):
         self.runtime.configure('mouse',dict(mouse_backend='tablet'))
         self.click_pair()
-        self.assertEqual(self.sent,[[2,4],[8,16]])
+        self.assertEqual(self.sent,[[2],[4],[8],[16]])
         self.assertFalse(self.actions.drag)
 
     def test_tablet_reentry_moves_immediately_without_clicking(self):
@@ -90,6 +90,67 @@ class MouseModeTests(unittest.TestCase):
             self.step(detection(left,'palm'),.11*i)
         self.assertEqual(self.sent,[[2],[4]])
         self.assertFalse(self.actions.drag)
+
+    def test_hold_to_drag_then_continue_without_recentering(self):
+        for backend in ('normal','tablet','ink'):
+            for side,flags in [('left',[2,4]),('right',[8,16])]:
+                with self.subTest(backend=backend,side=side):
+                    self.runtime.configure('mouse',dict(mouse_backend=backend))
+                    self.runtime.engine.reset('mouse')
+                    self.sent.clear()
+                    def move(t,x,closed):
+                        sample=detection('fist' if closed and side=='left' else 'palm',
+                                         'fist' if closed and side=='right' else 'palm')
+                        sample[1][hand_slots()[0],:,0]+=x-.33
+                        self.step(sample,t)
+                        return self.actions.user32.SetCursorPos.call_args.args[0]
+                    move(0,.39,False)
+                    start=move(.1,.39,False)
+                    move(.2,.39,True)
+                    move(.3,.39,True)
+                    self.assertEqual(self.sent,[[flags[0]]])
+                    self.assertEqual(self.actions.drag,side)
+                    dragged=move(.5,.52,True)
+                    self.assertGreater(dragged,start+200)
+                    self.assertEqual(self.sent,[[flags[0]]])
+                    move(.6,.52,False)
+                    self.assertFalse(self.actions.drag)
+                    self.assertGreater(move(.71,.57,False),dragged)
+                    self.assertEqual(self.sent,[[flags[0]],[flags[1]]])
+
+    def test_last_move_precedes_release_even_at_low_frame_rate(self):
+        for i,left in enumerate(['palm','palm','fist','fist']):
+            self.step(detection(left,'palm'),.11*i)
+        self.actions.user32.reset_mock()
+        end=detection('palm','palm')
+        end[1][hand_slots()[0],:,0]+=.16
+        self.step(end,.55)
+        self.assertEqual([item[0] for item in self.actions.user32.method_calls],
+                         ['SetCursorPos','SendInput'])
+        self.assertEqual(self.sent,[[2],[4]])
+
+    def test_grip_jitter_does_not_move_a_click(self):
+        for i,left in enumerate(['palm','palm','fist','fist']):
+            self.step(detection(left,'palm'),.11*i)
+        self.actions.user32.reset_mock()
+        for i,left in enumerate(['fist','fist','palm']):
+            sample=detection(left,'palm')
+            sample[1][hand_slots()[0],:,0]+=.004
+            self.step(sample,.55+.1*i)
+        self.actions.user32.SetCursorPos.assert_not_called()
+        self.assertEqual(self.sent,[[2],[4]])
+
+    def test_loss_of_right_hand_releases_right_button(self):
+        for i,right in enumerate(['palm','palm','fist','fist',None,None]):
+            self.step(detection('palm',right),.11*i)
+        self.assertEqual(self.sent,[[8],[16]])
+        self.assertFalse(self.actions.drag)
+
+    def test_cleanup_only_releases_owned_button(self):
+        self.actions.execute(('down','right'))
+        self.actions.release()
+        self.actions.release()
+        self.assertEqual(self.sent,[[8],[16]])
 
     def test_modes_reentry_and_saved_selection(self):
         with tempfile.TemporaryDirectory() as temp:

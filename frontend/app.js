@@ -4,7 +4,9 @@ const role=window.VC_ROLE||document.documentElement.dataset.role
 document.documentElement.dataset.role=role
 const names={mouse:'Mouse',multimedia:'Multimedia',keyboard:'Teclado',lsc:'LSC'}
 const help={mouse:'Cursor, clics y dibujo',multimedia:'Brillo, volumen y reproducción',keyboard:'Teclado en pantalla',lsc:'Experimental · escritura por señas'}
+const brandMark=()=>'<i class="brandMark" aria-hidden="true"></i>'
 const symbols={
+cycle:'<path d="M4 8a9 9 0 0115-2l2 2m0-5v5h-5M20 16a9 9 0 01-15 2l-2-2m0 5v-5h5"/>',
 logo:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/><path d="M3 7V3h4M17 21h4v-4"/>',
 back:'<path d="M20 12H4m7-7-7 7 7 7"/>',right:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
 hide:'<path d="M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q7 11 16 6M10 10a3 3 0 004 4"/>',
@@ -35,7 +37,7 @@ function art(k){
  }
  return '<svg class="art" viewBox="0 0 100 100" aria-hidden="true">'+pics[k]+'</svg>'
 }
-let state,mode='',shift=false,writing='',sample='',drag=null,rotateModel=null
+let state,mode='',writing='',drag=null,rotateModel=null
 let sendQueue=Promise.resolve()
 function send(op,v){
  const payload={op,v,role}
@@ -59,36 +61,13 @@ function lsc(){
  return title('Escritura LSC','Con la mano de control, cierra el puño para escribir y abre la palma para separar palabras.',btn('typing','Activar escritura','primary'))+
  '<div class="grid"><div class="panel"><textarea id="editor" aria-label="Texto LSC" placeholder="Activa la escritura para comenzar…" readonly></textarea><div class="between wrap"><small id="count"></small><div class="row">'+btn('erase','Borrar')+btn('copy','Copiar')+btn('read',icon('volume')+'Leer','primary')+'</div></div></div><div class="panel readout"><small>Seña estable</small><strong id="sign">—</strong><p id="gate"></p><small id="static"></small></div></div><p class="notice">Para volver al mouse, deja solo la palma de control abierta 2 s o pulsa Esc. Para repetir una letra, retira la mano que deletrea 1 s.</p>'
 }
-function key(v,label=v,style='',cls=''){
- return '<button type="button" data-key="'+encodeURIComponent(v)+'" class="'+cls+'" style="'+style+'">'+label.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</button>'
-}
-let symbolsPage=false
-function deck(){
- const row=a=>'<div class="keyrow">'+a.join('')+'</div>'
- const ks=s=>[...s].map(c=>key(shift?c.toUpperCase():c))
- const special=(v,t,w=1.5)=>key(v,t,'flex:'+w,'special')
- return '<div class="keydeck"><div class="qwerty">'+
- row(ks(symbolsPage?'1234567890':'qwertyuiop'))+
- row(ks(symbolsPage?'@#$%&*+-/=':'asdfghjklñ'))+
- row([key('shift','Mayús','flex:1.6',shift?'on':'special'),...ks(symbolsPage?'!?¿¡()_':'zxcvbnm'),special('Backspace','⌫',1.6)])+
- row([special('numbers',symbolsPage?'ABC':'123'),special('F11','F11',1.25),key(','),special(' ','Espacio',4.5),key('.'),special('Enter','Enter',1.5)])+
- '</div></div>'
-}
-function keyboard(){
- return title('Teclado','En oculto, pulsa la pestaña inferior o arrástrala hacia arriba.',btn('hide','Usar en Windows','primary'))+
- '<div class="keyboardPrefs">'+check('keyboard_auto','Abrir al hacer clic en un campo de texto')+mouseModes()+'</div>'+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
-}
-function meter(k){
- const arrows=state.s.sub==='arrows',left=k==='brightness'
- return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Enviar flecha':'Cambiar control multimedia')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
-}
 function media(){
  return title('Multimedia','Elige el control que usarás al ocultar la app.','<div class="mediaModes">'+btn('media:levels','Niveles')+btn('media:arrows','Flechas')+btn('media:player','Reproductor')+'</div>')+
  '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Junta pulgar y meñique derechos en el centro con los otros tres dedos extendidos. Suelta para repetir. En oculto, Flechas y Reproductor reservan las manos. V + M recupera el mouse y V + T abre el teclado.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
-  btn('backend:normal',icon('mouse')+'Lineal','','Clic simple y regreso al último punto')+
+  btn('backend:normal',icon('mouse')+'Lineal','','Mantén para arrastrar y vuelve al último punto')+
   btn('backend:tablet',icon('tablet')+'Tableta','','Ir al punto de la mano sin hacer clic')+
   btn('backend:ink',icon('pen')+'Dibujo','','Posición absoluta y trazo continuo')+'</div>'
 }
@@ -136,10 +115,11 @@ function updateMouse(s,controlLeft,poseName){
    const start=parseFloat(rect[key]),length=parseFloat(rect[i?'height':'width'])
    return p[i]*100>=start&&p[i]*100<=start+length
  })
- const lastLabel=counts.last?'Último clic '+last:'Sin clics'
+ const lastLabel=s.pressed?'Botón '+(s.pressed==='left'?'izquierdo':'derecho')+' presionado':counts.last?'Último clic '+last:'Sin clics'
  for(const k of ['left','right']){
   set('count-'+k,String(counts[k]))
-  set('shape-'+k,poseName(k==='left'?left:right))
+  set('shape-'+k,s.pressed===k?'Presionado':poseName(k==='left'?left:right))
+  $('count-'+k).closest('section').classList.toggle('pressed',s.pressed===k)
   $('count-'+k).closest('section').classList.toggle('last',counts.last===k)
  }
  set('eventLog',state.paused?'En pausa':s.camera!=='on'?'Cámara inactiva':!p?'Muestra la mano que apunta':!inside?'Punto amarillo fuera del marco':lastLabel)
@@ -219,7 +199,7 @@ function updateMonitor(s,left,poseName){
  set('liveLast',shortcutSummary(state.last_shortcut))
  const actions={arrow_left:'Flecha ←',arrow_right:'Flecha →',tab_left:'Pestaña anterior',tab_right:'Pestaña siguiente',app_left:'Alt + Mayús + Tab',app_right:'Alt + Tab',left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
  const clicks=s.clicks||{left:0,right:0}
- let action=actions[s.action]||'Cursor',detail='Clics · '+clicks.left+' izquierdos · '+clicks.right+' derechos'
+ let action=s.pressed?(s.pressed==='left'?'Izquierdo presionado':'Derecho presionado'):actions[s.action]||'Cursor',detail='Clics · '+clicks.left+' izquierdos · '+clicks.right+' derechos'
  const typing=document.querySelector('[data-act=liveTyping]')
  typing.hidden=mode!=='lsc'||paused
  typing.disabled=!available
@@ -247,7 +227,7 @@ function updateMonitor(s,left,poseName){
 }
 
 function shell(){
- return '<header><div class="row brand">'+(mode==='home'?icon('logo')+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('monitor',icon('eye')+'<span id="monitorText">Ver cámara</span>')+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header>'+livePanel()+'<main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
+ return '<header><div class="row brand">'+(mode==='home'?brandMark()+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('monitor',icon('eye')+'<span id="monitorText">Ver cámara</span>')+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide'),'icon','Ocultar · V + V')+'</div></header>'+livePanel()+'<main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
  '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('phone','Celular')+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
 }
 function render(){
@@ -260,21 +240,9 @@ function render(){
   if(mode==='lsc'){$('editor').value=writing;count()}
  }else{
   $('app').className='floating'
-  if(role==='keyboard'){
-   $('app').dataset.folded=String(!!state.folded)
-   if(state.folded){
-    $('app').innerHTML=btn('open_keyboard',icon('keyboard')+'Teclado'+icon('right'),'pullTab','Mostrar teclado · V + T')
-    return
-   }
-  }
-  if(role==='keyboard')$('app').innerHTML='<div class="between floatbar">'+
-   '<div class="row keyboardBrand">'+icon('keyboard')+'<b>Teclado</b><span id="cursorMode"></span></div>'+
-   '<small id="keyboardNote">Oculta el teclado y haz clic en otro campo para escribir allí.</small>'+
-   '<div class="row">'+btn('move_keyboard','<span id="dockMove">Mover arriba</span>')+
-   btn('fold_keyboard',icon('hide')+'Ocultar','primary','Elegir otro campo · V + T para abrir manualmente')+
-   btn('hide',icon('logo')+'Volver','','Mostrar Visual Control')+'</div></div>'+deck()
-  else if(role==='navigation')$('app').innerHTML='<div id="navStrip"><div class="navZones"><span>← IZQ</span><span>CENTRO</span><span>DER →</span></div><i id="navLeft" class="navDot" hidden>I</i><i id="navRight" class="navDot" hidden>D</i></div><div id="navStatus"><span id="navMode"></span><span id="navL"></span><span id="navR"></span><b id="navResult"></b><span id="navTarget"></span></div>'
-  else if(role==='shortcuts')$('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
+  if(role==='keyboard')renderKeyboard()
+  else if(role==='navigation')renderNavigation()
+  else if(role==='shortcuts')renderShortcuts()
   else $('app').innerHTML=meter(role)
  }
 }
@@ -298,51 +266,14 @@ function updateSources(){
 document.addEventListener('change',e=>{
  if(e.target.id==='source')send('player_source',e.target.value)
 })
-function updateNavigation(){
- const s=state.s,h=s.nav_hands||{},report=state.nav_report
- const pose={index:'índice',palm:'palma',fist:'puño',v:'V',other:'otra'}
- const zone={left:'izq',center:'centro',right:'der'}
- const player=s.sub==='player'&&!s.app_chord
- const levels=!player&&s.sub!=='arrows'&&!s.app_chord
- const labels=player?['ANTERIOR · −10 s','CENTRO','SIGUIENTE · +10 s']:levels?['BRILLO · I','CENTRO','VOLUMEN · D']:['← IZQ','CENTRO','DER →']
- document.querySelectorAll('.navZones span').forEach((el,i)=>el.textContent=labels[i])
- set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas · V + M para mouse':player?'Reproductor · V + M para mouse':'Niveles')
- for(const [k,id,label] of [['left','Left','I'],['right','Right','D']]){
-  const hand=h[k],dot=$('nav'+id)
-  dot.hidden=!hand?.point||s.camera!=='on'
-  if(!dot.hidden){
-   dot.style.left=clamp(hand.point[0]*100,1.2,98.8)+'%'
-   dot.style.top=clamp(hand.point[1]*100,13,87)+'%'
-   dot.classList.toggle('armed',hand.armed)
-  }
-  if(levels){
-   set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]))
-   continue
-  }
-  set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]+(hand.enabled?(hand.armed?' · lista':' · vuelve al centro'):' · inactiva')))
- }
- $('navStrip').dataset.nav=s.nav||(s.side==='brightness'?'level_left':s.side==='volume'?'level_right':'')
- const names={arrow_left:'←',arrow_right:'→',tab_left:'Pestaña ← · Ctrl + Re Pág',tab_right:'Pestaña → · Ctrl + Av Pág',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
- const results={enviando:'Enviando',enviado:'Enviado',titulo:'Cambió el título',cambio:'Cambio confirmado',sin_cambio:'Enviado · sin cambio de ventana',sin_verificar:'Enviado · sin verificación',rechazado:'Windows rechazó la orden',foco_overlay:'La ayuda tomó el foco'}
- set('navResult',report?'#'+report.total+' · '+names[report.action]+' · '+results[report.result]:'Sin órdenes')
- $('navResult').dataset.result=report?.result||''
- set('navTarget',levels?'':report?.after||report?.before||'')
- if(player){
-  set('navTarget',state.player?.source||'Automático')
-  set('navResult',state.player?.error||transportLabel[s.nav]||'Izq · pista   /   Der · 10 s')
- }
- if(levels){
-  const value=state.levels[s.side]
-  const hint=s.side==='volume'?'Volumen · confirma con la izquierda':'Brillo · confirma con la derecha'
-  set('navResult',s.side?(value==null?'—':value+'%')+' · '+hint:state.message||'Índice y pulgar · tres dedos doblados')
- }
-}
 function update(){
  const s=state.s
  if(role==='navigation'){updateNavigation();return}
  if($('pairInfo')){
   for(const transport of ['wifi','bt'])document.querySelector('[data-act='+transport+']').disabled=s.camera==='starting'
-  set('pairInfo',s.code?'Código   '+s.code.match(/.{4}/g).join('  '):s.camera==='on'?'Celular conectado':s.detail||'Selecciona la conexión')
+  set('pairCode',s.code?s.code.match(/.{4}/g).join(' '):'—')
+  set('pairInfo',s.code?'Escribe estos datos en Android y pulsa el mismo tipo de conexión.':
+    s.camera==='on'?'Celular conectado':s.detail||'Pulsa Recibir por Wi-Fi para generar el código.')
   if(s.camera==='on'&&$('modal').open)$('modal').close()
  }
  const left=state.cfg.dominant==='right'
@@ -382,7 +313,7 @@ function update(){
    set('primaryhand',s.side==='brightness'?'Derecha · confirmar':'Derecha · volumen')
   }
   set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
-  set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
+  set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Cierra un puño para presionar. Mueve la izquierda para arrastrar y abre el puño para soltar.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
   set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
   $('ctrl').hidden=!s.ctrl||state.monitor
   if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
@@ -451,7 +382,7 @@ window.receive=d=>{
  update()
 }
 function positionArea(rect){
- const cfg=state.cfg
+ const cfg=drag?.patch?{...state.cfg,...drag.patch}:state.cfg
  const [w,h]=state.s.size||[640,480], [sw,sh]=state.s.screen||[screen.width,screen.height]
  const ww=cfg.mouse_area*Math.min(1,sw*h/(sh*w)),hh=ww*w*sh/(h*sw)
  Object.assign(rect.style,{width:ww*100+'%',height:hh*100+'%',left:(1-ww)*cfg.area_x*100+'%',top:(1-hh)*cfg.area_y*100+'%'})
@@ -505,7 +436,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
  if(!drag)return
  if(drag.tab){
-  if(drag.y-e.screenY>12){drag=null;send('open_keyboard')}
+  if(drag.y-e.screenY>12){drag=null;originButton=null;send('open_keyboard')}
   return
  }
  if(drag.level)return levelMove(e)
@@ -516,10 +447,15 @@ document.addEventListener('pointermove',e=>{
   let a=clamp(d.cfg.mouse_area*(1+2*dx/d.w),.35,.9)
   a=Math.round(a*100)/100
   document.querySelector('[data-cfg=mouse_area]').value=a
-  set('mouse_areaVal',a);changeCfg({mouse_area:a})
- }else changeCfg({area_x:clamp(d.cfg.area_x+dx/(cam.clientWidth-d.w),0,1),area_y:clamp(d.cfg.area_y+dy/(cam.clientHeight-d.h),0,1)})
+  set('mouse_areaVal',a);d.patch={mouse_area:a}
+ }else d.patch={area_x:clamp(d.cfg.area_x+dx/(cam.clientWidth-d.w),0,1),area_y:clamp(d.cfg.area_y+dy/(cam.clientHeight-d.h),0,1)}
+ Object.assign(state.cfg,d.patch);paint()
 })
-for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>drag=null)
+// Reconfigurar el motor durante un arrastre liberaría el botón antes de tiempo.
+for(const type of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(type,()=>{
+ if(drag?.patch&&type==='pointerup')changeCfg(drag.patch)
+ drag=null
+})
 document.addEventListener('input',e=>{
  const t=e.target
  if(t.id==='editor'){writing=t.value;count()}
@@ -544,23 +480,6 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();send('multimedia',{key:k,value:(state.levels[k]||0)+(e.key==='ArrowUp'?5:-5)})
  }
 })
-function press(v){
- if(v==='shift'||v==='numbers'){if(v==='shift')shift=!shift;else symbolsPage=!symbolsPage;document.querySelector('.keydeck').outerHTML=deck();return}
- if(role==='keyboard'){send('key',v)}
- else{
-  const t=$('sample')
-  t.focus()
-  let a=t.selectionStart,b=t.selectionEnd
-  if(v==='Backspace'&&a===b)a=Math.max(0,a-1)
-  if(v==='Delete'&&a===b)b=Math.min(t.value.length,b+1)
-  const pos={Home:0,End:t.value.length,Left:Math.max(0,a-1),Right:Math.min(t.value.length,b+1),Up:0,Down:t.value.length}
-  if(v in pos)t.setSelectionRange(pos[v],pos[v])
-  else if(v.length===1||['Enter','Tab','Backspace','Delete'].includes(v))
-   t.setRangeText(v==='Enter'?'\n':v==='Tab'?'\t':v.length===1?v:'',a,b,'end')
-  sample=t.value;if(state.monitor)set('liveDetail',sample.slice(-45));set('lastkey','Última tecla · '+(v===' '?'Espacio':v))
- }
- if(shift&&v.length===1){shift=false;document.querySelector('.keydeck').outerHTML=deck()}
-}
 function modal(name,body){
  if(state.typing)send('typing',false)
  const m=$('modal')
@@ -584,9 +503,24 @@ function lockOptions(){
 function settings(){
  modal('Ajustes', btn('lock_options','Bloqueo e inicio de sesión')+'<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
+// La captura de puntero puede dirigir el clic al botón inicial aun fuera de él.
+let originButton=null,releasedButton=null
+document.addEventListener('pointerdown',e=>{
+ if(e.button!==0)return
+ originButton=e.target.closest('button')
+ releasedButton=null
+},true)
+document.addEventListener('pointerup',e=>{
+ if(e.button===0)releasedButton=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
+},true)
+document.addEventListener('pointercancel',()=>{originButton=releasedButton=null})
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
+ if(e.detail>0&&(b!==originButton||b!==releasedButton)){
+  e.preventDefault()
+  return
+ }
  if(b.hasAttribute('data-key'))return press(decodeURIComponent(b.dataset.key))
  const [op,v]=(b.dataset.act||'').split(':')
  if(op==='mode')send('mode',v)
@@ -601,10 +535,16 @@ document.addEventListener('click',e=>{
  if(op==='media')send('multimedia',v)
  if(op==='phone'){
   if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')
-  modal('Cámara del celular','<b>Modo de mouse</b>'+mouseModes()+'<label class="row"><input type="checkbox" id="safe"> Solo simular gestos, sin controlar Windows</label><p>Wi-Fi · IP del PC <b id="ipList"></b></p>'+btn('wifi','Recibir por Wi-Fi','primary')+
-   '<label>Puerto Bluetooth entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+
-   '<h3 id="pairInfo"></h3><small>Introduce el código en Android. Para cancelar, cierra este panel y pulsa Cancelar.</small>')
-  set('ipList',state.addresses.join(' · ')||'Consulta ipconfig')
+  modal('Cámara del celular',
+    '<p>Conecta ambos equipos a la misma red Wi-Fi. En Android, introduce los siguientes datos.</p>'+
+    '<div class="pairCard"><small>IP del PC</small><b id="ipList"></b><small>Código del PC</small>'+
+    '<b id="pairCode"></b><span role="status" id="pairInfo"></span></div>'+
+    btn('wifi','Recibir por Wi-Fi','primary')+
+    '<details><summary>Conectar por Bluetooth</summary><div class="stack"><label>Puerto Bluetooth entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+
+    '<small>Para Bluetooth, escribe solo el código en Android.</small></div></details>'+
+    '<label class="row"><input type="checkbox" id="safe"> Solo simular gestos, sin controlar Windows</label>'+
+    mouseModes()+'<small>Para detener la conexión, cierra este panel y pulsa Cancelar.</small>')
+  set('ipList',state.addresses.join(' · ')||'Consulta la IPv4 de Wi-Fi en ipconfig')
   update()
  }
  if(op==='wifi'||op==='bt'){

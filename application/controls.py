@@ -12,13 +12,23 @@ def bounds(size, screen, cfg):
 class Pointer:
     def __init__(self):
         self.last = self.pos = self.scroll = None
-        self.armed = self.down = False
+        self.armed = False
+        self.down = None
+
+    def press_button(self, button):
+        self.down = button
+        self.armed = False
+        return [('down',)] if button == 'left' else [('down','right')]
+
+    def lift_button(self):
+        button, self.down = self.down, None
+        if not button:return []
+        return [('up',)] if button == 'left' else [('up','right')]
 
     def release(self):
-        up = self.down
-        self.armed = self.down = False
+        self.armed = False
         self.last = self.scroll = None
-        return [('up',)] if up else []
+        return self.lift_button()
 
     def move(self,point,screen,cfg):
         gain = cfg['mouse_sensitivity']
@@ -62,18 +72,13 @@ class Pointer:
         result = self.move(point,screen,cfg)
         if not mouse:
             return self.release()+result
-        if self.down and r[left]>.40:
-            result.append(('up',))
-            self.down = False
+        if self.down:
+            if r[left if self.down=='left' else right]>.40:
+                result+=self.lift_button()
         if min(r[left],r[right])>.42:
             self.armed = True
         if self.armed and not self.down and (r[left]<.28) != (r[right]<.28):
-            self.armed = False
-            if r[left]<.28 and cfg['mouse_backend']=='ink':
-                self.down = True
-                result.append(('down',))
-            else:
-                result.append(('click','left' if r[left]<.28 else 'right'))
+            result+=self.press_button('left' if r[left]<.28 else 'right')
         return result
 
 
@@ -140,10 +145,15 @@ class FistClick:
 class PalmPointer(Pointer):
     def __init__(self):
         super().__init__()
+        self.reset_buttons()
+
+    def reset_buttons(self):
         self.buttons=(FistClick(),FistClick())
+        self.grip_origin=None
+        self.opening=None
 
     def release(self):
-        self.buttons=(FistClick(),FistClick())
+        self.reset_buttons()
         return super().release()
 
     def track(self,left,shapes,size,screen,cfg,now,wheel):
@@ -154,39 +164,59 @@ class PalmPointer(Pointer):
         if not np.isfinite(point).all() or np.any(point<0) or np.any(point>1):
             return self.release()
         a,b=shapes
-        result=[]
-        if self.down and a!='fist':
-            self.down=False
-            result.append(('up',))
-        if wheel and a!='fist':
-            r=pinch_ratios(left,size)
-            if r[0]<.24 and min(r[1:])>.38:
-                self.last=None
-                if self.scroll is None:self.scroll=point[1]
-                if abs(point[1]-self.scroll)>.045:
-                    self.buttons=(FistClick(),FistClick())
-                    result.append(('scroll',1 if point[1]<self.scroll else -1))
-                    self.scroll=point[1]
+        scale=size[0]/640
+        if self.down:
+            shape=a if self.down=='left' else b
+            if shape is None:return self.release()
+            if shape!='fist':
+                # Tolerar un fotograma de postura ambigua. La palma suelta enseguida.
+                if self.opening is None:self.opening=now
+                if shape!='palm' and now-self.opening<.09:return []
+                # A pocos FPS el destino puede verse por primera vez al abrir.
+                # Entregar ese movimiento antes de soltar, sin amplificar el temblor.
+                result=[]
+                if self.last is not None and np.linalg.norm((point-self.last)*[w,h])>=5*scale:
+                    result=self.move(point,screen,dict(cfg,mouse_smoothing=0))
+                result+=self.lift_button()
+                self.reset_buttons()
+                for detector,current in zip(self.buttons,shapes):
+                    detector.update(current,now)
+                # Retomar aquí sin mover el cursor por el cambio de forma de la mano.
+                self.last=point
+                self.target=self.pos.copy()
                 return result
-        self.scroll=None
-        primary,secondary=[k.update(shape,now) for k,shape in zip(self.buttons,shapes)]
-        # Cerrar la mano desplaza los nudillos. Fijar el clic antes de ese salto.
-        if a=='fist' and not self.down:
-            self.last=None
-            if primary and b!='fist' and self.pos is not None:
-                if cfg['mouse_backend']=='ink':
-                    self.down=True
-                    result.append(('down',))
-                else:
-                    result.append(('click','left'))
-            return result
-        if secondary and a!='fist' and self.pos is not None:
-            return result+[('click','right')]
-        # Zona muerta en píxeles de cámara. Acumula movimientos lentos desde
-        # el último punto aceptado en vez de perder cada paso pequeño.
-        if self.last is not None and np.linalg.norm((point-self.last)*[w,h])<2.2*size[0]/640:
+            self.opening=None
+        else:
+            if wheel and a!='fist':
+                r=pinch_ratios(left,size)
+                if r[0]<.24 and min(r[1:])>.38:
+                    self.last=None
+                    self.reset_buttons()
+                    if self.scroll is None:self.scroll=point[1]
+                    if abs(point[1]-self.scroll)>.045:
+                        step=1 if point[1]<self.scroll else -1
+                        self.scroll=point[1]
+                        return [('scroll',step)]
+                    return []
+            self.scroll=None
+            primary,secondary=[det.update(shape,now) for det,shape in zip(self.buttons,shapes)]
+            if a=='fist' and b=='fist':
+                self.reset_buttons()
+                return []
+            if (primary or secondary) and self.pos is not None:
+                # Presionar en el punto de mira y filtrar el temblor inicial del puño.
+                self.last=self.grip_origin=point
+                self.target=self.pos.copy()
+                return self.press_button('left' if primary else 'right')
+            if a=='fist':return []
+        # Umbral inicial para evitar arrastres al hacer clic. Dibujo conserva el trazo fino.
+        if self.grip_origin is not None:
+            if cfg['mouse_backend']!='ink' and np.linalg.norm((point-self.grip_origin)*[w,h])<5*scale:
+                return []
+            self.grip_origin=None
+        if self.last is not None and np.linalg.norm((point-self.last)*[w,h])<2.2*scale:
             point=self.last
-        return result+self.move(point,screen,cfg)
+        return self.move(point,screen,cfg)
 
 
 class Shortcut:
@@ -626,6 +656,7 @@ class Engine:
                 actions+=self.pointer.track(pointer_hand,shapes,size,screen,cfg,now,wheel)
             else:
                 actions+=self.pointer.update(hand,size,screen,cfg,wheel=wheel)
+            data['pressed']=self.pointer.down
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
                 data.update(sub=self.media.sub,side=self.media.side)
