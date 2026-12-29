@@ -1,4 +1,4 @@
-# Visual Control 0.1.0-rc.2 · prueba de escritorio
+# Visual Control 0.1.0 · prueba de escritorio
 
 Desde la raíz de App, abre Visual_Control.bat. Reutiliza .venv e instala las dependencias
 que falten. El lanzador usa pythonw.exe para que la consola se cierre al arrancar.

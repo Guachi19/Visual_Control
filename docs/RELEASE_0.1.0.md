@@ -1,52 +1,36 @@
-# Preparar v0.1.0
-Estado: candidato 0.1.0-rc.2, todavía no publicado. La rama Training conserva pruebas y fuentes.
-Application contiene inferencia y acciones. App incluye el motor, interfaz, sitio y empaquetador.
-No se necesita copiar ni fusionar todas las herramientas de entrenamiento.
+# Visual Control 0.1.0 para Windows x64
 
-## Exportación local (desde Training)
-```powershell
-git switch Training
-git pull origin Training
-.\.venv\Scripts\python.exe -m training.export_runtime
+## Instalar
+
+Extrae el ZIP y abre **Instalar-VisualControl-0.1.0-x64.exe**. En Windows 10 22H2 o Windows 11 x64, el asistente instala la app en `%LOCALAPPDATA%\Programs\VisualControl`, crea accesos en Inicio y el escritorio y registra el desinstalador. WebView2 requiere Internet si falta. Visual C++ puede pedir permisos de administrador. Los ajustes y los borradores se conservan en `%APPDATA%\VisualControl`.
+
+El programa usa el mismo anfitrión WebView2 que Visual_Control.bat, con Python privado y las bibliotecas de Windows incluidas. El menú instalado ofrece Mouse, Multimedia y Teclado. El clasificador KNN se usa para las letras de los atajos. El modelo de escritura LSC70 sigue en desarrollo. No se requiere copiar los pesos privados ni cambiar de rama para usar este paquete. [Instrucciones para Android](../CELULAR.md).
+
+## Generar el archivo
+
+Desde la raíz de App, con Python 3.11 o posterior, uv y NSIS 3.11 en PATH, ejecuta en un entorno limpio con Internet
+
+```sh
+python release/build_installer.py
 ```
-El directorio models/lsc70/ contendrá únicamente static_candidate.npz, temporal_candidate.npz,
-manifest.json y ATTRIBUTION.md. No subas LSC70, training/datasets/raw, processed ni runs.
-Si existe una exportación anterior, usa --output distinto o guarda la anterior en otra carpeta.
-Para seleccionar una ejecución concreta: --run training/runs/temporal_FECHA.
 
-## Probar App
+El script descarga CPython x64, las dependencias exactas de `release/windows-x64.txt` y los componentes de Microsoft. Si cambia la huella de un redistribuible, confirma el editor de la nueva versión antes de actualizar el valor en el script. Los archivos de salida en `release/dist/` son privados y están excluidos de Git. El script antiguo `build_windows.ps1` corresponde al prototipo Tauri con LSC70 y no produce este instalador.
+
+## Comprobar en un PC Windows
+
+1. Instala en un usuario sin Python ni entorno de desarrollo. Abre el acceso directo, inicia la webcam y prueba mover, pulsar y arrastrar.
+2. Comprueba V + M, V + T, V + D y el retorno a Mouse al pulsar fuera del teclado flotante.
+3. Cambia entre Niveles, Flechas y Reproductor y vuelve a ajustar ambas barras. Detén la cámara y vincula Android.
+4. Cierra la app, vuelve a instalar y comprueba que se conservan los ajustes. Desinstala desde Aplicaciones instaladas.
+
+## Marcar la versión en main
+
+Solo después de aprobar el instalador, ejecuta estos comandos desde el repositorio. Comprueba que el identificador de origin/App corresponde al código de la compilación antes de etiquetar.
+
 ```powershell
-git switch App
-git pull origin App
-.\Visual_Control.bat
+git fetch origin
+git log -1 --oneline origin/App
+git push --atomic origin origin/App:refs/heads/main origin/App:refs/tags/v0.1.0
 ```
-Los pesos exportados sin seguimiento se mantienen en el directorio al cambiar de rama.
-Si Git avisa que un archivo local se sobrescribiría, no fuerces el cambio; respalda el directorio.
-Inicia cámara explícitamente. Confirma que solamente hay un módulo activo y que reposo detiene
-acciones, no la cámara. Si no quieres cámara en segundo plano, usa Detener cámara.
 
-## Windows descargable
-Para compilar necesitas Windows, Python 3.11 x64, Rust estable con Cargo MSVC, Visual Studio Build Tools para C++, SDK de Windows y WebView2. Para la prueba local basta el lanzador de [App](../app/README.md) con .venv y WebView2, sin Rust.
-```powershell
-powershell -ExecutionPolicy Bypass -File .\release\build_windows.ps1
-```
-El build compila el anfitrión Tauri y prueba el detector y los modelos del motor antes y después de empaquetarlo. No valida la interfaz ni la cámara física.
-Produce release/dist/VisualControl-v0.1.0-rc.2-Windows.zip; descomprimir completo.
-No incluye dataset ni entorno virtual ni herramientas de Training.
-
-## Pruebas antes de lanzar
-- [ ] Exportar el último modelo efectivamente probado y comprobar su manifiesto.
-- [ ] Cámara, clics, scroll y límites del rectángulo en Windows.
-- [ ] LSC estático y dinámico: G/H/J/Ñ/S/Z, K; letra estable al quedarse quieto.
-- [ ] Texto y voz instalada de Windows.
-- [ ] Multimedia: volumen y reproducción, sin repetición al sostener.
-- [ ] STL binario y ASCII: abrir, rotar y cerrar.
-- [ ] Mostrar/ocultar, modo siguiente, reposo y recuperación con teclado.
-- [ ] RAM/CPU reales en reposo, activo y oculto, en dos PCs; sin prometer cifras.
-- [ ] Ejecutar ZIP en un PC Windows sin Python instalado.
-- [ ] Publicar tag v0.1.0 + ZIP + SHA256 en GitHub Releases después de validar.
-- [ ] Confirmar que la rama de publicación no lleva datos de entrenamiento, y publicar página.
-
-Alcance: Windows de escritorio. El sitio es adaptable al móvil; la aplicación móvil nativa,
-Windows Ink, selección contextual, integración Fusion/Inventor/SolidWorks, traducción de frases
-LSC y voz personalizada quedan para más adelante. El compositor escribe en su campo activo mientras se mantiene el puño de la mano de control.
+El último comando actualiza main y publica la etiqueta en una sola operación. Si la rama ha divergido o la etiqueta ya existe, revisa el estado antes de continuar. Guarda el ZIP y su SHA-256 en almacenamiento privado junto al identificador del commit. El repositorio público conserva el código y la etiqueta. Una etiqueta no almacena instaladores.

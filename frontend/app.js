@@ -52,10 +52,11 @@ const choices=(k,values)=>'<select data-cfg="'+k+'">'+Object.entries(values).map
 const range=(k,label,a,b,step)=>'<label><span class="between">'+label+'<output id="'+k+'Val">'+state.cfg[k]+'</output></span><input data-cfg="'+k+'" type="range" min="'+a+'" max="'+b+'" step="'+step+'" value="'+state.cfg[k]+'"></label>'
 const check=(k,label)=>'<label class="row"><input type="checkbox" data-cfg="'+k+'" '+(state.cfg[k]?'checked':'')+'>'+label+'</label>'
 function title(h,p,action=''){return '<div class="between title"><div><h1>'+h+'</h1><p>'+p+'</p></div>'+action+'</div>'}
-const shortcuts=()=>['M Mouse','D Multimedia','T Teclado','L LSC','V Mostrar / ocultar','P Pausa'].map(t=>'<span><kbd>'+t[0]+'</kbd> '+t.slice(2)+'</span>').join(' ')
+const availableModes=()=>Object.keys(names).filter(id=>id!=='lsc'||state.lsc_enabled!==false)
+const shortcuts=()=>['M Mouse','D Multimedia','T Teclado','L LSC','V Mostrar / ocultar','P Pausa'].filter(t=>t!=='L LSC'||state.lsc_enabled!==false).map(t=>'<span><kbd>'+t[0]+'</kbd> '+t.slice(2)+'</span>').join(' ')
 function home(){
  return title('Configura tus controles','El mouse está activo aquí. En oculto usa V + M para apuntar, V + T para escribir y V + D para Multimedia.')+
- '<div class="tiles">'+Object.keys(names).map((k,i)=>btn('mode:'+k,art(k)+'<span><b>'+names[k]+'</b><small>'+help[k]+'</small></span><span class="combo">V + '+('MDTL'[i])+'</span>','tile')).join('')+'</div>'
+ '<div class="tiles">'+availableModes().map((k,i)=>btn('mode:'+k,art(k)+'<span><b>'+names[k]+'</b><small>'+help[k]+'</small></span><span class="combo">V + '+('MDTL'[i])+'</span>','tile')).join('')+'</div>'
 }
 function lsc(){
  return title('Escritura LSC','Con la mano de control, cierra el puño para escribir y abre la palma para separar palabras.',btn('typing','Activar escritura','primary'))+
@@ -128,7 +129,7 @@ function updateMouse(s,controlLeft,poseName){
   lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  '+({normal:'Lineal · última posición',tablet:'Tableta · posición absoluta',ink:'Dibujo · trazo continuo'}[cfg.mouse_backend]))
 }
 function livePanel(){
- const items=Object.keys(names).map((id,i)=>
+ const items=availableModes().map((id,i)=>
   btn('mode:'+id,icon(['mouse','volume','keyboard','hand'][i])+'<span>'+names[id]+'</span><kbd>V + '+('MDTL'[i])+'</kbd>','liveChoice')
  ).join('')
  return '<section id="livePanel" aria-label="Cámara en vivo" hidden>'+
@@ -328,7 +329,7 @@ function update(){
   set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Cierra un puño para presionar. Mueve la izquierda para arrastrar y abre el puño para soltar.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
   set('detail',s.level_hint||s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
   $('ctrl').hidden=!s.ctrl||state.monitor
-  if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
+  if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado'+(state.lsc_enabled===false?'':'   L LSC')+'   V Ocultar   P Pausa')
   document.querySelector('[data-act=pause]').textContent=state.paused?'Reanudar':'Pausar'
   if(mode==='lsc'){
     const t=$('editor')
@@ -514,7 +515,7 @@ function lockOptions(){
   '<small>En Windows 11, configura la voz y activa su inicio antes de iniciar sesión. Di «Mostrar teclado» para ver las etiquetas numéricas.</small><small role="status" id="signinStatus"></small>')
 }
 function settings(){
- modal('Ajustes', btn('lock_options','Bloqueo e inicio de sesión')+'<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
+ modal('Ajustes · '+state.version, btn('lock_options','Bloqueo e inicio de sesión')+'<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano principal para los atajos'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
 // La captura de puntero puede dirigir el clic al botón inicial aun fuera de él.
 let originButton=null,releasedButton=null
@@ -591,7 +592,7 @@ document.addEventListener('click',e=>{
   if(!window.speechSynthesis)return alert('Esta vista no tiene voz instalada.')
   speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(writing);u.lang='es-CO';speechSynthesis.speak(u)
  }
- if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>En oculto, V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve a Multimedia. En Multimedia, junta pulgar y meñique de cualquiera de las dos manos para cambiar entre Niveles, Flechas y Reproductor.</p><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
+ if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>En oculto, V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve a Multimedia. En Multimedia, junta pulgar y meñique de cualquiera de las dos manos para cambiar entre Niveles, Flechas y Reproductor.</p><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Ctrl + Alt + V recupera la ventana.</p>')
  if(op==='report'){send('clear_files');modal('Comunidad','<select id="cat">'+['Reseña','Corrección de reconocimiento','Soporte de entrenamiento','Sugerencia','Reporte de bug'].map(c=>'<option>'+c+'</option>').join('')+'</select><input id="subject" type="text" maxlength="120" placeholder="Título"><textarea id="desc" rows="5" maxlength="5000" placeholder="Describe lo que ocurrió"></textarea><div class="row">'+btn('attach','Adjuntar')+btn('clear_files','Quitar archivos')+'</div><small id="files">Sin adjuntos</small><small>Solo el borrador local guarda archivos. GitHub recibe título y texto. No incluyas datos privados.</small><div class="row">'+btn('draft','Guardar local')+btn('github','Abrir en GitHub','primary')+'</div>')
  }
  if(op==='attach'||op==='clear_files')send(op)

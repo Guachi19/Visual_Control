@@ -1,20 +1,27 @@
-Visual Control 0.1.0-rc.2 / Windows
-Extrae el ZIP completo, conserva VCMotor.exe junto a VisualControl.exe y abre VisualControl.exe.
+Visual Control 0.1.0 / Windows
+Extrae el ZIP, ejecuta Instalar-VisualControl-0.1.0-x64.exe y sigue el asistente.
+Entra después desde Inicio o el escritorio. Puedes borrar el ZIP y su carpeta extraída.
+Usa Windows 10 22H2 o Windows 11 x64. Conecta Internet si falta WebView2.
+El asistente puede pedir autorización de Windows para instalar Visual C++.
+Para quitar la app, busca Visual Control en Aplicaciones instaladas de Windows.
+
+Para usar el celular, detén la cámara del PC, abre Celular y pulsa Recibir por Wi-Fi.
+En la misma red, elige el PC en Android, copia el número del PC en el celular y luego
+el del celular en el PC. Pulsa Conectar. El celular verá el título de la ventana activa.
+
 Requiere WebView2. Inicia la cámara desde el menú. Selecciona la mano principal en Ajustes.
 Ver cámara muestra manos, modo y gestos con los controles activos. Cerrar vista conserva el control.
 Mouse > Cursor ofrece Lineal (recuerda la posición), Tableta (salta al entrar sin clic) y Dibujo (trazo con puño izquierdo).
 Mouse > Ver clics muestra las etiquetas y los contadores. Los clics controlan Windows.
 Si las etiquetas aparecen al revés, activa Invertir manos de la cámara. Pulsa Pausar para suspender las acciones.
-Apunta con la palma izquierda. Por defecto, deletrea con la derecha.
-V con la mano de control (izquierda por defecto) + M Mouse, D Multimedia, T Teclado, L LSC, V Mostrar/Ocultar, P Pausar.
+Apunta con la palma izquierda. Con la derecha forma la letra de cada atajo.
+V con la mano de control (izquierda por defecto) + M Mouse, D Multimedia, T Teclado, V Mostrar/Ocultar, P Pausar.
 Cierra el puño del lado del botón para presionar y ábrelo para soltar.
 Mueve la izquierda mientras mantienes cerrado el puño para arrastrar.
 En Visual Control suelta sobre el mismo botón o tecla para activarlo.
 Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
-En LSC el mouse funciona hasta activar la escritura. Cierra la izquierda para escribir y ábrela para un espacio.
-Para volver al mouse pulsa Esc o deja solo la palma izquierda abierta 2 segundos.
 Al ocultar la app, pulsa la pestaña inferior, arrástrala hacia arriba o haz V + T para escribir.
-Ocultar recoge el teclado. Puedes configurar si se vuelve a abrir al hacer clic en un campo.
+Ocultar o un clic fuera del teclado flotante te devuelve a Mouse. Puedes configurar si se vuelve a abrir al hacer clic en un campo.
 El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
 V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve al último control multimedia.
 En Multimedia junta el pulgar y el meñique de una misma mano durante 0,14 s y suelta. Funciona en cualquier tercio.

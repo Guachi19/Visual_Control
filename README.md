@@ -1,10 +1,10 @@
 # Visual Control
 
-Prototipo de interacción por visión artificial en Python. Utiliza una cámara y MediaPipe para reconocer manos y distribuir sus resultados a módulos independientes. El objetivo de la v0.1.0 es una aplicación descargable; todavía no es una versión publicada.
+Control gestual de Windows con webcam o cámara Android. El [instalador de Windows x64](docs/RELEASE_0.1.0.md) incluye Mouse, Multimedia y Teclado. [Vincular Android](CELULAR.md). La escritura LSC está disponible en desarrollo con los pesos locales.
 
-## Probar Visual Control 0.1.0-rc.2 en Windows
+## Probar Visual Control 0.1.0 en Windows
 
-En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán las dependencias necesarias en el primer arranque. La interfaz usa HTML, CSS y JavaScript. El lanzador de desarrollo usa WebView2 y el empaquetado de escritorio usa Tauri.
+En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán las dependencias necesarias en el primer arranque. La interfaz usa HTML, CSS y JavaScript. El lanzador de desarrollo usa WebView2 y el instalador usa el mismo anfitrión WebView2 con un entorno privado. Tauri se conserva como alternativa experimental.
 
 [Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.0.md)
 

@@ -1,4 +1,5 @@
 """Preferencias y borradores locales, sin telemetría ni credenciales."""
+from app import VERSION
 import json
 import math
 import os
@@ -103,7 +104,7 @@ def build_report(category, title, details, mode, rating=None):
         raise ValueError("La valoración debe estar entre 1 y 5.")
     return {"category": category, "title": title, "details": details, "mode": str(mode),
             "rating": rating, "created_at": datetime.now(timezone.utc).isoformat(),
-            "app_version": "0.1.0-rc.2", "status": "local_draft"}
+            "app_version": VERSION, "status": "local_draft"}
 
 
 def save_report(report, files=(), folder=None):

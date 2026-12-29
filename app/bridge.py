@@ -4,6 +4,7 @@ import queue
 import sys
 import time
 import webbrowser
+from app import LSC_ENABLED, VERSION
 from app.platform_services import GlobalHotkeys,Announcer
 from app.preferences import load_settings,save_settings,build_report,save_report,issue_url
 from app.state import Mode
@@ -13,7 +14,7 @@ from application.controls import Shortcut
 from application.desktop.keyboard_dock import KeyboardDock, keyboard_bounds
 from application.desktop.system_io import Levels,edge,send_key,foreground
 
-MODES=('mouse','multimedia','keyboard','lsc')
+MODES=('mouse','multimedia','keyboard') + (('lsc',) if LSC_ENABLED else ())
 
 class Session:
     def __init__(self,deliver):
@@ -400,7 +401,7 @@ class Session:
                 self.keyboard_rect=rect
                 self.refresh=True
         else:self.keyboard_rect=None
-        state={'folded':self.keyboard.folded,
+        state={'version':VERSION,'lsc_enabled':LSC_ENABLED,'folded':self.keyboard.folded,
                'player':{'sources':self.player.sources,'source':self.player.source,'error':self.player.error},
                'nav_report':dict(self.nav_report) if self.nav_report else None,'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
                'click_panel':self.click_panel,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
