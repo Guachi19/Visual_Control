@@ -63,7 +63,7 @@ function lsc(){
 }
 function media(){
  return title('Multimedia','Elige el control que usarás al ocultar la app.','<div class="mediaModes">'+btn('media:levels','Niveles')+btn('media:arrows','Flechas')+btn('media:player','Reproductor')+'</div>')+
- '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Junta pulgar y meñique derechos en el centro con los otros tres dedos extendidos. Suelta para repetir. En oculto, Flechas y Reproductor reservan las manos. V + M recupera el mouse y V + T abre el teclado.</p>'
+ '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Junta pulgar y meñique de una mano. Mantén un instante y separa para repetir. En oculto, Flechas y Reproductor reservan las manos. V + M recupera el mouse y V + T abre el teclado.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
@@ -191,10 +191,11 @@ function updateMonitor(s,left,poseName){
  }
  const key=(s.accepted&&state.last_shortcut?.key)||s.letter||s.candidate
  const available=s.camera==='on'
- const pct=s.ctrl?(s.accepted?100:s.progress||0):s.exit_progress||0
+ const pinch=thirds&&available&&!paused&&!s.ctrl?s.pinch:null
+ const pct=pinch?pinch.progress:s.ctrl?(s.accepted?100:s.progress||0):s.exit_progress||0
  set('liveGesture',!available?'Esperando cámara':s.ctrl?'V + '+(key||'…').toUpperCase()+(s.accepted?' · Confirmado':''):
-  writingNow?(s.exit_progress!=null?'Volver al mouse':'Escritura LSC'):thirds?'Centro → lateral':'Haz la V con la '+(left?'izquierda':'derecha'))
- set('livePct',s.ctrl||s.exit_progress!=null?pct+'%':'')
+  writingNow?(s.exit_progress!=null?'Volver al mouse':'Escritura LSC'):pinch?pinchText(pinch):thirds?'Pulgar y meñique · cambia de modo':'Haz la V con la '+(left?'izquierda':'derecha'))
+ set('livePct',pinch||s.ctrl||s.exit_progress!=null?pct+'%':'')
  $('liveProgress').value=pct
  set('liveLast',shortcutSummary(state.last_shortcut))
  const actions={arrow_left:'Flecha ←',arrow_right:'Flecha →',tab_left:'Pestaña anterior',tab_right:'Pestaña siguiente',app_left:'Alt + Mayús + Tab',app_right:'Alt + Tab',left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
@@ -346,7 +347,7 @@ function update(){
     arrows?move+'Izquierda para flechas, derecha para pestañas. Vuelve al centro para repetir.':
     s.side?'Separa para subir o acerca para bajar. Abre y cierra la '+(s.side==='brightness'?'derecha':'izquierda')+' para fijar. Retira la mano que ajusta para cancelar.':
     'Izquierda para brillo, derecha para volumen. En tu tercio lateral dobla los tres últimos dedos y ajusta con índice y pulgar. Confirma con el puño opuesto.'
-   set('guide',guide)
+   set('guide',s.pinch?pinchText(s.pinch)+' · '+s.pinch.progress+'%':guide)
    set('hardware',[...state.errors,player&&state.player?.error].filter(Boolean).join(' · '))
   }
   syncMouseModes()
@@ -572,7 +573,7 @@ document.addEventListener('click',e=>{
   if(!window.speechSynthesis)return alert('Esta vista no tiene voz instalada.')
   speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(writing);u.lang='es-CO';speechSynthesis.speak(u)
  }
- if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>En oculto, V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve a Multimedia. Junta pulgar y meñique derechos en el centro y suelta para cambiar entre Niveles, Flechas y Reproductor.</p><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
+ if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>En oculto, V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve a Multimedia. En Multimedia, junta pulgar y meñique de cualquiera de las dos manos para cambiar entre Niveles, Flechas y Reproductor.</p><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
  if(op==='report'){send('clear_files');modal('Comunidad','<select id="cat">'+['Reseña','Corrección de reconocimiento','Soporte de entrenamiento','Sugerencia','Reporte de bug'].map(c=>'<option>'+c+'</option>').join('')+'</select><input id="subject" type="text" maxlength="120" placeholder="Título"><textarea id="desc" rows="5" maxlength="5000" placeholder="Describe lo que ocurrió"></textarea><div class="row">'+btn('attach','Adjuntar')+btn('clear_files','Quitar archivos')+'</div><small id="files">Sin adjuntos</small><small>Solo el borrador local guarda archivos. GitHub recibe título y texto. No incluyas datos privados.</small><div class="row">'+btn('draft','Guardar local')+btn('github','Abrir en GitHub','primary')+'</div>')
  }
  if(op==='attach'||op==='clear_files')send(op)

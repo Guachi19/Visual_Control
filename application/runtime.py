@@ -45,8 +45,8 @@ class Runtime:
                 self.status.update(letter=None,static=None,ctrl=False,side=None)
             if new.get('hidden')!=self.settings.get('hidden'):
                 self.engine.media.reset_navigation()
-                self.engine.media.switch_hold=type(self.engine.media.switch_hold)()
-                self.engine.media.pinched=False
+                if not self.engine.media.pinch.latched:
+                    self.engine.media.pinch.clear()
             if new.get('desktop','desktop')!=self.settings.get('desktop','desktop'):
                 self.lock_gestures=LockGestures()
                 self.engine.keys.clear()

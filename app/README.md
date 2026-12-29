@@ -108,9 +108,11 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
 
 - La ventana visible permite configurar Mouse, Teclado y Multimedia con el puntero. En oculto,
   **V + M** recupera el mouse y **V + D** vuelve al último control multimedia de la sesión.
-  Junta **pulgar y meñique derechos** en el tercio central durante 0,18 s y suelta para recorrer
+  En Multimedia, junta **pulgar y meñique de la misma mano** en cualquier tercio durante 0,14 s y suelta para recorrer
   **Niveles → Flechas → Reproductor → Niveles**. Deja los otros tres dedos extendidos para distinguir la pinza de la V.
-  Desde Mouse y con el teclado recogido, la primera pinza entra en Niveles. Allí el mouse queda
+  Ver cámara indica qué mano se detecta y muestra el progreso de la pinza. Separa las puntas para repetir.
+  Durante un ajuste de brillo o volumen, primero confirma o cancela el ajuste.
+  En Mouse oculto, con el teclado recogido, la pinza derecha en el centro entra en Niveles. Allí el mouse queda
   disponible salvo al ajustar o confirmar un nivel. Flechas y Reproductor suspenden el mouse gestual.
 - En Flechas, con la ventana oculta, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
   durante 120 ms y desplázala a un tercio lateral durante 120 ms. Vuelve al centro para cada acción.
@@ -176,6 +178,7 @@ Ctrl + Alt + 1/2/3/4 elige cada modo. Detener cámara libera el dispositivo.
 - frontend/keyboard.js define las teclas, Mayús, símbolos, escritura y edición.
 - frontend/overlays.js y frontend/overlays.css dibujan el teclado flotante, las barras y los tercios.
 - frontend/Logo.png identifica la aplicación en Inicio y en los controles para volver a la ventana.
+- src-tauri/icons/VisualControl.ico contiene el mismo logo en nueve tamaños para la ventana de Windows, el acceso directo y el ejecutable.
 - app/__main__.py abre WebView2 para probar desde el entorno local sin compilar Rust.
 - src-tauri/ es el anfitrión de escritorio del build de distribución. Se comunica por entrada/salida
   estándar con el motor, sin servidor HTTP externo.

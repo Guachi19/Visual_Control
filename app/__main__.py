@@ -43,10 +43,14 @@ def frontend_html(base):
 
 def main():
     if sys.platform!='win32':raise SystemExit('Usa Windows para el control del equipo.')
+    import ctypes
+    # Identidad propia antes de crear la primera ventana de Windows.
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("com.guachi19.visualcontrol")
     import webview
     from app.bridge import Session
     import json
     base=Path(__file__).resolve().parents[1]/'frontend'
+    icon=base.parent/'src-tauri'/'icons'/'VisualControl.ico'
     html=frontend_html(base)
     windows={}
     active={'main'}
@@ -128,6 +132,11 @@ def main():
 
     session=Session(deliver)
     main_win=make('main')
+    def apply_icon():
+        # Las versiones iniciales de pywebview 6 ignoran icon en WinForms.
+        from System.Drawing import Icon
+        main_win.native.Icon=Icon(str(icon))
+    main_win.events.before_show+=apply_icon
     def closing():session.closed=True
     main_win.events.closed+=closing
     def loop():
@@ -137,6 +146,6 @@ def main():
         try:session.run()
         finally:
             for win in list(webview.windows):win.destroy()
-    webview.start(loop,gui='edgechromium',private_mode=True)
+    webview.start(loop,gui='edgechromium',private_mode=True,icon=str(icon))
 
 if __name__=='__main__':main()

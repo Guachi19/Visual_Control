@@ -17,8 +17,8 @@ Al ocultar la app, pulsa la pestaña inferior, arrástrala hacia arriba o haz V 
 Ocultar recoge el teclado. Puedes configurar si se vuelve a abrir al hacer clic en un campo.
 El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
 V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve al último control multimedia.
-En el centro junta el pulgar y el meñique derechos durante 0,18 s y suelta para cambiar de control.
-Desde Mouse con el teclado recogido entrarás en Niveles. Luego Flechas, Reproductor y Niveles.
+En Multimedia junta el pulgar y el meñique de una misma mano durante 0,14 s y suelta. Funciona en cualquier tercio.
+Desde Mouse oculto con el teclado recogido, haz la pinza derecha en el centro para entrar en Niveles. Luego Flechas, Reproductor y Niveles.
 En Niveles usa la izquierda en el tercio izquierdo para el brillo y la derecha en el derecho para el volumen.
 Dobla los tres últimos dedos durante 0,2 s y varía la distancia entre índice y pulgar.
 Abre y cierra la otra mano para fijar el nivel. Retira la mano que regula sin confirmar para cancelar.

@@ -30,7 +30,7 @@ En Linux con JDK 17, zip y Android SDK 35 con Build Tools 35.0.0, define ANDROID
 
 En Niveles, usa índice y pulgar con los otros tres dedos doblados. Regula brillo con la izquierda en el tercio izquierdo y volumen con la derecha en el derecho. Abre y cierra la mano opuesta para confirmar.
 
-En el tercio central junta pulgar y meñique de la derecha durante 0,18 s y suelta para recorrer Niveles → Flechas → Reproductor. Con Visual Control oculto, Flechas y Reproductor suspenden el mouse gestual. V + M recupera el mouse, V + T abre el teclado y V + D vuelve a Multimedia.
+En Multimedia junta pulgar y meñique de una misma mano durante 0,14 s en cualquier tercio y suelta para recorrer Niveles → Flechas → Reproductor. Con Visual Control oculto, Flechas y Reproductor suspenden el mouse gestual. V + M recupera el mouse, V + T abre el teclado y V + D vuelve a Multimedia.
 
 En Reproductor oculto, desplaza la palma izquierda desde el centro para cambiar de pista o ciérrala en el centro para pausar o seguir. La derecha salta 10 segundos si la aplicación lo admite.
 

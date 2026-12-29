@@ -322,14 +322,77 @@ class Thirds:
         return None
 
 
+class SwitchPinch:
+    """Una transición por contacto, aun cuando se ven las dos manos."""
+    HOLD=.14
+    GAP=.095
+    RELEASE=.56
+
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.hand=None
+        self.started=self.last_seen=None
+        self.latched=False
+        self.feedback=None
+
+    @staticmethod
+    def measure(hand,size,central):
+        if hand is None:return None
+        p=hand[:,:2]*size
+        # Si la palma gira, el ancho de los nudillos se acorta en la imagen.
+        scale=max(np.linalg.norm(p[5]-p[17]),.8*np.linalg.norm(p[0]-p[9]))
+        if scale<5 or not np.isfinite(scale):return None
+        gap=float(np.linalg.norm(p[4]-p[20])/scale)
+        if gap>SwitchPinch.RELEASE:return (gap,False)
+        if central and not 1/3<=palm_center(hand)[0]<=2/3:return (gap,False)
+        other=np.linalg.norm(p[[8,12,16]]-p[4],axis=1)/scale
+        # Distinguir la punta del meñique de las pinzas del mouse y de niveles.
+        clear=min(other[:2])>max(.32,gap+.06) and other[2]+.04>gap
+        if not clear:return gap,False
+        fingers=extended_fingers(hand,size)
+        if not fingers or sum(fingers[:3])<2:return gap,False
+        return gap,pose(hand,size)!='v'
+
+    def update(self,left,right,size,now,central=False):
+        readings={side:self.measure(hand,size,central)
+                  for side,hand in [('right',right),('left',left)]}
+        if self.latched:
+            # La otra mano abierta no debe rearmar una pinza que sigue cerrada.
+            held=[side for side,m in readings.items() if m and m[0]<=self.RELEASE and
+                  (side==self.hand or m[1])]
+            if held:
+                if self.hand not in held:self.hand=held[0]
+                self.last_seen=now
+                self.feedback=dict(hand=self.hand,progress=100,accepted=True)
+                return False
+            if readings[self.hand] is None and now-self.last_seen<.35:return False
+            self.clear()
+        candidates=[side for side,m in readings.items()
+                    if m and m[1] and m[0]<=(.47 if self.hand==side else .39)]
+        if not candidates:
+            if self.hand and now-self.last_seen<=self.GAP:
+                m=readings[self.hand]
+                if m is None or m[0]<self.RELEASE:return False
+            if self.hand:self.clear()
+            return False
+        if self.hand not in candidates:
+            self.hand=candidates[0]
+            self.started=now
+        self.last_seen=now
+        progress=min(100,round((now-self.started)*100/self.HOLD))
+        self.latched=now-self.started>=self.HOLD
+        self.feedback=dict(hand=self.hand,progress=progress,accepted=self.latched)
+        return self.latched
+
+
 class Media:
     """Al separar yemas, fija el lado de inicio hasta salir del ajuste."""
     MODES=('levels','arrows','player')
 
     def __init__(self,sub='levels'):
-        self.pinched=False
-        self.switch_hold=Hold()
-        self.missing_since=None
+        self.pinch=SwitchPinch()
         self.select(sub)
 
     @property
@@ -425,27 +488,15 @@ class Media:
             if reach<.18*np.linalg.norm(p[5]-p[17]):return None
         return float(pinch_ratios(hand,size)[0])
 
-    def switch(self,right,size,now):
-        r=pinch_ratios(right,size) if right is not None else None
-        if r is None:
-            if self.missing_since is None:self.missing_since=now
-            if now-self.missing_since>.35:self.pinched=False
-        else:
-            self.missing_since=None
-            if r[3]>.43:self.pinched=False
-        contact=(r is not None and 1/3<=palm_center(right)[0]<=2/3 and
-                 r[3]<.26 and min(r[:2])>.33 and pose(right,size) not in ('fist','v'))
-        held=self.switch_hold.get('switch' if contact else None,now,.18)
-        self.busy=bool(contact or self.pinched)
-        if held and not self.pinched:
-            self.pinched=True
-            return True
-        return False
+    def switch(self,right,size,now,*,left=None,central=True):
+        changed=self.pinch.update(left,right,size,now,central)
+        self.busy=self.pinch.hand is not None
+        return changed
 
     def update(self,left,right,size,now,step,*,allow_toggle=True):
         self.busy=False
         if self.side is None and not self.wait_release and allow_toggle:
-            if self.switch(right,size,now):
+            if self.switch(right,size,now,left=left,central=False):
                 self.select()
                 self.busy=True
                 return [('submode',self.sub)]
@@ -517,9 +568,9 @@ class Engine:
         actions=self.pointer.release()
         self.pointer=PalmPointer()
         self.writer=Writer()
-        latched=self.media.pinched
+        pinch=self.media.pinch
         self.media=Media(self.media.sub)
-        self.media.pinched=latched
+        if pinch.latched:self.media.pinch=pinch
         self.mode=mode
         self.writing=False
         self.capturing=False
@@ -634,7 +685,7 @@ class Engine:
                 if self.media.busy:
                     actions+=self.pointer.release()
                     self.media.reset_navigation()
-                    data.update(ctrl=False,sub=self.media.sub,
+                    data.update(ctrl=False,sub=self.media.sub,pinch=self.media.pinch.feedback,
                                 side=self.media.side,nav_hands=self.media.diagnostic(
                                     left_hand,right_hand,left_pose,right_pose,hidden,False))
                     return data,actions

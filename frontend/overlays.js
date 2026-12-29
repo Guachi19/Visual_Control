@@ -26,6 +26,11 @@ function renderShortcuts(){
   $('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
 }
 
+function pinchText(pinch){
+ const side=pinch.hand==='left'?'izquierda':'derecha'
+ return 'Pinza '+side+' · '+(pinch.accepted?'Suelta para repetir':'Mantén')
+}
+
 function updateNavigation(){
  const s=state.s,h=s.nav_hands||{},report=state.nav_report
  const pose={index:'índice',palm:'palma',fist:'puño',v:'V',other:'otra'}
@@ -63,5 +68,10 @@ function updateNavigation(){
   const value=state.levels[s.side]
   const hint=s.side==='volume'?'Volumen · confirma con la izquierda':'Brillo · confirma con la derecha'
   set('navResult',s.side?(value==null?'—':value+'%')+' · '+hint:state.message||'Índice y pulgar · tres dedos doblados')
+ }
+ if(s.pinch){
+  set('navResult',pinchText(s.pinch)+' · '+s.pinch.progress+'%')
+  $('navResult').dataset.result=s.pinch.accepted?'cambio':''
+  set('navTarget','')
  }
 }
