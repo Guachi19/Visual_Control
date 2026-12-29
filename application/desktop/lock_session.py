@@ -109,6 +109,18 @@ class LockGestures:
         left, right = hand_slots(cfg['swap_hands'])
         a = points[left] if valid[left] else None
         b = points[right] if valid[right] else None
+        events = self.levels.update(a, b, size, now, cfg['volume_step'], allow_toggle=False)
+        if self.levels.busy:
+            self.play = FistClick()
+            self.tracks = Thirds()
+            for event in events:
+                if event[0] == 'adjust':
+                    self.last = 'Volumen' if event[1] == 'volume' else 'Brillo'
+                    return [('locked_level', *event[1:])]
+                if event[0] == 'level_end':
+                    self.last = 'Nivel fijado' if event[1] else 'Ajuste cancelado'
+                    return [('locked_end', event[1])]
+            return []
         shape = pose(a, size)
         direction = self.tracks.update(a if shape == 'palm' else None, now)
         if direction:
@@ -118,13 +130,6 @@ class LockGestures:
         if self.play.update(shape, now):
             self.last = 'Pausa / reproducción'
             return [('locked_track', 'play')]
-        self.levels.arrows = False
-        events = self.levels.update(b if pose(b, size) not in ('fist','v') else None,
-                                    size, now, cfg['volume_step'])
-        for event in events:
-            if event[0] == 'adjust':
-                self.last = 'Volumen' if event[1] == 'volume' else 'Brillo'
-                return [('locked_level', *event[1:])]
         return []
 
 

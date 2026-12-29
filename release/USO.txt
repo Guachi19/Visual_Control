@@ -13,10 +13,13 @@ En LSC el mouse funciona hasta activar la escritura. Cierra la izquierda para es
 Para volver al mouse pulsa Esc o deja solo la palma izquierda abierta 2 segundos.
 Teclado > Usar en Windows conserva el perfil del mouse. Pulsa Ocultar y haz clic en un campo para volver a escribir.
 El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
-En Multimedia alterna Niveles / Flechas con la pinza derecha índice-pulgar.
+En Multimedia alterna Niveles y Flechas con la pinza derecha índice-pulgar en el centro y los demás dedos extendidos.
+En Niveles usa la izquierda en el tercio izquierdo para el brillo y la derecha en el derecho para el volumen.
+Dobla los tres últimos dedos durante 0,2 s y varía la distancia entre índice y pulgar.
+Abre y cierra la otra mano para fijar el nivel. Retira la mano que regula sin confirmar para cancelar.
 En Flechas, mueve la palma izquierda del tercio central a un lado para enviar una tecla de flecha.
-En oculto, mueve la palma derecha del centro a la derecha para avanzar de pestaña (Ctrl + Tab)
-o a la izquierda para retroceder (Ctrl + Mayús + Tab).
+En oculto, mueve la palma derecha del centro a la derecha para avanzar de pestaña (Ctrl + Av Pág)
+o a la izquierda para retroceder (Ctrl + Re Pág).
 V derecha + palma izquierda del centro al lado, en oculto = Alt + Tab. Regresa al centro entre órdenes.
 En Flechas el puntero queda quieto. Los controles de volumen y brillo siguen en Niveles.
 
@@ -28,6 +31,6 @@ Bloqueo e inicio de sesión
 En Multimedia activa el control con Win + L y deja la cámara encendida antes de bloquear.
 Cualquier persona frente a la cámara podrá controlar la reproducción mientras el PC esté despierto.
 Palma izquierda del centro a un lado para cambiar de pista. Abre y cierra el puño para pausar o seguir.
-Junta pulgar y medio derechos un instante y ajusta su separación a la izquierda para brillo o derecha para volumen.
+Ajusta y confirma como en Niveles.
 Requiere un reproductor compatible y acceso a la cámara. Si Windows Hello necesita la cámara, desactiva la opción.
 Para desbloquear usa Windows Hello, Acceso por voz de Windows 11 o el teclado de Accesibilidad de Windows.

@@ -82,8 +82,8 @@ function meter(k){
  return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Enviar flecha':'Flechas')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
 }
 function media(){
- return title('Multimedia','Usa una mano para apuntar y la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
- '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Pinza índice + pulgar de la derecha alterna Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
+ return title('Multimedia','Izquierda para el brillo · Derecha para el volumen',btn('media:toggle','Flechas'))+
+ '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Con los otros dedos extendidos, junta índice y pulgar derechos en el centro para alternar Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
@@ -194,9 +194,11 @@ function updateMonitor(s,left,poseName){
  set('liveLeft','Izquierda · '+poseName(left?s.control:s.main_pose))
  set('liveRight','Derecha · '+poseName(left?s.main_pose:s.control))
  const writingNow=mode==='lsc'&&state.typing&&!paused
- const thirds=mode==='multimedia'&&(s.sub==='arrows'||s.app_chord)
+ const thirds=mode==='multimedia'
  $('liveThirds').hidden=!visible||!thirds
- $('liveThirds').dataset.nav=s.nav||''
+ $('liveThirds').dataset.nav=s.nav||(s.side==='brightness'?'level_left':s.side==='volume'?'level_right':'')
+ const labels=s.sub==='arrows'||s.app_chord?['← IZQ','CENTRO','DER →']:['BRILLO','CENTRO','VOLUMEN']
+ $('liveThirds').querySelectorAll('span').forEach((el,i)=>el.textContent=labels[i])
  const point=visible&&!paused&&!s.ctrl&&!writingNow&&!thirds
  $('liveArea').hidden=!point
  $('livePoint').hidden=!point||!s.point
@@ -275,7 +277,10 @@ function updateNavigation(){
  const s=state.s,h=s.nav_hands||{},report=state.nav_report
  const pose={palm:'palma',fist:'puño',v:'V',other:'otra'}
  const zone={left:'izq',center:'centro',right:'der'}
- set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas':'Niveles · pinza derecha para Flechas')
+ const levels=s.sub!=='arrows'&&!s.app_chord
+ const labels=levels?['BRILLO · I','CENTRO','VOLUMEN · D']:['← IZQ','CENTRO','DER →']
+ document.querySelectorAll('.navZones span').forEach((el,i)=>el.textContent=labels[i])
+ set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas':'Niveles · pinza central para Flechas')
  for(const [k,id,label] of [['left','Left','I'],['right','Right','D']]){
   const hand=h[k],dot=$('nav'+id)
   dot.hidden=!hand?.point||s.camera!=='on'
@@ -284,14 +289,23 @@ function updateNavigation(){
    dot.style.top=clamp(hand.point[1]*100,13,87)+'%'
    dot.classList.toggle('armed',hand.armed)
   }
+  if(levels){
+   set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]))
+   continue
+  }
   set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]+(hand.enabled?(hand.armed?' · lista':' · vuelve al centro'):' · inactiva')))
  }
- $('navStrip').dataset.nav=s.nav||''
- const names={arrow_left:'←',arrow_right:'→',tab_left:'Pestaña ← · Ctrl + Mayús + Tab',tab_right:'Pestaña → · Ctrl + Tab',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
+ $('navStrip').dataset.nav=s.nav||(s.side==='brightness'?'level_left':s.side==='volume'?'level_right':'')
+ const names={arrow_left:'←',arrow_right:'→',tab_left:'Pestaña ← · Ctrl + Re Pág',tab_right:'Pestaña → · Ctrl + Av Pág',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
  const results={enviando:'Enviando',enviado:'Enviado',titulo:'Cambió el título',cambio:'Cambio confirmado',sin_cambio:'Enviado · sin cambio de ventana',sin_verificar:'Enviado · sin verificación',rechazado:'Windows rechazó la orden',foco_overlay:'La ayuda tomó el foco'}
  set('navResult',report?'#'+report.total+' · '+names[report.action]+' · '+results[report.result]:'Sin órdenes')
  $('navResult').dataset.result=report?.result||''
- set('navTarget',report?.after||report?.before||'')
+ set('navTarget',levels?'':report?.after||report?.before||'')
+ if(levels){
+  const value=state.levels[s.side]
+  const hint=s.side==='volume'?'Volumen · confirma con la izquierda':'Brillo · confirma con la derecha'
+  set('navResult',s.side?(value==null?'—':value+'%')+' · '+hint:state.message||'Índice y pulgar · tres dedos doblados')
+ }
 }
 function update(){
  const s=state.s
@@ -332,6 +346,10 @@ function update(){
     'Control · '+ctrlName+' · '+(writing&&!s.control?'esperando puño o palma':poseName(s.control)))
   set('primaryhand',pointing?'Derecha · '+(mode==='multimedia'?'niveles':'clic derecho')+' · '+poseName(left?s.main_pose:s.control):
     (writing?'LSC':'Principal')+' · '+primaryName+' · '+poseName(s.main_pose))
+  if(mode==='multimedia'&&s.sub==='levels'&&!s.ctrl){
+   set('controlhand',s.side==='volume'?'Izquierda · confirmar':'Izquierda · brillo')
+   set('primaryhand',s.side==='brightness'?'Derecha · confirmar':'Derecha · volumen')
+  }
   set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
   set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
   set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
@@ -359,7 +377,7 @@ function update(){
     document.querySelector('main [data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
    }
    z.dataset.nav=s.nav||''
-   set('guide',arrows?'Mueve la palma izquierda del centro a un lado para enviar una flecha. En oculto, la derecha cambia de pestaña. Mantén la V derecha y mueve la izquierda para cambiar de programa. Vuelve al centro para repetir.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
+   set('guide',arrows?'Mueve la palma izquierda del centro a un lado para enviar una flecha. En oculto, la derecha cambia de pestaña. Mantén la V derecha y mueve la izquierda para cambiar de programa. Vuelve al centro para repetir.':s.side?'Separa para subir o acerca para bajar. Abre y cierra la '+(s.side==='brightness'?'derecha':'izquierda')+' para fijar. Retira la mano que ajusta para cancelar.':'En tu tercio lateral, dobla medio, anular y meñique. Ajusta con índice y pulgar. Confirma cerrando la otra mano.')
    set('hardware',state.errors.join(' · '))
   }
   syncMouseModes()
@@ -432,6 +450,7 @@ document.addEventListener('pointerdown',e=>{
  if(e.target.closest('[data-key]')||(role==='keyboard'&&e.target.closest('button')))e.preventDefault()
  const el=e.target.closest('.rail,#rect')
  if(!el)return
+ if(el.classList.contains('rail')&&(state.s.side||e.button!==0))return
  el.setPointerCapture(e.pointerId)
  if(el.classList.contains('rail')){
   drag={el,level:el.dataset.level};levelMove(e)
@@ -507,7 +526,7 @@ function lockOptions(){
   check('lock_media','Multimedia con Win + L')+
   '<small>Con Multimedia y la cámara activos, la cámara seguirá encendida al bloquear. Cualquier persona a la vista podrá controlar la reproducción y los niveles. Requiere que el PC siga despierto.</small>'+
   '<div class="lockGuide"><p><b>Izquierda</b> · Abre la palma en el centro y muévela a un lado para cambiar de pista. Abre y cierra el puño para pausar o seguir.</p>'+
-  '<p><b>Derecha</b> · Junta pulgar y medio un instante y sepáralos. A la izquierda ajustas el brillo y a la derecha el volumen.</p></div>'+
+  '<p><b>Niveles</b> · Izquierda en su tercio para brillo y derecha en el suyo para volumen. Dobla los tres últimos dedos, varía la apertura de índice y pulgar y confirma cerrando la otra mano.</p></div>'+
   '<b>Desbloquear con Windows</b><small>Visual Control suspende el mouse y el teclado. Windows gestiona tu PIN. También puedes elegir Accesibilidad → Teclado en pantalla al iniciar sesión.</small>'+
   btn('signin:hello','Configurar Windows Hello facial')+
   '<small>Requiere cámara infrarroja compatible. Si la cámara está ocupada, desactiva Multimedia con Win + L.</small>'+

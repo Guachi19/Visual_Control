@@ -60,6 +60,8 @@ class Session:
                                    desktop=self.access,lock_active=self.lock_active,epoch=self.epoch,
                                    preview=self.access=='desktop' and not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
+        if self.levels and (self.paused or self.mode!='multimedia' or getattr(self.engine,'reset',False) and self.access=='desktop'):
+            self.levels.finish(False)
         if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused and (self.access=='desktop' or self.lock_active)
         self.refresh=True
 
@@ -101,6 +103,7 @@ class Session:
         access=desktop_state()
         if access==self.access:return
         old=self.access
+        if self.levels:self.levels.finish(False)
         self.access=access
         self.epoch+=1
         self.typing=False
@@ -127,6 +130,8 @@ class Session:
         if not self.lock_active or not isinstance(event,tuple) or not event or event[-1]!=self.epoch:return
         if len(event)==4 and event[0]=='locked_level' and event[1] in ('volume','brightness'):
             self.levels.change(event[1],event[2],relative=True)
+        elif len(event)==3 and event[0]=='locked_end':
+            self.levels.finish(event[1])
         elif len(event)==3 and event[0]=='locked_track':
             token=self.epoch
             self.player.send(event[1],lambda:self.lock_active and self.epoch==token and desktop_state()=='locked')
@@ -165,6 +170,9 @@ class Session:
                 self.deliver('main',{'insert':args[0]})
             elif self.mode=='multimedia' and not self.paused:
                 if op=='adjust':self.levels.change(*args,relative=True)
+                elif op=='level_end':
+                    self.levels.finish(args[0])
+                    self.note('Nivel fijado' if args[0] else 'Ajuste cancelado')
                 elif op=='transport':send_key(args[0])
                 elif op=='navigate':self.navigate(args[0])
                 self.until=time.monotonic()+self.settings['overlay_seconds']
@@ -238,10 +246,13 @@ class Session:
                 self.files=[]
                 self.note('Borrador guardado en VisualControl/outbox.')
         elif op=='multimedia' and self.mode=='multimedia' and not self.paused:
-            if v=='toggle':self.engine.toggle_media()
+            if v=='toggle':
+                self.levels.finish(False)
+                self.engine.toggle_media()
             elif v in ('prev','next','play'):send_key(v)
             elif v in ('arrow_left','arrow_right'):self.navigate(v)
-            elif isinstance(v,dict):self.levels.change(v['key'],v['value'])
+            elif isinstance(v,dict) and not self.engine.snapshot().get('side'):
+                self.levels.change(v['key'],v['value'])
             self.until=time.monotonic()+self.settings['overlay_seconds']
             self.refresh=True
         elif op=='exit':self.closed=True
@@ -303,7 +314,9 @@ class Session:
             self.remote=False
             self.hidden=self.typing=self.testing=self.click_panel=False
             self.configure()
-        if self.mode=='multimedia' and self.hidden and not self.paused and edge():
+        if self.levels and s['camera'] in ('off','error','stopping'):
+            self.levels.finish(False)
+        if self.mode=='multimedia' and self.hidden and not self.paused and (s.get('side') or edge()):
             self.until=now+self.settings['overlay_seconds']
         active=self.mode=='keyboard' and self.hidden and not self.paused
         if active!=self.keyboard.active:self.keyboard.reset(active)
@@ -336,7 +349,7 @@ class Session:
         for win in windows:
             changed=state!=getattr(self,'previous',None)
             if win=='navigation':
-                changed=any(getattr(self,'previous',{}).get(k)!=state[k] for k in ('nav_report','s'))
+                changed=any(getattr(self,'previous',{}).get(k)!=state[k] for k in ('nav_report','s','levels','message'))
             elif win!='main':
                 old=getattr(self,'previous',{})
                 changed=old.get('levels')!=state['levels'] or any(

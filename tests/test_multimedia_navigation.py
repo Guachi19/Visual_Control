@@ -106,8 +106,8 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(key.call_count,4)
 
     def test_right_palm_alone_sends_tab_chords_once(self):
-        self.assertEqual(CHORDS['tab_right'],(0x11,0x09))
-        self.assertEqual(CHORDS['tab_left'],(0x11,0x10,0x09))
+        self.assertEqual(CHORDS['tab_right'],(0x11,0x22))
+        self.assertEqual(CHORDS['tab_left'],(0x11,0x21))
         self.assertEqual(CHORDS['app_right'],(0x12,0x09))
         self.assertEqual(CHORDS['app_left'],(0x10,0x12,0x09))
         for x,action in ((.85,'tab_right'),(.15,'tab_left')):
@@ -149,7 +149,10 @@ class NavigationTests(unittest.TestCase):
             for name,keys in CHORDS.items():
                 self.sent=[]
                 send_key(name)
-                self.assertEqual(self.sent,[(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)])
+                if name.startswith('tab_'):
+                    self.assertEqual(self.sent,[(17,0),(keys[-1],1),(keys[-1],3),(17,2)])
+                else:
+                    self.assertEqual(self.sent,[(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)])
             for arrow,vk in [('Left',37),('Right',39)]:
                 self.sent=[]
                 send_key(arrow)

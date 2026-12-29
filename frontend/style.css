@@ -201,3 +201,17 @@ html[data-role=navigation] #app{padding:0;display:grid;grid-template-rows:minmax
 .lockGuide p+p{margin-top:8px}
 .lockGuide b,#signinStatus{color:#fddd37}
 #signinStatus:empty{display:none}
+.meter.hot{box-shadow:inset 0 0 0 2px var(--lav)}
+#brightness.hot{border-color:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow)}
+#hardware:empty{display:none}
+@media(max-height:760px){
+ main:has(.media){padding-top:14px;padding-bottom:8px}
+ main:has(.media) h1{font-size:28px}
+ main:has(.media) .title{margin-bottom:12px}
+ .media{min-height:clamp(218px,38vh,282px)}
+ .media .center{padding:12px;gap:12px}
+ .media .center .art{height:60px}
+ .media .zones{height:84px}
+ main:has(.media) :is(.handstate,.notice){margin-top:7px}
+ .lockMedia{margin:8px 0}
+}

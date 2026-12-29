@@ -88,12 +88,15 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   hacer clic izquierdo o derecho. Abre antes de repetir. Mantén la izquierda en el área activa.
   Pulgar e índice izquierdos con desplazamiento vertical hacen scroll. En Lineal, al perder la mano se conserva
   la última posición. En Dibujo, el puño izquierdo mantiene presionado el botón hasta abrir o salir del área.
-- En Multimedia, Niveles conserva la palma izquierda para apuntar y la pinza derecha de pulgar y medio
-  para brillo o volumen. Junta índice y pulgar de la derecha para alternar entre Niveles y Flechas.
+- En Multimedia, Niveles usa la izquierda en el tercio izquierdo para el brillo y la derecha en el derecho para el volumen.
+  Dobla medio, anular y meñique durante 0,2 s. La distancia inicial entre índice y pulgar conserva el nivel actual.
+  Sepáralos para subir o acércalos para bajar. Abre la otra mano y cierra el puño para fijar el valor sin hacer clic en Windows.
+  Retira la mano que regula durante más de medio segundo sin confirmar para cancelar. Suelta la postura antes de repetir.
+  La pinza derecha de índice y pulgar en el tercio central, con los demás dedos extendidos, alterna Niveles y Flechas.
   En Flechas, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
   durante 120 ms y desplázala a un tercio lateral durante 120 ms. Vuelve al centro para cada acción.
   - **Izquierda** envía la tecla ← o → a la ventana activa, igual que los botones de flechas.
-  - **Derecha**, con la app oculta, avanza de pestaña con Ctrl + Tab y retrocede con Ctrl + Mayús + Tab.
+  - **Derecha**, con la app oculta, avanza de pestaña con Ctrl + Av Pág y retrocede con Ctrl + Re Pág.
   - **V derecha + palma izquierda**, en oculto, envía Alt + Tab o Mayús + Alt + Tab para cambiar
     de tarea. Conserva el gesto V + V para mostrar u ocultar la app.
   El cursor se mantiene quieto durante los desplazamientos de Flechas. La pinza derecha permite
@@ -163,7 +166,7 @@ En Ajustes o Multimedia abre **Bloqueo e inicio de sesión**. Activa **Multimedi
 
 1. Inicia música en un reproductor compatible con los controles de Windows, activa la cámara y selecciona Multimedia. Deja el PC despierto y pulsa Win + L.
 2. Abre la palma izquierda en el tercio central y llévala a la derecha o izquierda para avanzar o retroceder. Vuelve al centro para repetir. Abre la palma y cierra el puño izquierdo para pausar o reanudar.
-3. Con la derecha, junta pulgar y medio un cuarto de segundo con el índice separado. Ajusta la distancia entre las yemas a la izquierda para el brillo o a la derecha para el volumen. Vuelve al centro para terminar.
+3. Usa los mismos gestos de Niveles. El puño que confirma el ajuste no pausa la música.
 
 El módulo application/desktop/lock_session.py comprueba la sesión y usa el reproductor actual de Windows mediante WinRT. Durante el bloqueo, Visual Control oculta las ventanas y suspende clics, escritura, navegación y atajos. Si no activaste la opción o no estabas en Multimedia, libera la cámara. Al volver al escritorio intenta reanudar la cámara local si estaba activa. Vuelve a habilitar la escritura de LSC de forma manual. Si se desconectó el celular, vuelve a vincularlo.
 

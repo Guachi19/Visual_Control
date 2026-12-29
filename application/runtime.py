@@ -56,8 +56,9 @@ class Runtime:
         with self.lock:
             m=self.engine.media
             m.arrows=not m.arrows
-            m.side=None
-            m.ready=False
+            m.reset_levels()
+            m.pinched=False
+            self.status['side']=None
             m.reset_navigation()
             self.status['sub']='arrows' if m.arrows else 'levels'
 

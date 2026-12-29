@@ -2,6 +2,25 @@
 from pathlib import Path
 import sys
 
+def meter_position(role,area,width,height):
+    left,top,right,bottom=area
+    return (left if role=='brightness' else max(left,right-width),
+            max(top,top+(bottom-top-height)//2))
+
+
+def anchor_meter(role,win):
+    """WinForms puede imponer un ancho mínimo mayor que el solicitado."""
+    import ctypes as c
+    from ctypes import wintypes as w
+    from application.desktop.keyboard_dock import work_area
+    hwnd=c.c_void_p(win.native.Handle.ToInt64())
+    user=c.windll.user32
+    rect=w.RECT()
+    if user.GetWindowRect(hwnd,c.byref(rect)):
+        x,y=meter_position(role,work_area(),rect.right-rect.left,rect.bottom-rect.top)
+        user.SetWindowPos(hwnd,None,x,y,0,0,0x0015)  # no redimensionar, activar ni cambiar orden
+
+
 def main():
     if sys.platform!='win32':raise SystemExit('Usa Windows para el control del equipo.')
     import webview
@@ -41,7 +60,7 @@ def main():
                 ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12
             else:
-                ww,hh=62,min(342,h-80)
+                ww,hh=72,min(342,h-80)
                 x,y=(0 if role=='brightness' else w-ww),(h-hh)//2
             win=webview.create_window('VC · '+role,width=ww,height=hh,min_size=(42,55),
                 x=x,y=y,on_top=True,focus=False,frameless=True,easy_drag=False,resizable=False,**opts)
@@ -74,6 +93,7 @@ def main():
                     import ctypes
                     handle=windows[name].native.Handle.ToInt64()
                     ctypes.windll.user32.ShowWindowAsync(ctypes.c_void_p(handle),4)
+                if name in ('volume','brightness'):anchor_meter(name,windows[name])
             active.clear()
             active.update(target)
         elif role=='keyboard_bounds' and 'keyboard' in windows:

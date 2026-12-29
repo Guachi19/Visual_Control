@@ -19,7 +19,7 @@ class Payload(c.Union):
 class Input(c.Structure):
     _fields_=[('type',w.DWORD),('data',Payload)]
 
-CHORDS={'tab_left':(0x11,0x10,0x09),'tab_right':(0x11,0x09),
+CHORDS={'tab_left':(0x11,0x21),'tab_right':(0x11,0x22),
         'app_left':(0x10,0x12,0x09),'app_right':(0x12,0x09)}
 
 
@@ -27,7 +27,7 @@ def send_key(value):
     if value in CHORDS:
         keys=CHORDS[value]
         def inject(events):
-            batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag,0,0))) for vk,flag in events))
+            batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag | int(vk in (0x21,0x22)),0,0))) for vk,flag in events))
             if c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))!=len(batch):
                 raise OSError('Windows rechazó el atajo de navegación.')
         try:
@@ -80,6 +80,8 @@ class Levels:
     def __init__(self):
         self.values={'volume':None,'brightness':None}
         self.pending={}
+        self.original={}
+        self.target={}
         self.lock=threading.Lock()
         self.active=False
         self.closed=False
@@ -90,10 +92,20 @@ class Levels:
         if k not in self.values:return
         with self.lock:
             if relative:
-                base=self.pending.get(k,self.values[k])
+                base=self.target.get(k,self.values[k])
                 if base is None:return
+                self.original.setdefault(k,base)
                 value+=base
-            self.pending[k]=int(max(0,min(100,value)))
+            else:
+                self.original.pop(k,None)
+            self.pending[k]=self.target[k]=int(max(0,min(100,value)))
+
+    def finish(self,keep):
+        with self.lock:
+            if not keep:
+                for k,value in self.original.items():
+                    self.pending[k]=self.target[k]=value
+            self.original.clear()
 
     def run(self):
         import comtypes
@@ -102,8 +114,8 @@ class Levels:
             poll=0
             while not self.closed:
                 time.sleep(.09 if self.active else .30)
-                if not self.active:continue
-                refresh=time.monotonic()>poll
+                if not self.active and not self.pending:continue
+                refresh=self.active and time.monotonic()>poll
                 if refresh:poll=time.monotonic()+3
                 for k in self.values:
                     with self.lock:v=self.pending.pop(k,None)
@@ -126,6 +138,9 @@ class Levels:
                     except Exception:
                         self.values[k]=None
                         self.errors[k]='Sin acceso al brillo del monitor' if k=='brightness' else 'Audio no disponible'
+                    finally:
+                        with self.lock:
+                            if k not in self.pending:self.target.pop(k,None)
         finally:comtypes.CoUninitialize()
 
 def pick_attachment():

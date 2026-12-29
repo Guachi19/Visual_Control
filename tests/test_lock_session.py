@@ -145,22 +145,13 @@ class GestureTests(TestCase):
         self.assertEqual(self.left(.5,.55,'fist'),[('locked_track','play')])
         self.assertEqual(self.left(.5,.8,'fist'),[])
 
-    def test_right_hand_pinches(self):
-        for x, name in ((.25,'brightness'),(.75,'volume')):
+    def test_each_hand_adjusts_its_own_side(self):
+        from tests.test_media_levels import level_frame
+        for name in ('brightness','volume'):
             g = lock.LockGestures()
-            frame = detection(None,'palm')
-            hand = frame[1][hand_slots()[1]]
-            hand[:,0] += x-hand[9,0]
-            hand[4,:2] = hand[12,:2]
-            # Con el índice demasiado cerca, no armar el ajuste.
-            g.step(frame,-1,DEFAULTS)
-            g.step(frame,-.6,DEFAULTS)
-            self.assertIsNone(g.levels.side)
-            hand[8,0] -= .04
-            self.assertEqual(g.step(frame,0,DEFAULTS),[])
-            self.assertEqual(g.step(frame,.3,DEFAULTS),[])
-            hand[4,1] += .05
-            event, = g.step(frame,.4,DEFAULTS)
+            for t in (0,.3):
+                self.assertEqual(g.step(level_frame(name,.3),t,DEFAULTS),[])
+            event, = g.step(level_frame(name,.75),.4,DEFAULTS)
             self.assertEqual(event[:2],('locked_level',name))
             self.assertGreater(event[2],0)
 

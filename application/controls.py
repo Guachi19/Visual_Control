@@ -77,7 +77,7 @@ class Pointer:
         return result
 
 
-def pose(hand,size):
+def extended_fingers(hand,size):
     """Usa la base, la articulación media y la punta del MISMO dedo."""
     if hand is None: return None
     p=hand[:,:2]*size
@@ -90,6 +90,14 @@ def pose(hand,size):
         reach=np.linalg.norm(p[tip]-p[0])-np.linalg.norm(p[pip]-p[0])
         straight.append(bool(np.dot(a,b)>.25*np.linalg.norm(a)*np.linalg.norm(b)
                              and reach>.085*radius))
+    return straight
+
+
+def pose(hand,size):
+    straight=extended_fingers(hand,size)
+    if straight is None:return None
+    p=hand[:,:2]*size
+    radius=np.linalg.norm(p[5]-p[17])
     if straight==[True,True,False,False] and np.linalg.norm(p[8]-p[12])>.30*radius:
         return 'v'
     if all(straight) or straight==[True,True,True,False]:return 'palm'
@@ -289,11 +297,7 @@ class Media:
     def __init__(self):
         self.arrows=False
         self.pinched=False
-        self.ready=False
-        self.side=None
-        self.last=None
-        self.gate=Hold()
-        self.since=None
+        self.reset_levels()
         self.reset_navigation()
 
     def reset_navigation(self):
@@ -332,40 +336,91 @@ class Media:
     def flash(self,now):
         return self.last_nav if now-self.nav_at<.8 else None
 
-    def update(self,hand,size,now,step):
-        if hand is None:
-            self.pinched=self.ready=False
-            self.side=self.last=self.since=None
-            self.gate=Hold()
-            return []
-        r=pinch_ratios(hand,size)
-        x=hand[9,0]
-        if r[0]>.43: self.pinched=False
-        if r[0]<.23 and min(r[1:])>.35 and not self.pinched and self.side is None:
-            self.pinched=True
-            self.arrows=not self.arrows
-            self.reset_navigation()
-            self.ready=False
-            self.gate=Hold()
-            return [('overlay',)]
-        if self.pinched:return []
-        if self.arrows:return []
-        # Mantener pulgar y medio juntos activa el ajuste, sin saltar al 0%.
-        if self.side is None:
-            zone='brightness' if x<.42 else 'volume' if x>.58 else None
-            if self.gate.get(zone if r[1]<.26 and r[0]>.36 else None,now,.25):
-                self.side=zone
-                self.last=float(r[1])
+    def reset_levels(self):
+        self.side=None
+        self.gate=Hold()
+        self.confirm=FistClick()
+        self.last=self.filtered=None
+        self.lost=None
+        self.wait_release=False
+        self.busy=False
+
+    def _aperture(self,hand,size,left):
+        if hand is None:return None
+        x=palm_center(hand)[0]
+        if not (0<=x<1/3 if left else 2/3<x<=1):return None
+        # Índice libre, medio/anular/meñique recogidos. Un puño no es un nivel cero.
+        fingers=extended_fingers(hand,size)
+        if not fingers or any(fingers[1:]):return None
+        if not fingers[0]:
+            # Admitir el índice curvo durante una pinza si la punta sobresale del nudillo.
+            p=hand[:,:2]*size
+            reach=np.linalg.norm(p[8]-p[0])-np.linalg.norm(p[5]-p[0])
+            if reach<.18*np.linalg.norm(p[5]-p[17]):return None
+        return float(pinch_ratios(hand,size)[0])
+
+    def update(self,left,right,size,now,step,*,allow_toggle=True):
+        self.busy=False
+        if self.side is None and not self.wait_release and allow_toggle:
+            r=pinch_ratios(right,size) if right is not None else None
+            if r is None or r[0]>.43:self.pinched=False
+            if (r is not None and 1/3<=palm_center(right)[0]<=2/3 and
+                    r[0]<.23 and min(r[1:])>.28 and not self.pinched and
+                    sum((extended_fingers(right,size) or [])[1:])>=2):
+                self.pinched=True
+                self.arrows=not self.arrows
+                self.reset_levels()
+                self.reset_navigation()
+                self.busy=True
                 return [('overlay',)]
-        elif r[3]<.27 or .46<x<.54:
-            self.side=None
-            self.gate=Hold()
-        else:
-            delta=float(r[1])-self.last
-            if abs(delta)>=.075:
-                n=int(delta/.075)
-                self.last+=n*.075
-                return [('adjust',self.side,n*step)]
+            if self.pinched:
+                self.busy=True
+                return []
+        if self.arrows:return []
+        a=self._aperture(left,size,True)
+        b=self._aperture(right,size,False)
+        if self.wait_release:
+            self.busy=True
+            if self.gate.get('free' if a is None and b is None else None,now,.15):
+                self.reset_levels()
+                self.busy=True
+            return []
+        if self.side is None:
+            # Una sola mano regula. La otra queda disponible para confirmar.
+            zone='brightness' if a is not None else 'volume' if b is not None else None
+            self.busy=zone is not None
+            if a is not None and b is not None:zone=None
+            if not self.gate.get(zone,now,.20):return []
+            self.side=zone
+            self.confirm=FistClick()
+            self.filtered=self.last=a if zone=='brightness' else b
+            self.confirm.update(pose(right if zone=='brightness' else left,size),now)
+            return [('overlay',)]
+        self.busy=True
+        gap,other=(a,right) if self.side=='brightness' else (b,left)
+        shape=pose(other,size)
+        if self.confirm.update(shape,now):
+            self.reset_levels()
+            self.wait_release=self.busy=True
+            return [('level_end',True)]
+        if gap is None:
+            if self.lost is None:self.lost=now
+            if now-self.lost>=.55:
+                self.reset_levels()
+                self.busy=True
+                return [('level_end',False)]
+            return []
+        if self.lost is not None or shape=='fist':
+            # Reanclar tras una pérdida breve. Nunca interpretar el clic como descenso.
+            self.last=self.filtered=gap
+            self.lost=None
+            return []
+        self.filtered=.55*gap+.45*self.filtered
+        delta=self.filtered-self.last
+        if abs(delta)>=.085:
+            n=int(delta/.075)
+            self.last+=n*.075
+            return [('adjust',self.side,n*step)]
         return []
 
 class Engine:
@@ -441,10 +496,10 @@ class Engine:
         left_hand=p[left] if valid[left] else None
         right_hand=p[right] if valid[right] else None
         left_pose,right_pose=(control,main_pose) if main==right else (main_pose,control)
-        media_chord=media_mode and hidden and right_pose=='v' and left_pose!='v'
+        media_chord=media_mode and hidden and right_pose=='v' and left_pose!='v' and not self.media.side
         if media_mode:
             data['nav_hands']=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord)
-        if control=='v' and not cfg.get('testing') and not media_chord:
+        if control=='v' and not cfg.get('testing') and not media_chord and not (media_mode and self.media.side):
             actions+=self.pointer.release()
             if not self.was_control:
                 self.writer=Writer()
@@ -495,10 +550,15 @@ class Engine:
             self.cooldown=now+.25
         if now<getattr(self,'cooldown',0):return data,actions
         if media_mode:
-            # Leer la pinza derecha antes de decidir si el ratón está activo.
             if not media_chord:
-                actions+=self.media.update(right_hand if right_pose not in ('fist','v') else None,
-                                           size,now,cfg['volume_step'])
+                actions+=self.media.update(left_hand,right_hand,size,now,cfg['volume_step'])
+                if self.media.busy:
+                    actions+=self.pointer.release()
+                    self.media.reset_navigation()
+                    data.update(ctrl=False,sub='arrows' if self.media.arrows else 'levels',
+                                side=self.media.side,nav_hands=self.media.diagnostic(
+                                    left_hand,right_hand,left_pose,right_pose,hidden,False))
+                    return data,actions
             if self.media.arrows or media_chord:
                 actions+=self.pointer.release()
                 actions+=self.media.navigation(left_hand,right_hand,left_pose,right_pose,hidden,now)

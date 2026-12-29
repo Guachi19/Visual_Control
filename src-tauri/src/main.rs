@@ -13,11 +13,27 @@ fn post(payload: Value, engine: tauri::State<'_,Engine>) -> Result<(),String> {
 }
 
 // Se llama desde el lector del motor, nunca desde un manejador síncrono de WebView2.
+fn anchor_meter(app: &AppHandle, win: &tauri::WebviewWindow, role: &str) -> tauri::Result<()> {
+    if role == "volume" || role == "brightness" {
+        if let Some(monitor) = app.primary_monitor()? {
+            let area = monitor.work_area();
+            let size = win.outer_size()?;
+            let dx = if role == "volume" { area.size.width.saturating_sub(size.width) } else { 0 };
+            let dy = area.size.height.saturating_sub(size.height) / 2;
+            win.set_position(tauri::PhysicalPosition::new(
+                area.position.x + dx as i32, area.position.y + dy as i32
+            ))?;
+        }
+    }
+    Ok(())
+}
+
 fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
     for role in ["main","volume","brightness","keyboard","shortcuts","navigation"] {
         let visible = list.iter().any(|v|v.as_str()==Some(role));
         if let Some(win)=app.get_webview_window(role) {
             if visible && !win.is_visible()? {
+                anchor_meter(app, &win, role)?;
                 win.show()?;
                 if role=="main" {win.unminimize()?;win.set_focus()?;}
             } else if !visible && win.is_visible()? {win.hide()?;}
@@ -30,7 +46,7 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
                 "keyboard"=>(sw,sh*0.39),
                 "navigation"=>(sw,(sh/6.).clamp(92.,126.)),
                 "shortcuts"=>(sw.min(680.),76.),
-                _=>(62.,sh.min(342.))
+                _=>(72.,sh.min(342.))
             };
             let x=match role {"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
             let y=match role {"keyboard"=>sh-h,"navigation"=>(sh-h-48.).max(0.),"shortcuts"=>12.,_=>(sh-h)/2.};
@@ -39,6 +55,7 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
                 .resizable(false).decorations(false).shadow(false).always_on_top(true)
                 .transparent(role=="keyboard" || role=="navigation").skip_taskbar(true).focused(false).focusable(false)
                 .initialization_script(format!("window.VC_ROLE='{role}';")).build()?;
+            anchor_meter(app, &win, role)?;
             if role=="navigation" {win.set_ignore_cursor_events(true)?;}
         }
     }

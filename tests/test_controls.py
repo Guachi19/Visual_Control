@@ -84,21 +84,16 @@ class ControlTests(unittest.TestCase):
 
     def test_media(self):
         m=Media()
-        h=hand(pinch=12);h[9,0]=.22
-        self.assertEqual(m.update(h,size,0,5),[])
-        self.assertEqual(m.update(h,size,.4,5),[('overlay',)])
-        h[4,0]+=.03
-        result=m.update(h,size,.5,5)
-        self.assertEqual(result[0][:2],('adjust','brightness'))
-        h[9,0]=.5
-        m.update(h,size,.6,5)
-        h=hand(pinch=8)
-        m.update(h,size,.7,5)
+        from tests.test_mouse_diagnostics import detection
+        h=detection(None,'palm')[1][0]
+        h[:,0]-=.24
+        h[4]=h[8]
+        self.assertEqual(m.update(None,h,size,.7,5),[('overlay',)])
         self.assertTrue(m.arrows)
-        self.assertEqual(m.update(h,size,1,5),[])
+        self.assertEqual(m.update(None,h,size,1,5),[])
         h=hand()
         h[:,0]=.5
-        m.update(h,size,1.1,5)
+        m.update(None,h,size,1.1,5)
         m.navigation(h,None,'palm',None,False,1.1)
         m.navigation(h,None,'palm',None,False,1.3)
         h[:,0]=.78
