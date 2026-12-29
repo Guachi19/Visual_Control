@@ -22,7 +22,11 @@ def launch():
     LOG.parent.mkdir(exist_ok=True, parents=True)
     sys.stdout = sys.stderr = LOG.open('w', encoding='utf-8', buffering=1)
     modules = ('webview', 'pycaw', 'screen_brightness_control', 'mediapipe', 'cv2', 'numpy', 'comtypes')
-    if any(find_spec(name) is None for name in modules):
+    try:
+        media_missing = find_spec('winrt.windows.media.control') is None
+    except ModuleNotFoundError:
+        media_missing = True
+    if media_missing or any(find_spec(name) is None for name in modules):
         ctypes.windll.user32.MessageBoxW(None, 'Se instalarán las dependencias que faltan en .venv. '
                                         'Visual Control se abrirá al terminar.', 'Visual Control', 64)
         subprocess.run([str(env / 'python.exe'), '-m', 'pip', 'install', '-r', 'release/requirements-dev.txt'],

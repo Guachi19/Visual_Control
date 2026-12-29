@@ -3,6 +3,7 @@ from pathlib import Path
 import threading
 import time
 from application.controls import Engine
+from application.desktop.lock_session import LockGestures, desktop_available
 from application.mouse_diagnostics import MouseFeedback, camera_preview
 from application.live_gestures import frame_samples
 from core.paths import MODELS_DIR
@@ -17,6 +18,8 @@ class Runtime:
         self.lock=threading.RLock()
         self.stop_event=threading.Event()
         self.thread=None
+        self.lock_gestures=LockGestures()
+        self.pending_drag=None
         self.engine=Engine(self.models/'lsc70')
         self.emit=emit or (lambda event:None)
         self.status=self.blank()
@@ -41,6 +44,12 @@ class Runtime:
                 self.status.update(letter=None,static=None,ctrl=False,side=None)
             if new.get('hidden')!=self.settings.get('hidden'):
                 self.engine.media.reset_navigation()
+            if new.get('desktop','desktop')!=self.settings.get('desktop','desktop'):
+                self.lock_gestures=LockGestures()
+                self.engine.keys.clear()
+                self.engine.was_control=False
+                self.status.pop('preview',None)
+                self.status.update(ctrl=False,action=None,letter=None,detail='')
             self.mode,self.settings=mode,new
 
     def toggle_media(self):
@@ -86,6 +95,10 @@ class Runtime:
             from mediapipe.tasks.python import vision
             from application.desktop.windows_actions import WindowsActions
             actions=WindowsActions()
+            with self.lock:
+                if self.pending_drag and desktop_available():
+                    self.pending_drag.release()
+                    self.pending_drag=None
             opts=vision.HandLandmarkerOptions(base_options=python.BaseOptions(
                 model_asset_buffer=(self.models/'hand_landmarker.task').read_bytes()),
                 running_mode=vision.RunningMode.VIDEO,num_hands=2)
@@ -106,8 +119,9 @@ class Runtime:
             ts=-1
             while not self.stop_event.is_set():
                 tick=time.monotonic()
-                if rate!=self.settings['fps']:
-                    rate=self.settings['fps']
+                target=self.settings['fps']
+                if rate!=target:
+                    rate=target
                     if not self.phone:cam.set(cv2.CAP_PROP_FPS,rate)
                 ok,frame=cam.read()
                 if not ok:raise RuntimeError('No se pudo leer la cámara.')
@@ -122,36 +136,61 @@ class Runtime:
                     if self.stop_event.is_set():break
                     swap=self.settings['swap_hands']
                     sample=frame_samples(result,rgb.shape[1],rgb.shape[0],swap)
-                    if self.reset:
-                        # Solo WindowsActions sabe si quedó un arrastre real pendiente.
-                        # Un arrastre simulado nunca debe generar un 'up' en Windows.
-                        actions.release()
-                        self.engine.reset(self.mode)
-                        self.reset=False
-                    status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
-                    testing=self.settings.get('testing',False)
-                    counts=self.feedback.route(events,actions,self.emit,testing)
-                    # Un clic inyectado puede durar menos que un ciclo de la interfaz.
-                    if self.mode=='keyboard' and not testing and (('click','left') in events or ('up',) in events):
-                        self.emit(('keyboard_click',status.get('cursor'),actions.screen))
-                    if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
-                        status['clicks']=counts
-                        status['action']=self.feedback.action
-                    if self.settings.get('preview'):
-                        if now>=preview_due or 'preview' not in self.status:
-                            status['preview']=camera_preview(cv2,frame,sample,swap)
-                            preview_due=now+.1
-                        else:
-                            status['preview']=self.status['preview']
-                    self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
+                    access=self.settings.get('desktop','desktop')
+                    if access!='desktop' or not desktop_available():
+                        # No enviar entradas, imágenes, letras ni atajos al escritorio protegido.
+                        self.reset=True
+                        active=access=='locked' and self.settings.get('lock_active',False)
+                        if active:
+                            for event in self.lock_gestures.step(sample,now,self.settings):
+                                self.emit((*event,self.settings['epoch']))
+                        self.status=dict(camera='on',screen=list(actions.screen),size=sample[2].tolist(),
+                                         hands=int(sample[3].sum()),fps=round(fps,1),cursor=None,
+                                         action=self.lock_gestures.last if active else '',
+                                         detail='Windows bloqueado · Multimedia' if active else 'Control suspendido')
+                    else:
+                        if self.reset:
+                            # Solo WindowsActions sabe si quedó un arrastre real pendiente.
+                            # Un arrastre simulado nunca debe generar un 'up' en Windows.
+                            actions.release()
+                            self.engine.reset(self.mode)
+                            self.reset=False
+                        status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
+                        testing=self.settings.get('testing',False)
+                        try:
+                            counts=self.feedback.route(events,actions,self.emit,testing)
+                        except OSError:
+                            if desktop_available():raise
+                            self.reset=True
+                            continue
+                        # Un clic inyectado puede durar menos que un ciclo de la interfaz.
+                        if self.mode=='keyboard' and not testing and (('click','left') in events or ('up',) in events):
+                            self.emit(('keyboard_click',status.get('cursor'),actions.screen))
+                        if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
+                            status['clicks']=counts
+                            status['action']=self.feedback.action
+                        if self.settings.get('preview'):
+                            if now>=preview_due or 'preview' not in self.status:
+                                status['preview']=camera_preview(cv2,frame,sample,swap)
+                                preview_due=now+.1
+                            else:
+                                status['preview']=self.status['preview']
+                        self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
                     if self.phone:
                         from application.phone import indicator
                         response=indicator(self.status,self.mode,self.settings,sample)
                 if self.phone:cam.reply(response)
-                self.stop_event.wait(max(0,1/rate-(time.monotonic()-tick)))
+                limit=min(20,rate) if access!='desktop' else rate
+                self.stop_event.wait(max(0,1/limit-(time.monotonic()-tick)))
         except Exception as exc:error='' if self.stop_event.is_set() else str(exc)
         finally:
-            for release in (lambda:actions and actions.release(),lambda:cam and cam.release(),
+            if actions and actions.drag:
+                # Esperar al escritorio normal para soltar un arrastre interrumpido.
+                try:
+                    if desktop_available():actions.release()
+                except OSError:pass
+                if actions.drag:self.pending_drag=actions
+            for release in (lambda:cam and cam.release(),
                             lambda:detector and detector.close()):
                 try:release()
                 except Exception:pass

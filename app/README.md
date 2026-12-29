@@ -154,3 +154,17 @@ Ctrl + Alt + 1/2/3/4 elige cada modo. Detener cámara libera el dispositivo.
 - application/desktop/system_io.py gestiona teclado, brillo y audio de Windows.
 - app/ui.py y app/stl_view.py son código histórico de Tkinter, fuera del arranque y del build nuevo.
 - Para empaquetar consulta docs/RELEASE_0.1.0.md.
+
+## Multimedia durante el bloqueo de Windows
+
+En Ajustes o Multimedia abre **Bloqueo e inicio de sesión**. Activa **Multimedia con Win + L** solo si quieres mantener la cámara encendida mientras Windows está bloqueado. Cualquier persona delante de la cámara podrá usar estos gestos. La opción viene desactivada.
+
+1. Inicia música en un reproductor compatible con los controles de Windows, activa la cámara y selecciona Multimedia. Deja el PC despierto y pulsa Win + L.
+2. Abre la palma izquierda en el tercio central y llévala a la derecha o izquierda para avanzar o retroceder. Vuelve al centro para repetir. Abre la palma y cierra el puño izquierdo para pausar o reanudar.
+3. Con la derecha, junta pulgar y medio un cuarto de segundo con el índice separado. Ajusta la distancia entre las yemas a la izquierda para el brillo o a la derecha para el volumen. Vuelve al centro para terminar.
+
+El módulo application/desktop/lock_session.py comprueba la sesión y usa el reproductor actual de Windows mediante WinRT. Durante el bloqueo, Visual Control oculta las ventanas y suspende clics, escritura, navegación y atajos. Si no activaste la opción o no estabas en Multimedia, libera la cámara. Al volver al escritorio intenta reanudar la cámara local si estaba activa. Vuelve a habilitar la escritura de LSC de forma manual. Si se desconectó el celular, vuelve a vincularlo.
+
+La compatibilidad depende del controlador de cámara, el monitor y el reproductor. La suspensión del PC detiene el procesamiento. Si Windows Hello necesita la misma cámara, desactiva Multimedia con Win + L.
+
+Los botones de inicio de sesión abren herramientas nativas en el escritorio desbloqueado. Para el reconocimiento facial, completa el registro de Windows Hello con una cámara infrarroja compatible. En Windows 11 puedes probar Acceso por voz y habilitar su inicio antes de iniciar sesión en Ajustes de voz. En la pantalla de acceso di «Mostrar teclado» y usa las etiquetas. Windows gestiona el PIN. Visual Control no lo solicita ni lo guarda.

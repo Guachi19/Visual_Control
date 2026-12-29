@@ -22,7 +22,7 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw "Instala Rus
 Invoke-Checked "cargo" @("build","--release","--manifest-path","src-tauri/Cargo.toml")
 # Lista de inclusión explícita: no se empaqueta el repositorio entero.
 Invoke-Checked $Python @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir",
-    "--console", "--name", "VCMotor", "--paths", ".", "--collect-all", "mediapipe", "--collect-all", "screen_brightness_control", "--collect-submodules", "pycaw",
+    "--console", "--name", "VCMotor", "--paths", ".", "--collect-all", "mediapipe", "--collect-all", "screen_brightness_control", "--collect-submodules", "pycaw", "--collect-all", "winrt",
     "--add-data", "models/hand_landmarker.task;models",
     "--add-data", "models/lsc70/static_candidate.npz;models/lsc70",
     "--add-data", "models/lsc70/temporal_candidate.npz;models/lsc70",

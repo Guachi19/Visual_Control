@@ -194,3 +194,10 @@ html[data-role=navigation] #app{padding:0;display:grid;grid-template-rows:minmax
 #navMode{color:#e2d9ff;font-weight:700}#navL{color:#FDDD37}#navR{color:#a7c7f6}
 #navResult{color:#fddd37}#navResult[data-result=cambio]{color:#a8ffc9}#navResult[data-result=rechazado]{color:#ffb5b5}#navTarget{overflow:hidden;text-overflow:ellipsis;color:#e3defd;min-width:0;flex:1}
 @media(max-width:950px){#navStatus{gap:6px;font-size:10px;padding:0 6px}#navTarget{display:none}}
+
+.lockMedia{gap:10px;margin:12px 0}
+.lockMedia label{font-size:14px}
+.lockGuide{background:#414152;border-left:3px solid #9c8bee;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45}
+.lockGuide p+p{margin-top:8px}
+.lockGuide b,#signinStatus{color:#fddd37}
+#signinStatus:empty{display:none}

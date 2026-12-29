@@ -21,3 +21,11 @@ En Flechas el puntero queda quieto. Los controles de volumen y brillo siguen en 
 En Multimedia oculto, la franja inferior muestra los centros I/D y las órdenes. Aro verde = centro confirmado.
 Si aparece Enviado · sin cambio de ventana, el gesto llegó a Windows pero el foco no cambió.
 Prueba con dos ventanas distintas, no con dos pestañas del mismo navegador.
+
+Bloqueo e inicio de sesión
+En Multimedia activa el control con Win + L y deja la cámara encendida antes de bloquear.
+Cualquier persona frente a la cámara podrá controlar la reproducción mientras el PC esté despierto.
+Palma izquierda del centro a un lado para cambiar de pista. Abre y cierra el puño para pausar o seguir.
+Junta pulgar y medio derechos un instante y ajusta su separación a la izquierda para brillo o derecha para volumen.
+Requiere un reproductor compatible y acceso a la cámara. Si Windows Hello necesita la cámara, desactiva la opción.
+Para desbloquear usa Windows Hello, Acceso por voz de Windows 11 o el teclado de Accesibilidad de Windows.

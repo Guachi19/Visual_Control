@@ -1,0 +1,165 @@
+"""Estado de la sesión y controles multimedia sin entrada de teclado o mouse."""
+import asyncio
+import ctypes as c
+from functools import lru_cache
+import os
+from pathlib import Path
+import sys
+import threading
+
+from application.controls import FistClick, Media, Thirds, pose
+from application.live_gestures import hand_slots
+
+
+class SessionInfo(c.Structure):
+    # Prefijo de WTSINFOEXW. La unión Data se alinea a 8 bytes por LARGE_INTEGER.
+    _fields_ = [('level', c.c_uint32), ('padding', c.c_uint32),
+                ('session', c.c_uint32), ('state', c.c_int32), ('flags', c.c_int32)]
+
+
+@lru_cache(maxsize=1)
+def _api():
+    user = c.WinDLL('user32', use_last_error=True)
+    user.OpenInputDesktop.argtypes = [c.c_uint32, c.c_int, c.c_uint32]
+    user.OpenInputDesktop.restype = c.c_void_p
+    user.GetUserObjectInformationW.argtypes = [c.c_void_p, c.c_int, c.c_void_p,
+                                              c.c_uint32, c.POINTER(c.c_uint32)]
+    user.CloseDesktop.argtypes = [c.c_void_p]
+    wts = c.WinDLL('wtsapi32', use_last_error=True)
+    wts.WTSQuerySessionInformationW.argtypes = [c.c_void_p, c.c_uint32, c.c_int,
+                                                c.POINTER(c.c_void_p), c.POINTER(c.c_uint32)]
+    wts.WTSFreeMemory.argtypes = [c.c_void_p]
+    wts.WTSFreeMemory.restype = None
+    return user, wts
+
+
+def desktop_available():
+    if sys.platform != 'win32':
+        return True
+    user, _ = _api()
+    handle = user.OpenInputDesktop(0, False, 1)  # DESKTOP_READOBJECTS
+    if not handle:
+        return False
+    try:
+        name = c.create_unicode_buffer(128)
+        length = c.c_uint32()
+        ok = user.GetUserObjectInformationW(handle, 2, name, c.sizeof(name), c.byref(length))
+        return bool(ok and name.value.casefold() == 'default')
+    finally:
+        user.CloseDesktop(handle)
+
+
+def desktop_state():
+    if sys.platform != 'win32':
+        return 'desktop'
+    _, wts = _api()
+    buf, length = c.c_void_p(), c.c_uint32()
+    if wts.WTSQuerySessionInformationW(None, 0xffffffff, 25, c.byref(buf), c.byref(length)):
+        try:
+            if buf.value and length.value >= c.sizeof(SessionInfo):
+                info = SessionInfo.from_address(buf.value)
+                if info.level == 1:
+                    if info.state != 0:  # Sesión desconectada o cambio de usuario.
+                        return 'disconnected'
+                    if info.flags == 0:
+                        return 'locked'
+                    if info.flags != 1:
+                        return 'protected'
+        finally:
+            wts.WTSFreeMemory(buf)
+    return 'desktop' if desktop_available() else 'protected'
+
+
+def voice_access_path():
+    # Usar solamente el componente instalado por Windows en el directorio del sistema.
+    buf = c.create_unicode_buffer(32768)
+    n = c.WinDLL('kernel32').GetSystemDirectoryW(buf, len(buf))
+    if 0 < n < len(buf):
+        return Path(buf.value) / 'VoiceAccess.exe'
+
+
+def open_signin(option):
+    try:
+        if option == 'try_voice':
+            path = voice_access_path()
+            if not path or not path.is_file():
+                return 'Usa Ajustes de voz para comprobar si tu versión de Windows incluye Acceso por voz.'
+            os.startfile(str(path))
+        elif option == 'voice':
+            os.startfile('ms-settings:easeofaccess-speechrecognition')
+        elif option == 'hello':
+            os.startfile('ms-settings:signinoptions-launchfaceenrollment')
+        else:
+            return 'Opción desconocida.'
+    except OSError:
+        return 'No se pudo abrir la opción. Revisa la compatibilidad en Configuración de Windows.'
+    return 'Continúa en la ventana de Windows.'
+
+
+class LockGestures:
+    """Usa únicamente gestos multimedia. El estado se descarta al desbloquear."""
+    def __init__(self):
+        self.tracks = Thirds()
+        self.play = FistClick()
+        self.levels = Media()
+        self.last = ''
+
+    def step(self, sample, now, cfg):
+        _, points, size, valid = sample
+        left, right = hand_slots(cfg['swap_hands'])
+        a = points[left] if valid[left] else None
+        b = points[right] if valid[right] else None
+        shape = pose(a, size)
+        direction = self.tracks.update(a if shape == 'palm' else None, now)
+        if direction:
+            self.play.ready = False
+            self.last = 'Anterior' if direction == 'left' else 'Siguiente'
+            return [('locked_track', 'prev' if direction == 'left' else 'next')]
+        if self.play.update(shape, now):
+            self.last = 'Pausa / reproducción'
+            return [('locked_track', 'play')]
+        self.levels.arrows = False
+        events = self.levels.update(b if pose(b, size) not in ('fist','v') else None,
+                                    size, now, cfg['volume_step'])
+        for event in events:
+            if event[0] == 'adjust':
+                self.last = 'Volumen' if event[1] == 'volume' else 'Brillo'
+                return [('locked_level', *event[1:])]
+        return []
+
+
+async def control_player(manager, action, allowed):
+    session = (await manager.request_async()).get_current_session()
+    if session is None or not allowed():
+        return False
+    method = {'prev':'try_skip_previous_async','next':'try_skip_next_async',
+              'play':'try_toggle_play_pause_async'}[action]
+    return await getattr(session, method)()
+
+
+class Player:
+    def __init__(self):
+        self.busy = threading.Lock()
+        self.error = ''
+
+    def send(self, action, allowed):
+        if action not in ('play','prev','next') or not self.busy.acquire(False):
+            return
+        def run():
+            try:
+                from winrt.runtime import init_apartment, uninit_apartment, ApartmentType
+                init_apartment(ApartmentType.MULTI_THREADED)
+                try:
+                    from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+                    async def request():
+                        return await asyncio.wait_for(control_player(Manager, action, allowed), 3)
+                    ok = asyncio.run(request())
+                    if allowed():
+                        self.error = '' if ok else 'El reproductor no aceptó la orden durante el bloqueo.'
+                finally:
+                    uninit_apartment()
+            except Exception:
+                self.error = 'No se pudo controlar la reproducción. Revisa WinRT y el reproductor.'
+            finally:
+                self.busy.release()
+        threading.Thread(target=run, daemon=True, name='VC-media').start()

@@ -83,7 +83,7 @@ function meter(k){
 }
 function media(){
  return title('Multimedia','Usa una mano para apuntar y la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
- '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Pinza índice + pulgar de la derecha alterna Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
+ '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Pinza índice + pulgar de la derecha alterna Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
@@ -377,6 +377,7 @@ function update(){
  }
 }
 window.receive=d=>{
+ if('signinStatus'in d){set('signinStatus',d.signinStatus);return}
  if('rotate'in d){if(rotateModel)rotateModel(...d.rotate);return}
  if('files'in d){set('files',d.files.join(' · ')||'Sin adjuntos');return}
  if('insert'in d){
@@ -389,6 +390,7 @@ window.receive=d=>{
  }
  const sub=state?.s.sub
  state=d
+ syncLockMedia()
  if(mode!==d.mode||!$('app').children.length||(['brightness','volume'].includes(role)&&sub!==d.s.sub)){mode=d.mode;render()}
  update()
 }
@@ -412,8 +414,12 @@ function paint(){
  ptr.style.visibility=pos?'visible':'hidden'
  if(pos)Object.assign(ptr.style,{left:pos[0]*90+'%',top:pos[1]*82+'%'})
 }
+function syncLockMedia(){
+ document.querySelectorAll('[data-cfg="lock_media"]').forEach(c=>c.checked=!!state.cfg.lock_media)
+}
 function changeCfg(data){
  Object.assign(state.cfg,data)
+ if("lock_media" in data)syncLockMedia()
  send('settings',data)
  if(mode==='mouse')paint()
 }
@@ -495,8 +501,21 @@ function modal(name,body){
  m.showModal()
  syncMouseModes()
 }
+function lockOptions(){
+ if($('modal').open)$('modal').close()
+ modal('Bloqueo e inicio de sesión',
+  check('lock_media','Multimedia con Win + L')+
+  '<small>Con Multimedia y la cámara activos, la cámara seguirá encendida al bloquear. Cualquier persona a la vista podrá controlar la reproducción y los niveles. Requiere que el PC siga despierto.</small>'+
+  '<div class="lockGuide"><p><b>Izquierda</b> · Abre la palma en el centro y muévela a un lado para cambiar de pista. Abre y cierra el puño para pausar o seguir.</p>'+
+  '<p><b>Derecha</b> · Junta pulgar y medio un instante y sepáralos. A la izquierda ajustas el brillo y a la derecha el volumen.</p></div>'+
+  '<b>Desbloquear con Windows</b><small>Visual Control suspende el mouse y el teclado. Windows gestiona tu PIN. También puedes elegir Accesibilidad → Teclado en pantalla al iniciar sesión.</small>'+
+  btn('signin:hello','Configurar Windows Hello facial')+
+  '<small>Requiere cámara infrarroja compatible. Si la cámara está ocupada, desactiva Multimedia con Win + L.</small>'+
+  '<div class="row wrap">'+btn('signin:try_voice','Probar Acceso por voz','primary')+btn('signin:voice','Ajustes de voz')+'</div>'+
+  '<small>En Windows 11, configura la voz y activa su inicio antes de iniciar sesión. Di «Mostrar teclado» para ver las etiquetas numéricas.</small><small role="status" id="signinStatus"></small>')
+}
 function settings(){
- modal('Ajustes', '<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
+ modal('Ajustes', btn('lock_options','Bloqueo e inicio de sesión')+'<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
@@ -527,6 +546,8 @@ document.addEventListener('click',e=>{
   send('phone',{source:src,test:$('safe').checked})
  }
  if(op==='settings')settings()
+ if(op==='lock_options')lockOptions()
+ if(op==='signin')send('signin',v)
  if(op==='dismiss')$('modal').close()
  if(op==='center')changeCfg({area_x:.5,area_y:.5})
  if(op==='typing')send('typing',!state.typing)

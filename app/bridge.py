@@ -8,6 +8,7 @@ from app.platform_services import GlobalHotkeys,Announcer
 from app.preferences import load_settings,save_settings,build_report,save_report,issue_url
 from app.state import Mode
 from application.runtime import Runtime
+from application.desktop.lock_session import desktop_state, Player, open_signin
 from application.controls import Shortcut
 from application.desktop.keyboard_dock import KeyboardDock, keyboard_bounds
 from application.desktop.system_io import Levels,edge,send_key,foreground
@@ -25,6 +26,12 @@ class Session:
         self.addresses=addresses()
         self.remote=False
         self.engine=Runtime(emit=self.events.put)
+        self.access='desktop'
+        self.epoch=0
+        self.lock_active=False
+        self.player=Player()
+        self.resume_camera=False
+        self.lost_phone=False
         self.levels=None
         self.hidden=self.paused=self.typing=self.closed=False
         self.mode='home'
@@ -50,9 +57,10 @@ class Session:
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
                                    testing=self.testing,hidden=self.hidden,
-                                   preview=not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
+                                   desktop=self.access,lock_active=self.lock_active,epoch=self.epoch,
+                                   preview=self.access=='desktop' and not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
-        if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
+        if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused and (self.access=='desktop' or self.lock_active)
         self.refresh=True
 
     def note(self,s):
@@ -89,7 +97,47 @@ class Session:
             self.select(MODES[(MODES.index(self.mode)+1)%4] if self.mode in MODES else 'mouse')
         elif c.startswith('mode:'):self.select(c[5:])
 
+    def sync_desktop(self):
+        access=desktop_state()
+        if access==self.access:return
+        old=self.access
+        self.access=access
+        self.epoch+=1
+        self.typing=False
+        self.nav_pending=self.nav_report=None
+        self.keyboard.reset(False)
+        camera=self.engine.snapshot()['camera']
+        if old=='desktop':
+            self.resume_camera=not self.remote and camera in ('on','starting')
+            self.lost_phone=self.remote
+            self.player.error=''
+        eligible=(self.settings['lock_media'] and self.mode=='multimedia' and
+                  camera=='on' and not (self.paused or self.testing or self.cad))
+        self.lock_active=access=='locked' and eligible
+        self.configure()
+        if (access=='disconnected' or (access!='desktop' and not eligible)) and camera in ('on','starting'):
+            self.engine.stop()
+        if access=='desktop':
+            self.until=time.monotonic()+self.settings['overlay_seconds']
+            if self.player.error:self.note(self.player.error)
+            elif self.lost_phone and camera!='on':self.note('Vuelve a conectar la cámara del celular.')
+            elif old=='locked':self.note('Sesión recuperada. Control activo.' if not self.paused else 'Sesión recuperada en pausa.')
+
+    def locked_event(self,event):
+        if not self.lock_active or not isinstance(event,tuple) or not event or event[-1]!=self.epoch:return
+        if len(event)==4 and event[0]=='locked_level' and event[1] in ('volume','brightness'):
+            self.levels.change(event[1],event[2],relative=True)
+        elif len(event)==3 and event[0]=='locked_track':
+            token=self.epoch
+            self.player.send(event[1],lambda:self.lock_active and self.epoch==token and desktop_state()=='locked')
+
     def dispatch(self,event):
+        self.sync_desktop()
+        if self.access!='desktop':
+            if isinstance(event,dict) and event.get('op')=='exit':self.closed=True
+            else:self.locked_event(event)
+            return
+        if isinstance(event,tuple) and event[0] in ('locked_track','locked_level'):return
         if isinstance(event,str):return self.command(event)
         if isinstance(event,tuple):
             op,*args=event
@@ -124,6 +172,8 @@ class Session:
         op=event.get('op')
         v=event.get('v')
         if op=='ready':self.refresh=True
+        elif op=='signin' and v in ('hello','voice','try_voice') and sys.platform=='win32':
+            self.deliver('main',{'signinStatus':open_signin(v)})
         elif op=='mode':self.select(v)
         elif op=='pause':self.command('pause')
         elif op=='hide':self.command('toggle_window')
@@ -227,7 +277,19 @@ class Session:
         self.refresh=True
 
     def tick(self,now):
+        self.sync_desktop()
+        if self.access!='desktop':
+            if self.last_windows:
+                self.deliver('windows',[])
+                self.last_windows=set()
+                self.keyboard_rect=None
+            self.refresh=False
+            return
         s=self.engine.snapshot()
+        if self.resume_camera and s['camera']!='stopping':
+            if s['camera'] in ('off','error'):
+                if self.engine.start():self.resume_camera=False
+            else:self.resume_camera=False
         self.check_navigation(now)
         if self.remote and s['camera'] in ('off','error'):
             self.remote=False
