@@ -8,6 +8,8 @@ En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán 
 
 [Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.0.md)
 
+En **Mouse → Cursor** elige **Lineal** para retomar el último punto, **Tableta** para saltar al punto de entrada o **Dibujo** para trazar con el puño cerrado. **Ver clics** muestra los contadores mientras controlas Windows.
+
 Mantén la V con la mano de control y usa M, D, T o L para Mouse, Multimedia, Teclado o LSC. Usa V + V para recuperar la ventana y V + P para pausar. El objetivo predeterminado es 45 FPS.
 
 ## Banco de pruebas de desarrollo
@@ -20,7 +22,7 @@ Desde PowerShell, en la raíz:
 .\.venv\Scripts\python.exe testing_modules.py
 ```
 
-El selector muestra 12 opciones. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
+El selector muestra 13 opciones. La opción 13 abre el panel de clics de la app y controla Windows en tiempo real. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
 
 El entrenamiento y la captura requieren confirmación, porque escriben el modelo o dataset. Para usar el menú en consola si no hay Tkinter, añade `--terminal`. Con `--list` solo se imprimen las opciones.
 

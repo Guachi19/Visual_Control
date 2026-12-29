@@ -44,8 +44,8 @@ OPCIONES = (
     Opcion("auditar-lsc", "Auditar dataset LSC", ("-m", "training.auditar_lsc"), "Comprueba filas, clases y duplicados."),
     Opcion("evaluar-lsc", "Evaluación ordinal LSC", ("-m", "training.auditar_lsc", "--holdout"), "Evalúa el último 20% de cada clase sin modificar el modelo."),
     Opcion("tests", "Pruebas automatizadas", ("-m", "unittest", "discover", "-s", "tests", "-v"), "Ejecuta las pruebas offline sin cámara."),
-    Opcion("clics", "Probar clics · Visual Control", ("-m", "app", "--probar-clics"),
-           "Cámara, manos y contadores del mouse actual. No envía clics a Windows.", camara=True),
+    Opcion("clics", "Clics reales · Visual Control", ("-m", "app", "--probar-clics"),
+           "Mueve el cursor y envía clics reales a Windows. Muestra las manos y los contadores.", camara=True),
 )
 
 

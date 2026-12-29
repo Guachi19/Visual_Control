@@ -131,3 +131,19 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 @media(max-height:565px){.monitoring header,.monitoring footer{padding-block:5px}.monitoring #livePanel{padding-block:6px}.monitoring .liveSide{gap:7px}.monitoring .liveSignal,.monitoring #liveReadout{gap:5px}}
 #pairInfo{color:#a5f5d7;font:600 19px monospace;letter-spacing:1px;white-space:pre-wrap}
 @media(max-width:850px){footer,footer .row{flex-wrap:wrap;gap:4px}}
+
+.mouseModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#272735}
+.mouseModes button{font-size:13px;padding:9px 3px;gap:4px;transition:none;background:transparent;color:#e8e5ff;border-radius:10px}
+.mouseModes button[aria-pressed=false]:hover{background:#515165}
+.mouseModes [aria-pressed=true]{background:var(--lav);color:#1f1936;font-weight:700}
+.mouseModes button svg{width:17px;height:17px}
+#backendHint{color:#e3defd;font-size:13px;line-height:1.4}
+#clickState{color:var(--yellow);font-size:14px}
+#mouseSettings label:has(input:disabled){opacity:.54}
+.mousePanel:has(#clickTest:not([hidden])) .between:has(.screen){display:none}
+@media(max-height:650px){
+ .monitoring:has(.mouseModes) .liveSide{gap:8px}
+ .liveSide .mouseModes button{padding-block:6px}
+}
+@media(max-width:920px){.mouseModes button svg{display:none}}
+@media(max-width:700px){.mouseModes button{font-size:12px;padding-inline:0}}

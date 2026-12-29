@@ -4,7 +4,7 @@
 
 1. Extrae el ZIP de Windows en una carpeta permanente y abre **Instalar.bat**. Requiere internet, Windows de 64 bits y WebView2. El instalador usa Python 3.11, intenta instalarlo con WinGet si falta y crea un acceso directo en el escritorio. También puedes abrir **Visual_Control.bat**. Conserva la carpeta.
 2. Instala **VisualControl.apk** en Android 8 o superior y abre Visual Control en horizontal. Esta compilación tiene firma de desarrollo. Solo utiliza la cámara frontal mientras la pantalla de cámara está abierta.
-3. Con la cámara del PC detenida, pulsa **Celular** en el pie de la ventana. Deja marcada la prueba si quieres ver los contadores sin mover Windows. En prueba se desactivan también los comandos gestuales. **Terminar prueba** habilita el control en vivo.
+3. Con la cámara del PC detenida, pulsa **Celular** en el pie de la ventana. Los clics controlan Windows por defecto. Abre **Mouse → Ver clics** para ver los contadores. Para practicar sin mover el cursor ni enviar acciones, marca **Solo simular gestos, sin controlar Windows** antes de conectar. Pulsa **Activar control real** para salir de la simulación.
 
 ## Conexión
 
@@ -13,6 +13,8 @@
 - Para cambiar de conexión, detén la cámara, espera a que termine y vuelve a **Celular**. Se genera un código diferente. Si cierras el panel durante la espera, puedes reabrirlo o pulsar **Cancelar**. No compartas el código. Solo se acepta un cliente por sesión.
 
 ## Gestos y vista
+
+En el PC puedes cambiar entre **Lineal** (retoma el último punto), **Tableta** (salta al punto de entrada sin hacer clic) y **Dibujo** (mantén cerrado el puño izquierdo para trazar). El selector está en **Celular** antes de conectar y en **Mouse** durante la sesión.
 
 El marco verde representa el monitor principal y respeta la posición y el tamaño ajustados en Mouse. El círculo blanco indica el cursor calculado por el motor. La cámara es espejo. Mueve la palma izquierda, cierra el puño del lado del clic y abre entre clics. Si la lateralidad aparece invertida, usa Ajustes → Invertir manos.
 

@@ -76,12 +76,13 @@ class MonitorTests(unittest.TestCase):
         self.s.dispatch(('command','toggle_window'))
         self.assertTrue(self.runtime.settings['preview'])
 
-    def test_sandbox_and_live_view_do_not_mix(self):
+    def test_click_panel_and_live_view_both_send_input(self):
         self.s.select('mouse')
         self.s.dispatch(dict(op='test_mouse',v=True))
         self.toggle(True)
         self.assertFalse(self.s.monitor)
-        self.assertTrue(self.runtime.settings['testing'])
+        self.assertFalse(self.runtime.settings['testing'])
+        self.assertTrue(self.s.click_panel)
         self.s.dispatch(dict(op='test_mouse',v=False))
         self.toggle(True)
         self.s.dispatch(dict(op='test_mouse',v=True))

@@ -22,15 +22,20 @@ class Pointer:
 
     def move(self,point,screen,cfg):
         gain = cfg['mouse_sensitivity']
-        if self.pos is None or not cfg['resume']:
-            goal = .5+(point-.5)*gain
+        absolute = cfg['mouse_backend'] in ('tablet','ink')
+        if absolute:
+            # Tableta: cada punto del rectángulo corresponde a un punto del monitor.
+            goal = point
+        elif self.pos is None:
+            goal = point
         elif self.last is None:
             goal = self.pos
         else:
             goal = self.target+(point-self.last)*gain
+        reentered = self.last is None
         self.last = point
         self.target = np.clip(goal,0,1)
-        if self.pos is None: self.pos = self.target
+        if self.pos is None or (absolute and reentered):self.pos = self.target
         lag = cfg['mouse_smoothing']/(1+10*np.linalg.norm(self.target-self.pos))
         self.pos = self.pos*lag + self.target*(1-lag)
         return [('move',*map(int,np.rint(self.pos*(np.array(screen)-1))))]

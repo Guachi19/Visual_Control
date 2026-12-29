@@ -34,6 +34,7 @@ class Session:
         self.message_until=0
         self.files=[]
         self.cad=False
+        self.click_panel=False
         self.testing=False
         self.monitor=False
         self.last_shortcut=None
@@ -43,7 +44,7 @@ class Session:
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
                                    testing=self.testing,
-                                   preview=not self.hidden and (self.monitor or (self.testing and not self.paused))))
+                                   preview=not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
         if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
         if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused
         self.refresh=True
@@ -56,6 +57,7 @@ class Session:
     def select(self,mode):
         if mode not in (*MODES,'home'):return
         self.cad=False
+        self.click_panel=False
         self.testing=False
         self.mode=mode
         self.paused=self.typing=False
@@ -114,33 +116,31 @@ class Session:
         elif op=='mode':self.select(v)
         elif op=='pause':self.command('pause')
         elif op=='hide':self.command('toggle_window')
-        elif op=='monitor' and not self.hidden and not self.testing:
+        elif op=='monitor' and not self.hidden and not self.click_panel:
             self.monitor=bool(v)
             self.last_shortcut=None
             self.configure()
             if self.monitor and self.engine.snapshot()['camera'] in ('off','error'):
                 self.engine.start()
         elif op=='test_mouse' and self.mode=='mouse' and not self.hidden and not self.monitor:
-            self.testing=bool(v)
+            self.click_panel=bool(v)
             self.cad=False
-            if self.testing:self.paused=False
+            if not self.click_panel:self.testing=False
             self.configure()
-            if self.testing and self.engine.snapshot()['camera'] in ('off','error'):
+            if self.click_panel and self.engine.snapshot()['camera'] in ('off','error'):
                 self.engine.start()
         elif op=='phone' and self.engine.snapshot()['camera'] in ('off','error'):
-            if not v.get('test'):
-                self.testing=False
-                self.configure()
-            else:
-                self.select('mouse')
-                self.monitor=False
-                self.testing=True
-                self.configure()
+            # La cámara del celular controla el mismo mouse que la webcam.
+            self.select('mouse')
+            self.testing=v.get('test') is True
+            self.click_panel=self.testing
+            if self.testing:self.monitor=False
+            self.configure()
             self.remote=self.engine.start(v['source'])
         elif op=='camera':
             if self.engine.snapshot()['camera'] in ('off','error'):self.engine.start()
             else:
-                self.typing=self.monitor=False
+                self.typing=self.monitor=self.testing=self.click_panel=False
                 self.last_shortcut=None
                 self.configure()
                 self.engine.stop()
@@ -183,7 +183,7 @@ class Session:
         s=self.engine.snapshot()
         if self.remote and s['camera'] in ('off','error'):
             self.remote=False
-            self.hidden=self.typing=False
+            self.hidden=self.typing=self.testing=self.click_panel=False
             self.configure()
         if self.mode=='multimedia' and self.hidden and not self.paused and edge():
             self.until=now+self.settings['overlay_seconds']
@@ -200,7 +200,7 @@ class Session:
             self.last_windows=windows
             self.refresh=True
         state={'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
-               'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
+               'click_panel':self.click_panel,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
                'message':self.message if now<self.message_until else ''}

@@ -9,6 +9,8 @@ logo:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/><p
 back:'<path d="M20 12H4m7-7-7 7 7 7"/>',right:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
 hide:'<path d="M3 3l18 18M10 5q7-1 12 7l-3 4M6 6l-4 6q7 11 16 6M10 10a3 3 0 004 4"/>',
 keyboard:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3M10 9h.3M14 9h.3M18 9h.3M6 12h.3M10 12h.3M14 12h.3M18 12h.3M8 15h8"/>',
+tablet:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M9 12h6m-3-3v6"/>',
+pen:'<path d="M15 5l4 4m-16 12 5-1L21 7a2 2 0 0 0-4-4L4 16l-1 5Z"/>',
 eye:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>',
 hand:'<path d="M7 12V6a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v7q0 7-6 7-4 0-6-3l-4-6q-1-3 2-2l2 2Z"/>',
 camera:'<rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/>',
@@ -83,17 +85,36 @@ function media(){
  return title('Multimedia','Usa una mano para apuntar y la otra para ajustar los niveles.',btn('media:toggle','Flechas'))+
  '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><p class="notice">Índice + pulgar alterna niveles y flechas. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
 }
+function mouseModes(){
+ return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
+  btn('backend:normal',icon('mouse')+'Lineal','','Clic simple y regreso al último punto')+
+  btn('backend:tablet',icon('tablet')+'Tableta','','Ir al punto de la mano sin hacer clic')+
+  btn('backend:ink',icon('pen')+'Dibujo','','Posición absoluta y trazo continuo')+'</div>'
+}
+function syncMouseModes(){
+ const backend=state.cfg.mouse_backend
+ for(const el of document.querySelectorAll('.mouseModes [data-act]')){
+  el.setAttribute('aria-pressed',String(el.dataset.act==='backend:'+backend))
+ }
+ const sensitivity=document.querySelector('[data-cfg=mouse_sensitivity]')
+ if(sensitivity)sensitivity.disabled=backend!=='normal'
+ set('backendHint',{
+  normal:'Al volver al área, sigues desde el último punto. Sensibilidad 1 equivale a la escala del marco.',
+  tablet:'Al volver, el cursor salta a la posición de tu mano sin hacer clic.',
+  ink:state.cfg.pointer_mode==='palm'?'Cierra el puño izquierdo para trazar. Ábrelo para soltar.':'Mantén la pinza izquierda para trazar. Suéltala para terminar.'
+ }[backend])
+}
 function mouse(){
  const meters=['left','right'].map((k,i)=>'<section class="meterClick '+k+'"><div class="between"><b>'+(i?'Derecha':'Izquierda')+'</b><strong id="count-'+k+'">0</strong></div><span id="shape-'+k+'"></span></section>').join('')
- const diagnostics='<div class="clickTest" id="clickTest" hidden><h2>Prueba local</h2><p>Los gestos no se envían a Windows.</p>'+meters+
+ const diagnostics='<div class="clickTest" id="clickTest" hidden><b id="clickState"></b>'+meters+
   '<div id="eventLog" role="status"></div>'+check('swap_hands','Invertir manos de la cámara')+'</div>'
  const controls='<div class="stack" id="mouseSettings">'+
-  range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+check('resume','Retomar la última posición')+choices('mouse_backend',{normal:'Mouse normal',ink:'Dibujo · mantener clic'})+btn('center','Centrar área')+'</div>'
- return title('Mouse','El punto amarillo indica dónde apuntas. Arrastra el marco para ajustar el área.',btn('test_mouse','Probar clics','primary'))+
- '<div class="grid"><div class="stack"><div class="camera" id="cam"><img id="cameraPreview" alt="Vista local de las manos" hidden><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="panel mousePanel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+controls+diagnostics+'</div></div><p class="notice" id="mouseInfo"></p>'
+  range('mouse_area','Área útil',.35,.9,.01)+range('mouse_sensitivity','Sensibilidad',.5,2.5,.05)+range('mouse_smoothing','Suavizado',0,.95,.05)+range('fps','FPS objetivo',15,90,5)+btn('center','Centrar área')+'</div>'
+ return title('Mouse','El punto amarillo indica dónde apuntas. Arrastra el marco para ajustar el área.',btn('test_mouse','Ver clics','primary'))+
+ '<div class="grid"><div class="stack"><div class="camera" id="cam"><img id="cameraPreview" alt="Vista local de las manos" hidden><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="panel mousePanel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+mouseModes()+'<small id="backendHint"></small>'+controls+diagnostics+'</div></div><p class="notice" id="mouseInfo"></p>'
 }
 function updateMouse(s,controlLeft,poseName){
- const test=!!state.testing
+ const test=!!state.click_panel
  const preview=$('cameraPreview')
  const show=test&&!!s.preview
  preview.hidden=!show
@@ -101,7 +122,8 @@ function updateMouse(s,controlLeft,poseName){
  if(!show)preview.removeAttribute('src')
  $('mouseSettings').hidden=test
  $('clickTest').hidden=!test
- document.querySelector('[data-act=test_mouse]').textContent=test?'Terminar prueba':'Probar clics'
+ document.querySelector('[data-act=test_mouse]').textContent=state.testing?'Activar control real':test?'Ocultar clics':'Ver clics'
+ set('clickState',state.testing?'Simulación · sin acciones en Windows':state.paused?'En pausa':s.camera==='on'?'Clics reales en Windows':'Cámara inactiva')
  const counts=s.clicks||{left:0,right:0}
  const last=counts.last==='right'?'derecho':'izquierdo'
  const left=controlLeft?s.control:s.main_pose, right=controlLeft?s.main_pose:s.control
@@ -121,8 +143,8 @@ function updateMouse(s,controlLeft,poseName){
  }
  set('eventLog',state.paused?'En pausa':s.camera!=='on'?'Cámara inactiva':!p?'Muestra la mano que apunta':!inside?'Punto amarillo fuera del marco':lastLabel)
  if(test)set('mouseGuide',cfg.pointer_mode==='palm'?'Muestra solo la izquierda para verificar la etiqueta. Luego abre ambas manos y cierra un puño a la vez.':'Prueba las pinzas seleccionadas en Ajustes.')
- set('mouseInfo',test?'La imagen solo se procesa en este equipo. Usa el mouse físico para terminar la prueba.':
-  lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  En Dibujo, mantén cerrado para arrastrar.')
+ set('mouseInfo',test?(state.testing?'Simulación activada desde Celular. Pulsa Activar control real para enviar clics a Windows.':'Los contadores registran las acciones enviadas a Windows.'):
+  lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  '+({normal:'Lineal · última posición',tablet:'Tableta · posición absoluta',ink:'Dibujo · trazo continuo'}[cfg.mouse_backend]))
 }
 function livePanel(){
  const items=Object.keys(names).map((id,i)=>
@@ -138,6 +160,7 @@ function livePanel(){
   '<div class="liveSignal"><div class="between"><strong id="liveGesture"></strong><span id="livePct"></span></div>'+
   '<progress id="liveProgress" max="100" value="0" aria-label="Confirmación de gesto"></progress>'+
   '<small id="liveLast"></small></div>'+
+  (mode==='mouse'?mouseModes():'')+
   '<div id="liveReadout"><b id="liveAction"></b><span id="liveDetail"></span>'+
   '<div class="row" id="liveTransport" hidden>'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'','Reproducir o pausar')+btn('media:next',icon('next'),'','Siguiente')+btn('media:toggle','Flechas')+'</div>'+
   '<button type="button" data-act="liveTyping" class="primary" hidden></button></div></div></section>'
@@ -150,8 +173,8 @@ function shortcutSummary(last){
 }
 function updateMonitor(s,left,poseName){
  const show=!!state.monitor, toggle=document.querySelector('[data-act=monitor]')
- toggle.disabled=!!state.testing||s.camera==='stopping'
- toggle.title=state.testing?'Termina la prueba de clics para ver los controles en vivo':''
+ toggle.disabled=!!state.click_panel||s.camera==='stopping'
+ toggle.title=state.click_panel?'Cierra el panel de clics para ver la cámara':''
  toggle.setAttribute('aria-pressed',String(show))
  set('monitorText',show?'Cerrar vista':'Ver cámara')
  $('livePanel').hidden=!show
@@ -269,7 +292,7 @@ function update(){
   set('primaryhand',pointing?'Derecha · '+(mode==='multimedia'?'niveles':'clic derecho')+' · '+poseName(left?s.main_pose:s.control):
     (writing?'LSC':'Principal')+' · '+primaryName+' · '+poseName(s.main_pose))
   set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
-  set('mouseGuide',palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
+  set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Mueve la palma izquierda. Cierra el puño izquierdo o derecho para hacer ese clic. Abre la mano entre clics.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
   set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
   $('ctrl').hidden=!s.ctrl||state.monitor
   if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
@@ -297,6 +320,7 @@ function update(){
    set('guide',arrows?'Vuelve al centro entre pistas. Mueve la mano de los niveles hacia un lado.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
    set('hardware',state.errors.join(' · '))
   }
+  syncMouseModes()
   updateMonitor(s,left,poseName)
   msg(state.message)
  }
@@ -426,9 +450,10 @@ function modal(name,body){
  const m=$('modal')
  m.innerHTML='<div class="between"><h2>'+name+'</h2>'+btn('dismiss',icon('close'),'icon','Cerrar')+'</div><div class="stack">'+body+'</div>'
  m.showModal()
+ syncMouseModes()
 }
 function settings(){
- modal('Ajustes', check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
+ modal('Ajustes', '<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano que deletrea en LSC'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
@@ -438,12 +463,16 @@ document.addEventListener('click',e=>{
  if(op==='mode')send('mode',v)
  if(op==='monitor'){window.scrollTo(0,0);send('monitor',!state.monitor)}
  if(op==='liveTyping')send('typing',!state.typing)
- if(op==='test_mouse')send('test_mouse',!state.testing)
+ if(op==='test_mouse')send('test_mouse',!state.click_panel)
+ if(op==='backend'){
+  changeCfg({mouse_backend:v})
+  syncMouseModes()
+ }
  if(['camera','pause','hide'].includes(op))send(op)
  if(op==='media')send('multimedia',v)
  if(op==='phone'){
   if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')
-  modal('Cámara del celular','<label><input type="checkbox" id="safe" checked> Probar clics sin controlar Windows</label><p>Wi-Fi · IP del PC <b id="ipList"></b></p>'+btn('wifi','Recibir por Wi-Fi','primary')+
+  modal('Cámara del celular','<b>Modo de mouse</b>'+mouseModes()+'<label class="row"><input type="checkbox" id="safe"> Solo simular gestos, sin controlar Windows</label><p>Wi-Fi · IP del PC <b id="ipList"></b></p>'+btn('wifi','Recibir por Wi-Fi','primary')+
    '<label>Puerto Bluetooth entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+
    '<h3 id="pairInfo"></h3><small>Introduce el código en Android. Para cancelar, cierra este panel y pulsa Cancelar.</small>')
   set('ipList',state.addresses.join(' · ')||'Consulta ipconfig')

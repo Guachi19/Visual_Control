@@ -11,7 +11,7 @@ de models/lsc70/ para las señas. No hace falta repetir el entrenamiento.
 
 Pulsa **Ver cámara** en la barra superior. Si la cámara está apagada, el botón la inicia.
 La vista usa la misma captura y el mismo detector que los controles. **Las acciones se ejecutan en Windows**.
-Si solo quieres ensayar clics, utiliza la prueba local descrita más abajo.
+En **Mouse → Ver clics** puedes ver los contadores mientras controlas Windows.
 
 - La imagen muestra los 21 puntos de cada mano detectada, las conexiones y el lado asignado.
   El marco y el punto amarillo indican el área de trabajo y la posición de la mano que apunta.
@@ -26,19 +26,35 @@ Si solo quieres ensayar clics, utiliza la prueba local descrita más abajo.
 La vista se genera en memoria a un máximo de 10 imágenes por segundo para limitar la carga.
 El indicador de FPS mide la frecuencia del detector. La app no graba el vídeo ni lo envía a Internet.
 
+## Modos del cursor
+
+Selecciona un botón en **Mouse → Cursor**. También están en **Ver cámara** con Mouse activo,
+en **Ajustes** y en el panel **Celular** del PC. La elección se guarda en el equipo.
+
+- **Lineal** mueve el cursor proporcionalmente al desplazamiento de la mano dentro del marco.
+  Si sales y vuelves a entrar, continúas desde la última posición. Para recorrer el ancho del monitor
+  con el ancho del marco, ajusta la sensibilidad a 1. Se conserva el valor de instalaciones previas.
+- **Tableta** asigna cada punto del marco a un punto de la pantalla. Al volver a entrar con la mano
+  abierta, el cursor salta allí sin hacer clic. Los puños siguen disponibles para hacer clic.
+- **Dibujo** usa el mismo mapa que Tableta y mantiene presionado el botón izquierdo con el puño
+  cerrado. Abre la mano o sal del marco para soltarlo. Usa el mouse de Windows y carece de presión de lápiz.
+
 ## Verificar manos y clics
 
-En **Mouse → Probar clics** se abre la cámara con los puntos articulares, el nombre de cada
-mano y el punto amarillo del cursor. El vídeo se procesa en memoria durante la prueba visible.
-El motor cuenta las acciones sin mover el mouse del sistema ni enviar clics o atajos a Windows.
+Al pulsar **Mouse → Ver clics**, se inicia la cámara y se muestran los puntos de cada mano,
+las etiquetas y los dos contadores. Los clics se envían a Windows incluso con este panel abierto.
 
-1. Muestra solo la izquierda y verifica la etiqueta. Repite con la derecha. Si salen al revés,
+1. Muestra primero la izquierda y comprueba la etiqueta. Repite con la derecha. Si salen al revés,
    cambia **Invertir manos de la cámara**. El ajuste se guarda y se aplica a toda la app.
    **Mano que deletrea en LSC** asigna funciones y es independiente de esta corrección.
-2. En el modo de palma, coloca el punto amarillo dentro del rectángulo. Abre ambas manos,
-   cierra el puño izquierdo y vuelve a abrirlo. Repite con el derecho manteniendo visible la izquierda.
-   Comprueba el último clic y los dos contadores. Al invertir las manos se reinician los contadores.
-3. Pulsa **Terminar prueba** con el mouse físico para reactivar el control del equipo.
+2. En Lineal, abre ambas manos y apunta con la palma izquierda dentro del rectángulo.
+   Cierra el puño izquierdo sobre una línea del Bloc de notas para colocar el cursor de texto.
+   Abre la mano. Cierra el puño derecho para abrir el menú contextual.
+   Comprueba que cada contador haya subido una vez. Abre la mano antes de repetir.
+3. **Ocultar clics** cierra el panel y mantiene el control activo. **Pausar** suspende las acciones.
+
+Solo al conectar el celular puedes marcar **Solo simular gestos, sin controlar Windows**.
+Para salir de la simulación pulsa **Activar control real**.
 
 También puedes cerrar la app y abrir **testing_modules.bat** en la rama App.
 
@@ -46,7 +62,7 @@ También puedes cerrar la app y abrir **testing_modules.bat** en la rama App.
 | --- | --- | --- |
 | 1 | Mouse clásico con pinzas y clics reales | application/desktop/gestos1.py |
 | 7 | Puntos y lateralidad original de ambas manos | experiments/detectar_dos_manos.py |
-| 13 | Mouse de la app, vídeo y clics simulados | application/mouse_diagnostics.py y application/controls.py |
+| 13 | Mouse de la app, vídeo, contadores y clics reales | application/mouse_diagnostics.py y application/controls.py |
 
 ## Controles
 

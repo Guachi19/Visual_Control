@@ -13,6 +13,13 @@ class MouseFeedback:
     def route(self,events,actions,emit,testing):
         for event in events:
             kind=event[0]
+            # Solo una simulación solicitada explícitamente omite la salida.
+            # En vivo, actualizar el contador después de que Windows acepte la acción.
+            if not testing:
+                if kind in ('move','click','down','up','scroll'):
+                    actions.execute(event)
+                else:
+                    emit(event)
             if kind in ('click','down'):
                 self.last=event[1] if kind=='click' else 'left'
                 self.counts[self.last]+=1
@@ -22,12 +29,6 @@ class MouseFeedback:
             elif kind=='transport':self.action=event[1]
             elif kind=='adjust':self.action=event[1]
             elif kind=='overlay':self.action=None
-            # Una prueba no envía entradas, atajos ni eventos a otras aplicaciones.
-            if testing:continue
-            if kind in ('move','click','down','up','scroll'):
-                actions.execute(event)
-            else:
-                emit(event)
         return dict(self.counts,last=self.last)
 
 

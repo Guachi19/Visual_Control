@@ -4,6 +4,21 @@ from ctypes import wintypes
 import sys
 
 
+# INPUT_MOUSE es el miembro mayor de la unión INPUT de Windows.
+# El tamaño de ULONG_PTR determina la alineación en x86 y x64.
+class MouseInput(ctypes.Structure):
+    _fields_=[('dx',ctypes.c_int32),('dy',ctypes.c_int32),
+              ('data',ctypes.c_uint32),('flags',ctypes.c_uint32),
+              ('time',ctypes.c_uint32),('extra',ctypes.c_size_t)]
+
+
+class Input(ctypes.Structure):
+    _fields_=[('kind',ctypes.c_uint32),('mouse',MouseInput)]
+
+
+BUTTONS={'left':(0x0002,0x0004),'right':(0x0008,0x0010)}
+
+
 class WindowsActions:
     def __init__(self):
         if sys.platform!="win32":
@@ -13,10 +28,21 @@ class WindowsActions:
         self.user32.GetSystemMetrics.restype=ctypes.c_int
         self.user32.SetCursorPos.argtypes=[ctypes.c_int,ctypes.c_int]
         self.user32.SetCursorPos.restype=wintypes.BOOL
-        self.user32.mouse_event.argtypes=[wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,wintypes.DWORD,ctypes.c_size_t]
+        self.user32.SendInput.argtypes=[wintypes.UINT,ctypes.POINTER(Input),ctypes.c_int]
+        self.user32.SendInput.restype=wintypes.UINT
         self.user32.keybd_event.argtypes=[wintypes.BYTE,wintypes.BYTE,wintypes.DWORD,ctypes.c_size_t]
         self.drag=False
         self.screen=(self.user32.GetSystemMetrics(0),self.user32.GetSystemMetrics(1))
+
+    def _send(self,*flags,data=0):
+        events=(Input*len(flags))(*(Input(0,MouseInput(flags=f,data=data)) for f in flags))
+        sent=self.user32.SendInput(len(events),events,ctypes.sizeof(Input))
+        if sent!=len(events):
+            # Si solo entró la pulsación, intentar soltar el botón de inmediato.
+            if sent==1 and len(events)==2:
+                up=Input(0,MouseInput(flags=flags[1]))
+                self.user32.SendInput(1,ctypes.byref(up),ctypes.sizeof(Input))
+            raise OSError("Windows rechazó la entrada del mouse. Comprueba los permisos de la ventana activa.")
 
     def release(self):
         if self.drag:self.execute(('up',))
@@ -24,16 +50,15 @@ class WindowsActions:
     def execute(self,event):
         kind,*args=event
         if kind=="move":
-            self.user32.SetCursorPos(*args)
+            if not self.user32.SetCursorPos(*args):
+                raise OSError("Windows no permitió mover el cursor.")
         elif kind in ("down","up"):
+            self._send(BUTTONS['left'][0 if kind=='down' else 1])
             self.drag=kind=="down"
-            self.user32.mouse_event(2 if self.drag else 4,0,0,0,0)
         elif kind=="click":
-            flags=(2,4) if args[0]=="left" else (8,16)
-            for flag in flags:
-                self.user32.mouse_event(flag,0,0,0,0)
+            self._send(*BUTTONS[args[0]])
         elif kind=="scroll":
-            self.user32.mouse_event(0x0800,0,0,(120*args[0]) & 0xffffffff,0)
+            self._send(0x0800,data=(120*args[0]) & 0xffffffff)
         elif kind=="media":
             action,step=args
             vk={"volume_up":0xAF,"volume_down":0xAE,"play_pause":0xB3}[action]
