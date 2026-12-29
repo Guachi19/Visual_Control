@@ -14,7 +14,7 @@ fn post(payload: Value, engine: tauri::State<'_,Engine>) -> Result<(),String> {
 
 // Se llama desde el lector del motor, nunca desde un manejador síncrono de WebView2.
 fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
-    for role in ["main","volume","brightness","keyboard","shortcuts"] {
+    for role in ["main","volume","brightness","keyboard","shortcuts","navigation"] {
         let visible = list.iter().any(|v|v.as_str()==Some(role));
         if let Some(win)=app.get_webview_window(role) {
             if visible && !win.is_visible()? {
@@ -28,16 +28,18 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
             let sh=monitor.size().height as f64/scale;
             let (w,h)=match role {
                 "keyboard"=>(sw,sh*0.39),
+                "navigation"=>(sw,(sh/6.).clamp(92.,126.)),
                 "shortcuts"=>(sw.min(680.),76.),
                 _=>(62.,sh.min(342.))
             };
             let x=match role {"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
-            let y=match role {"keyboard"=>sh-h,"shortcuts"=>12.,_=>(sh-h)/2.};
-            WebviewWindowBuilder::new(app,role,WebviewUrl::App("index.html".into()))
+            let y=match role {"keyboard"=>sh-h,"navigation"=>(sh-h-48.).max(0.),"shortcuts"=>12.,_=>(sh-h)/2.};
+            let win=WebviewWindowBuilder::new(app,role,WebviewUrl::App("index.html".into()))
                 .title(format!("VC · {role}")).position(x,y).inner_size(w,h)
                 .resizable(false).decorations(false).shadow(false).always_on_top(true)
-                .transparent(role=="keyboard").skip_taskbar(true).focused(false).focusable(false)
+                .transparent(role=="keyboard" || role=="navigation").skip_taskbar(true).focused(false).focusable(false)
                 .initialization_script(format!("window.VC_ROLE='{role}';")).build()?;
+            if role=="navigation" {win.set_ignore_cursor_events(true)?;}
         }
     }
     Ok(())

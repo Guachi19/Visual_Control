@@ -263,6 +263,7 @@ function render(){
    '<div class="row">'+btn('move_keyboard','<span id="dockMove">Mover arriba</span>')+
    btn('fold_keyboard',icon('hide')+'Ocultar','primary','Elegir otro campo · V + T para abrir manualmente')+
    btn('hide',icon('logo')+'Volver','','Mostrar Visual Control')+'</div></div>'+deck()
+  else if(role==='navigation')$('app').innerHTML='<div id="navStrip"><div class="navZones"><span>← IZQ</span><span>CENTRO</span><span>DER →</span></div><i id="navLeft" class="navDot" hidden>I</i><i id="navRight" class="navDot" hidden>D</i></div><div id="navStatus"><span id="navMode"></span><span id="navL"></span><span id="navR"></span><b id="navResult"></b><span id="navTarget"></span></div>'
   else if(role==='shortcuts')$('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
   else $('app').innerHTML=meter(role)
  }
@@ -270,8 +271,31 @@ function render(){
 function set(id,t){if($(id)&&$(id).textContent!==t)$(id).textContent=t}
 function count(){set('count',writing.length+' caracteres')}
 function msg(t){set('message',t);if($('message'))$('message').hidden=!t}
+function updateNavigation(){
+ const s=state.s,h=s.nav_hands||{},report=state.nav_report
+ const pose={palm:'palma',fist:'puño',v:'V',other:'otra'}
+ const zone={left:'izq',center:'centro',right:'der'}
+ set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas':'Niveles · pinza derecha para Flechas')
+ for(const [k,id,label] of [['left','Left','I'],['right','Right','D']]){
+  const hand=h[k],dot=$('nav'+id)
+  dot.hidden=!hand?.point||s.camera!=='on'
+  if(!dot.hidden){
+   dot.style.left=clamp(hand.point[0]*100,1.2,98.8)+'%'
+   dot.style.top=clamp(hand.point[1]*100,13,87)+'%'
+   dot.classList.toggle('armed',hand.armed)
+  }
+  set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]+(hand.enabled?(hand.armed?' · lista':' · vuelve al centro'):' · inactiva')))
+ }
+ $('navStrip').dataset.nav=s.nav||''
+ const names={arrow_left:'←',arrow_right:'→',window_left:'Mayús + Alt + Esc',window_right:'Alt + Esc',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
+ const results={enviando:'Enviando',enviado:'Enviado',cambio:'Cambio confirmado',sin_cambio:'Enviado · sin cambio de ventana',sin_verificar:'Enviado · sin verificación',rechazado:'Windows rechazó la orden',foco_overlay:'La ayuda tomó el foco'}
+ set('navResult',report?'#'+report.total+' · '+names[report.action]+' · '+results[report.result]:'Sin órdenes')
+ $('navResult').dataset.result=report?.result||''
+ set('navTarget',report?.after||report?.before||'')
+}
 function update(){
  const s=state.s
+ if(role==='navigation'){updateNavigation();return}
  if($('pairInfo')){
   for(const transport of ['wifi','bt'])document.querySelector('[data-act='+transport+']').disabled=s.camera==='starting'
   set('pairInfo',s.code?'Código   '+s.code.match(/.{4}/g).join('  '):s.camera==='on'?'Celular conectado':s.detail||'Selecciona la conexión')

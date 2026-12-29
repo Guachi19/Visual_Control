@@ -108,13 +108,61 @@ class NavigationTests(unittest.TestCase):
     def test_chords_press_and_release_all_keys(self):
         user=Mock()
         def inject(n,batch,size):
-            self.sent=[(x.data.key.vk,x.data.key.flags) for x in batch]
+            self.sent.extend((x.data.key.vk,x.data.key.flags) for x in batch)
             return n
         user.SendInput.side_effect=inject
         with patch.object(ctypes,'windll',Mock(user32=user),create=True):
             for name,keys in CHORDS.items():
+                self.sent=[]
                 send_key(name)
                 self.assertEqual(self.sent,[(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)])
             for arrow,vk in [('Left',37),('Right',39)]:
+                self.sent=[]
                 send_key(arrow)
                 self.assertEqual(self.sent,[(vk,1),(vk,3)])
+
+    def test_hand_diagnostics_show_actual_zone_and_rearm(self):
+        status,_=self.step()
+        self.assertTrue(status['nav_hands']['left']['armed'])
+        self.assertEqual(status['nav_hands']['right']['zone'],'center')
+        status,events=self.step(rx=.9)
+        self.assertEqual(events,[('navigate','window_right')])
+        right=status['nav_hands']['right']
+        self.assertEqual(right['pose'],'palm')
+        self.assertAlmostEqual(right['point'][0],.9)
+        self.assertFalse(right['armed'])
+        status,_=self.step(rp=None)
+        self.assertIsNone(status['nav_hands']['right']['point'])
+
+    @patch('app.bridge.GlobalHotkeys')
+    @patch('app.bridge.Announcer')
+    @patch('app.bridge.Levels')
+    @patch('app.bridge.send_key')
+    @patch('app.bridge.foreground')
+    def test_window_change_and_injection_failure(self,fg,key,*_):
+        s=Session(lambda *_:None)
+        s.select('multimedia')
+        s.hidden=True
+        fg.return_value=(1,'Chrome')
+        s.navigate('window_right')
+        self.assertEqual(s.nav_report['result'],'enviado')
+        fg.return_value=(2,'Bloc de notas')
+        s.check_navigation(s.nav_pending[1])
+        self.assertEqual(s.nav_report['result'],'cambio')
+        self.assertEqual(s.nav_report['after'],'Bloc de notas')
+        s.navigate('app_right')
+        s.check_navigation(s.nav_pending[1])
+        self.assertEqual(s.nav_report['result'],'sin_cambio')
+        key.side_effect=OSError('rechazado')
+        s.navigate('window_left')
+        self.assertEqual(s.nav_report['result'],'rechazado')
+        self.assertEqual(s.nav_total,3)
+        self.assertIsNone(s.nav_pending)
+
+    def test_partial_chord_releases_every_key(self):
+        user=Mock()
+        user.SendInput.side_effect=[2,1,3]
+        with patch.object(ctypes,'windll',Mock(user32=user),create=True):
+            with self.assertRaises(OSError):send_key('app_left')
+        batch=user.SendInput.call_args.args[1]
+        self.assertEqual([(e.data.key.vk,e.data.key.flags) for e in batch],[(9,2),(18,2),(16,2)])

@@ -179,3 +179,18 @@ html[data-role=keyboard] #app{background:linear-gradient(120deg,#343047cf,#22213
 #liveThirds[data-nav$="_left"] span:first-child,#liveThirds[data-nav$="_right"] span:last-child{background:#9c8bee66;color:#fddd37}
 .zones .zoneCenter{flex:1;display:grid;place-content:center;border:1px dashed #9c8bee66;border-radius:12px;color:#c4c2d6;font-size:14px}
 .zones[data-nav$="_left"] [data-act="media:arrow_left"],.zones[data-nav$="_right"] [data-act="media:arrow_right"],.meter[data-nav$="_left"] [data-act="media:arrow_left"],.meter[data-nav$="_right"] [data-act="media:arrow_right"]{background:#9c8bee;color:#201d34}
+
+html[data-role=navigation],html[data-role=navigation] body,html[data-role=navigation] #app{background:transparent;pointer-events:none;user-select:none}
+html[data-role=navigation] #app{padding:0;display:grid;grid-template-rows:minmax(0,1fr) 28px;gap:1px;color:#fff;overflow:hidden}
+#navStrip{position:relative;min-height:0;background:#262632a8;border-top:1px solid #9c8bee99;overflow:hidden}
+.navZones{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.navZones span{display:grid;place-content:center;font-size:12px;letter-spacing:1px;color:#f8f4ffb0;background:#41415233}
+.navZones span+span{border-left:1px dashed #fddd37}
+#navStrip[data-nav$="_left"] span:first-child,#navStrip[data-nav$="_right"] span:last-child{background:#9c8bee70;color:#FDDD37}
+.navDot{position:absolute;display:grid;width:23px;height:23px;place-content:center;border-radius:50%;transform:translate(-50%,-50%);background:#FDDD37;color:#201d34;font:bold 12px sans-serif;box-shadow:0 0 0 2px #14131f}
+#navRight{background:#a7c7f6}
+.navDot.armed{outline:2px solid #a8ffc9;outline-offset:3px}
+#navStatus{background:#242430b8;display:flex;gap:14px;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden;font-size:12px}
+#navMode{color:#e2d9ff;font-weight:700}#navL{color:#FDDD37}#navR{color:#a7c7f6}
+#navResult{color:#fddd37}#navResult[data-result=cambio]{color:#a8ffc9}#navResult[data-result=rechazado]{color:#ffb5b5}#navTarget{overflow:hidden;text-overflow:ellipsis;color:#e3defd;min-width:0;flex:1}
+@media(max-width:950px){#navStatus{gap:6px;font-size:10px;padding:0 6px}#navTarget{display:none}}

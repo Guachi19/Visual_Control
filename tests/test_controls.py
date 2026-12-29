@@ -132,12 +132,12 @@ class ControlTests(unittest.TestCase):
             s.hidden=True
             s.until=4
             s.tick(1)
-            self.assertEqual(s.last_windows,{'volume','brightness'})
+            self.assertEqual(s.last_windows,{'volume','brightness','navigation'})
             s.tick(6)
-            self.assertFalse(s.last_windows)
+            self.assertEqual(s.last_windows,{'navigation'})
             edge.return_value=True
             s.tick(7)
-            self.assertEqual(s.last_windows,{'volume','brightness'})
+            self.assertEqual(s.last_windows,{'volume','brightness','navigation'})
             s.select('keyboard')
             s.tick(8)
             self.assertEqual(s.last_windows,{'keyboard'})

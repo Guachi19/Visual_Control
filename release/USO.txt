@@ -17,3 +17,7 @@ En Multimedia alterna Niveles / Flechas con la pinza derecha índice-pulgar.
 En Flechas, palma izquierda del tercio central a un lado = tecla flecha; derecha en oculto = Alt + Esc.
 V derecha + palma izquierda del centro al lado, en oculto = Alt + Tab. Regresa al centro entre órdenes.
 En Flechas el puntero queda quieto. Los controles de volumen y brillo siguen en Niveles.
+
+En Multimedia oculto, la franja inferior muestra los centros I/D y las órdenes. Aro verde = centro confirmado.
+Si aparece Enviado · sin cambio de ventana, el gesto llegó a Windows pero el foco no cambió.
+Prueba con dos ventanas distintas, no con dos pestañas del mismo navegador.

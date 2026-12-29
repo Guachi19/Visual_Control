@@ -260,6 +260,14 @@ class Thirds:
         self.gate=Hold()
         self.armed=False
 
+    def status(self,hand,shape,enabled):
+        if hand is None:return dict(point=None,pose=None,zone=None,armed=False,enabled=enabled)
+        point=palm_center(hand)
+        x=float(point[0])
+        return dict(point=point.round(4).tolist(),pose=shape,
+                    zone='left' if x<1/3 else 'right' if x>2/3 else 'center',
+                    armed=self.armed and enabled,enabled=enabled)
+
     def update(self,hand,now):
         if hand is None:
             self.gate=Hold()
@@ -315,6 +323,11 @@ class Media:
             self.last_nav,self.nav_at=action,now
             return [('navigate',action)]
         return []
+
+    def diagnostic(self,left,right,left_pose,right_pose,hidden,chord):
+        return dict(left=self.left.status(left,left_pose,self.arrows or chord),
+                    right=self.right.status(right,right_pose,hidden and self.arrows and not chord),
+                    chord=chord)
 
     def flash(self,now):
         return self.last_nav if now-self.nav_at<.8 else None
@@ -429,6 +442,8 @@ class Engine:
         right_hand=p[right] if valid[right] else None
         left_pose,right_pose=(control,main_pose) if main==right else (main_pose,control)
         media_chord=media_mode and hidden and right_pose=='v' and left_pose!='v'
+        if media_mode:
+            data['nav_hands']=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord)
         if control=='v' and not cfg.get('testing') and not media_chord:
             actions+=self.pointer.release()
             if not self.was_control:
@@ -489,6 +504,7 @@ class Engine:
                 actions+=self.media.navigation(left_hand,right_hand,left_pose,right_pose,hidden,now)
                 data.update(ctrl=False,sub='arrows' if self.media.arrows else 'levels',side=self.media.side,
                             nav=self.media.flash(now),app_chord=media_chord,
+                            nav_hands=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord),
                             cursor=self.pointer.pos.tolist() if self.pointer.pos is not None else None)
                 return data,actions
             self.media.reset_navigation()

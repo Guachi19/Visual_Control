@@ -101,6 +101,17 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   dibuja los tres tercios y resalta el sentido de la última orden. Las barras laterales aparecen
   al enviar una orden o acercar el cursor a un borde. Las teclas multimedia anterior, siguiente y
   pausa permanecen disponibles por separado.
+
+  **Diagnóstico en oculto.** Una franja semitransparente ocupa el ancho del monitor, cerca del borde
+  inferior. Los puntos I (amarillo) y D (azul) son los centros de cada palma en las coordenadas
+  normalizadas de la cámara. El aro verde indica que la mano pasó por el centro y está lista.
+  La franja no captura clics ni activa una ventana. El contador aumenta por cada orden emitida.
+  Enviada indica que SendInput aceptó la orden. Cambio confirmado indica que cambió el identificador
+  de la ventana activa. Si el foco no cambia en 650 ms, aparece Enviado · sin cambio de ventana.
+  También se muestran errores de envío. Solo se consulta el título de la ventana en pantalla,
+  sin guardar ni transmitir el título. Alt + Esc y Alt + Tab operan sobre ventanas de Windows.
+  Si se trata de dos pestañas de Chrome en una misma ventana, prueba con dos ventanas separadas.
+
 - Teclado: escribe en el cuadro local o usa «Usar en Windows» y enfoca un campo de otra aplicación.
   Mayús cambia la siguiente letra. 123 alterna entre letras y símbolos. F11 actúa en el modo flotante.
   El teclado flotante envía las teclas a la ventana activa. Prueba primero en el Bloc de notas.

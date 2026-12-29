@@ -34,6 +34,9 @@ def main():
                 from application.desktop.keyboard_dock import keyboard_bounds
                 rect=keyboard_bounds(session.keyboard.area,session.keyboard.side)
                 x,y,ww,hh=(round(v/scale) for v in rect)
+            elif role=='navigation':
+                ww,hh=w,min(126,max(92,h//6))
+                x,y=0,max(0,h-hh-48)
             elif role=='shortcuts':
                 ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12
@@ -42,13 +45,16 @@ def main():
                 x,y=(0 if role=='brightness' else w-ww),(h-hh)//2
             win=webview.create_window('VC · '+role,width=ww,height=hh,min_size=(42,55),
                 x=x,y=y,on_top=True,focus=False,frameless=True,easy_drag=False,resizable=False,**opts)
-        if role=='keyboard':
-            # La transparencia de pywebview activa la ventana al navegar.
-            # Aplicar alfa a la ventana sin cambiar el foco del editor.
+        if role!='main':
+            # Las ayudas flotantes no son candidatas para Alt+Tab ni toman el foco.
             hwnd=ctypes.c_void_p(win.native.Handle.ToInt64())
-            style=u.GetWindowLongW(hwnd,-20)
-            u.SetWindowLongW(hwnd,-20,style | 0x80000 | 0x08000000)
-            u.SetLayeredWindowAttributes(hwnd,0,209,2)
+            style=(u.GetWindowLongW(hwnd,-20) | 0x08000000 | 0x80) & ~0x40000
+            if role in ('keyboard','navigation'):style|=0x80000
+            if role=='navigation':style|=0x20  # WS_EX_TRANSPARENT, paso de clics al escritorio
+            u.SetWindowLongW(hwnd,-20,style)
+            u.SetWindowPos(hwnd,None,0,0,0,0,0x0037)  # marco actualizado sin mover ni activar
+            if role in ('keyboard','navigation'):
+                u.SetLayeredWindowAttributes(hwnd,0,209 if role=='keyboard' else 186,2)
         windows[role]=win
         return win
 

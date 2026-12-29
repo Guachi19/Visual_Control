@@ -3,6 +3,7 @@ import ctypes as c
 from ctypes import wintypes as w
 import threading
 import time
+import sys
 
 KEYS={'Enter':13,'Backspace':8,'Tab':9,'Escape':27,'Delete':46,
       'Left':37,'Right':39,'Up':38,'Down':40,'Home':36,'End':35,
@@ -25,14 +26,23 @@ CHORDS={'window_left':(0x10,0x12,0x1B),'window_right':(0x12,0x1B),
 def send_key(value):
     if value in CHORDS:
         keys=CHORDS[value]
-        events=[(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)]
-        batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag,0,0))) for vk,flag in events))
-        sent=c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))
-        if sent!=len(batch):
-            # Soltar cualquier modificador que haya entrado antes del fallo.
-            releases=(Input*len(keys))(*(Input(1,Payload(key=Key(vk,0,2,0,0))) for vk in reversed(keys)))
-            c.windll.user32.SendInput(len(releases),releases,c.sizeof(Input))
-            raise OSError('Windows rechazó el cambio de ventana.')
+        def inject(events):
+            batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag,0,0))) for vk,flag in events))
+            if c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))!=len(batch):
+                raise OSError('Windows rechazó el cambio de ventana.')
+        try:
+            inject([(vk,0) for vk in keys[:-1]])
+            time.sleep(.025)
+            inject([(keys[-1],0),(keys[-1],2)])
+            # Dar tiempo al shell para procesar Alt+Tab antes de soltar Alt.
+            time.sleep(.09)
+        except OSError:
+            # Incluso si entró solo la primera mitad de la pulsación.
+            try:inject([(vk,2) for vk in reversed(keys)])
+            except OSError:pass
+            raise
+        else:
+            inject([(vk,2) for vk in reversed(keys[:-1])])
         return
     if value in KEYS:
         vk,scan,flag=KEYS[value],0,1 if value in ('Left','Right','Up','Down','Delete','Home','End') else 0
@@ -42,6 +52,18 @@ def send_key(value):
     pair=(Input*2)(*[Input(1,Payload(key=Key(vk,scan,flag|f,0,0))) for f in (0,2)])
     if c.windll.user32.SendInput(2,pair,c.sizeof(Input))!=2:
         raise OSError('Windows rechazó la tecla en la ventana activa.')
+
+def foreground():
+    """Consultar solo la ventana activa. El título se muestra localmente."""
+    if sys.platform!='win32':return (0,'')
+    user=c.windll.user32
+    user.GetForegroundWindow.restype=c.c_void_p
+    hwnd=user.GetForegroundWindow()
+    if not hwnd:return (0,'')
+    buf=c.create_unicode_buffer(180)
+    user.GetWindowTextW(c.c_void_p(hwnd),buf,len(buf))
+    return int(hwnd),buf.value
+
 
 def edge():
     pt=w.POINT()

@@ -10,7 +10,7 @@ from app.state import Mode
 from application.runtime import Runtime
 from application.controls import Shortcut
 from application.desktop.keyboard_dock import KeyboardDock, keyboard_bounds
-from application.desktop.system_io import Levels,edge,send_key
+from application.desktop.system_io import Levels,edge,send_key,foreground
 
 MODES=('mouse','multimedia','keyboard','lsc')
 
@@ -41,6 +41,9 @@ class Session:
         self.testing=False
         self.monitor=False
         self.last_shortcut=None
+        self.nav_report=None
+        self.nav_pending=None
+        self.nav_total=0
         self.configure()
 
     def configure(self):
@@ -194,13 +197,38 @@ class Session:
         elif op=='exit':self.closed=True
 
     def navigate(self,action):
-        if action in ('arrow_left','arrow_right'):
-            send_key('Left' if action.endswith('left') else 'Right')
-        elif self.hidden and action in ('window_left','window_right','app_left','app_right'):
-            send_key(action)
+        switching=action in ('window_left','window_right','app_left','app_right')
+        if action not in ('arrow_left','arrow_right') and not (self.hidden and switching):return
+        key=('Left' if action.endswith('left') else 'Right') if not switching else action
+        before=foreground()
+        self.nav_total+=1
+        self.nav_pending=None
+        self.nav_report=dict(action=action,total=self.nav_total,result='enviando',before=before[1],after='')
+        try:
+            send_key(key)
+        except OSError as exc:
+            self.nav_report.update(result='rechazado',after=str(exc))
+        else:
+            self.nav_report['result']='enviado'
+            if switching:self.nav_pending=(before,time.monotonic()+.65)
+        self.refresh=True
+
+    def check_navigation(self,now):
+        if not self.nav_pending:return
+        before,deadline=self.nav_pending
+        after=foreground()
+        if before[0] and after[0] and before[0]!=after[0]:
+            result='foco_overlay' if after[1].startswith(('VC · ','Visual Control')) else 'cambio'
+            self.nav_report.update(result=result,after=after[1])
+        elif now>=deadline:
+            self.nav_report.update(result='sin_cambio' if before[0] and after[0] else 'sin_verificar',after=after[1])
+        else:return
+        self.nav_pending=None
+        self.refresh=True
 
     def tick(self,now):
         s=self.engine.snapshot()
+        self.check_navigation(now)
         if self.remote and s['camera'] in ('off','error'):
             self.remote=False
             self.hidden=self.typing=self.testing=self.click_panel=False
@@ -213,6 +241,7 @@ class Session:
         windows=set() if self.hidden else {'main'}
         if self.hidden and not self.paused:
             if self.mode=='keyboard' and not self.keyboard.folded:windows.add('keyboard')
+            if self.mode=='multimedia':windows.add('navigation')
             if self.mode=='multimedia' and now<self.until:
                 windows.update(('brightness','volume'))
         # Si Windows ya asignó Ctrl+Alt+V a otra aplicación, conservar una salida visible.
@@ -229,14 +258,16 @@ class Session:
                 self.keyboard_rect=rect
                 self.refresh=True
         else:self.keyboard_rect=None
-        state={'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
+        state={'nav_report':dict(self.nav_report) if self.nav_report else None,'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
                'click_panel':self.click_panel,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
                'message':self.message if now<self.message_until else ''}
         for win in windows:
             changed=state!=getattr(self,'previous',None)
-            if win!='main':
+            if win=='navigation':
+                changed=any(getattr(self,'previous',{}).get(k)!=state[k] for k in ('nav_report','s'))
+            elif win!='main':
                 old=getattr(self,'previous',{})
                 changed=old.get('levels')!=state['levels'] or any(
                     old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side','ctrl','progress','candidate','accepted','letter','nav','app_chord'))
