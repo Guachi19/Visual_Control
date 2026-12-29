@@ -214,7 +214,7 @@ function updateMonitor(s,left,poseName){
  set('livePct',s.ctrl||s.exit_progress!=null?pct+'%':'')
  $('liveProgress').value=pct
  set('liveLast',shortcutSummary(state.last_shortcut))
- const actions={arrow_left:'Flecha ←',arrow_right:'Flecha →',window_left:'Ventana anterior',window_right:'Ventana siguiente',app_left:'Alt + Mayús + Tab',app_right:'Alt + Tab',left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
+ const actions={arrow_left:'Flecha ←',arrow_right:'Flecha →',tab_left:'Pestaña anterior',tab_right:'Pestaña siguiente',app_left:'Alt + Mayús + Tab',app_right:'Alt + Tab',left:'Clic izquierdo',right:'Clic derecho',drag:'Arrastre',release:'Soltar',scrollUp:'Desplazar arriba',scrollDown:'Desplazar abajo',next:'Siguiente pista',prev:'Pista anterior',volume:'Volumen',brightness:'Brillo'}
  const clicks=s.clicks||{left:0,right:0}
  let action=actions[s.action]||'Cursor',detail='Clics · '+clicks.left+' izquierdos · '+clicks.right+' derechos'
  const typing=document.querySelector('[data-act=liveTyping]')
@@ -287,8 +287,8 @@ function updateNavigation(){
   set(k==='left'?'navL':'navR',label+' · '+(!hand?.point?'sin mano':(pose[hand.pose]||'otra')+' · '+zone[hand.zone]+(hand.enabled?(hand.armed?' · lista':' · vuelve al centro'):' · inactiva')))
  }
  $('navStrip').dataset.nav=s.nav||''
- const names={arrow_left:'←',arrow_right:'→',window_left:'Mayús + Alt + Esc',window_right:'Alt + Esc',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
- const results={enviando:'Enviando',enviado:'Enviado',cambio:'Cambio confirmado',sin_cambio:'Enviado · sin cambio de ventana',sin_verificar:'Enviado · sin verificación',rechazado:'Windows rechazó la orden',foco_overlay:'La ayuda tomó el foco'}
+ const names={arrow_left:'←',arrow_right:'→',tab_left:'Pestaña ← · Ctrl + Mayús + Tab',tab_right:'Pestaña → · Ctrl + Tab',app_left:'Mayús + Alt + Tab',app_right:'Alt + Tab'}
+ const results={enviando:'Enviando',enviado:'Enviado',titulo:'Cambió el título',cambio:'Cambio confirmado',sin_cambio:'Enviado · sin cambio de ventana',sin_verificar:'Enviado · sin verificación',rechazado:'Windows rechazó la orden',foco_overlay:'La ayuda tomó el foco'}
  set('navResult',report?'#'+report.total+' · '+names[report.action]+' · '+results[report.result]:'Sin órdenes')
  $('navResult').dataset.result=report?.result||''
  set('navTarget',report?.after||report?.before||'')
@@ -359,7 +359,7 @@ function update(){
     document.querySelector('main [data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
    }
    z.dataset.nav=s.nav||''
-   set('guide',arrows?'Palma izquierda: del tercio central a un lateral. Regresa al centro para repetir. Oculto: derecha cambia ventana; V derecha + izquierda cambia programa.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
+   set('guide',arrows?'Mueve la palma izquierda del centro a un lado para enviar una flecha. En oculto, la derecha cambia de pestaña. Mantén la V derecha y mueve la izquierda para cambiar de programa. Vuelve al centro para repetir.':s.side?'Separar sube, juntar baja. Vuelve al centro para soltar.':'Junta pulgar y medio en un lateral durante ¼ de segundo. Separa las yemas para subir el nivel.')
    set('hardware',state.errors.join(' · '))
   }
   syncMouseModes()

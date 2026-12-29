@@ -93,7 +93,7 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   En Flechas, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
   durante 120 ms y desplázala a un tercio lateral durante 120 ms. Vuelve al centro para cada acción.
   - **Izquierda** envía la tecla ← o → a la ventana activa, igual que los botones de flechas.
-  - **Derecha**, con la app oculta, recorre ventanas con Alt + Esc (Mayús para retroceder).
+  - **Derecha**, con la app oculta, avanza de pestaña con Ctrl + Tab y retrocede con Ctrl + Mayús + Tab.
   - **V derecha + palma izquierda**, en oculto, envía Alt + Tab o Mayús + Alt + Tab para cambiar
     de tarea. Conserva el gesto V + V para mostrar u ocultar la app.
   El cursor se mantiene quieto durante los desplazamientos de Flechas. La pinza derecha permite
@@ -109,8 +109,10 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   Enviada indica que SendInput aceptó la orden. Cambio confirmado indica que cambió el identificador
   de la ventana activa. Si el foco no cambia en 650 ms, aparece Enviado · sin cambio de ventana.
   También se muestran errores de envío. Solo se consulta el título de la ventana en pantalla,
-  sin guardar ni transmitir el título. Alt + Esc y Alt + Tab operan sobre ventanas de Windows.
-  Si se trata de dos pestañas de Chrome en una misma ventana, prueba con dos ventanas separadas.
+  sin guardar ni transmitir el título. Para pestañas, «Cambió el título» indica que cambió el texto
+  de la misma ventana. Si no se puede comprobar, la franja muestra «Enviado · sin verificación».
+  Prueba la palma derecha con ChatGPT y YouTube abiertos en dos pestañas de Chrome. Para volver
+  a Spotify desde Chrome, mantén la V derecha y mueve la palma izquierda como al usar Alt + Tab.
 
 - Teclado: escribe en el cuadro local o usa «Usar en Windows» y enfoca un campo de otra aplicación.
   Mayús cambia la siguiente letra. 123 alterna entre letras y símbolos. F11 actúa en el modo flotante.

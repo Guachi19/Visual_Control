@@ -28,4 +28,4 @@ El ZIP incluye el modelo básico KNN para atajos. La escritura LSC70 completa ne
 
 En Linux con JDK 17, zip y Android SDK 35 con Build Tools 35.0.0, define ANDROID_HOME y ejecuta bash android/build.sh. El resultado queda en android/build/VisualControl.apk. Para conservar la firma entre versiones define VC_KEYSTORE y VC_PASS con tu almacén y contraseña privados. Sin ellos se crea una clave local de desarrollo en el directorio personal. El icono provisional está en android/res/drawable/logo.xml.
 
-En Multimedia, activa Flechas con la pinza derecha índice-pulgar. Usa la palma izquierda desde el tercio central hacia un lado para enviar ← o →. Con Windows en modo oculto, la palma derecha recorre ventanas y V derecha + palma izquierda cambia de tarea como Alt + Tab. Vuelve al centro para repetir.
+En Multimedia, activa Flechas con la pinza derecha índice-pulgar. Usa la palma izquierda desde el tercio central hacia un lado para enviar ← o →. Con Visual Control en modo oculto, la palma derecha recorre pestañas de la ventana activa (Ctrl + Tab o Ctrl + Mayús + Tab) y V derecha + palma izquierda cambia de tarea como Alt + Tab. Vuelve al centro para repetir.

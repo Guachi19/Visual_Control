@@ -247,7 +247,7 @@ class Session:
         elif op=='exit':self.closed=True
 
     def navigate(self,action):
-        switching=action in ('window_left','window_right','app_left','app_right')
+        switching=action in ('tab_left','tab_right','app_left','app_right')
         if action not in ('arrow_left','arrow_right') and not (self.hidden and switching):return
         key=('Left' if action.endswith('left') else 'Right') if not switching else action
         before=foreground()
@@ -267,7 +267,15 @@ class Session:
         if not self.nav_pending:return
         before,deadline=self.nav_pending
         after=foreground()
-        if before[0] and after[0] and before[0]!=after[0]:
+        # Las pestañas de un navegador comparten ventana. El título es solo un indicio.
+        if self.nav_report['action'].startswith('tab_'):
+            same_window=before[0] and before[0]==after[0]
+            if same_window and before[1] and after[1] and before[1]!=after[1]:
+                self.nav_report.update(result='titulo',after=after[1])
+            elif now>=deadline or not same_window:
+                self.nav_report.update(result='sin_verificar',after=after[1])
+            else:return
+        elif before[0] and after[0] and before[0]!=after[0]:
             result='foco_overlay' if after[1].startswith(('VC · ','Visual Control')) else 'cambio'
             self.nav_report.update(result=result,after=after[1])
         elif now>=deadline:

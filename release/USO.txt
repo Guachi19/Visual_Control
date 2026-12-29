@@ -14,13 +14,15 @@ Para volver al mouse pulsa Esc o deja solo la palma izquierda abierta 2 segundos
 Teclado > Usar en Windows conserva el perfil del mouse. Pulsa Ocultar y haz clic en un campo para volver a escribir.
 El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
 En Multimedia alterna Niveles / Flechas con la pinza derecha índice-pulgar.
-En Flechas, palma izquierda del tercio central a un lado = tecla flecha; derecha en oculto = Alt + Esc.
+En Flechas, mueve la palma izquierda del tercio central a un lado para enviar una tecla de flecha.
+En oculto, mueve la palma derecha del centro a la derecha para avanzar de pestaña (Ctrl + Tab)
+o a la izquierda para retroceder (Ctrl + Mayús + Tab).
 V derecha + palma izquierda del centro al lado, en oculto = Alt + Tab. Regresa al centro entre órdenes.
 En Flechas el puntero queda quieto. Los controles de volumen y brillo siguen en Niveles.
 
 En Multimedia oculto, la franja inferior muestra los centros I/D y las órdenes. Aro verde = centro confirmado.
 Si aparece Enviado · sin cambio de ventana, el gesto llegó a Windows pero el foco no cambió.
-Prueba con dos ventanas distintas, no con dos pestañas del mismo navegador.
+Para pestañas, la franja indica si cambió el título dentro de la misma ventana.
 
 Bloqueo e inicio de sesión
 En Multimedia activa el control con Win + L y deja la cámara encendida antes de bloquear.

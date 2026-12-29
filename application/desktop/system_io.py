@@ -19,7 +19,7 @@ class Payload(c.Union):
 class Input(c.Structure):
     _fields_=[('type',w.DWORD),('data',Payload)]
 
-CHORDS={'window_left':(0x10,0x12,0x1B),'window_right':(0x12,0x1B),
+CHORDS={'tab_left':(0x11,0x10,0x09),'tab_right':(0x11,0x09),
         'app_left':(0x10,0x12,0x09),'app_right':(0x12,0x09)}
 
 
@@ -29,8 +29,12 @@ def send_key(value):
         def inject(events):
             batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag,0,0))) for vk,flag in events))
             if c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))!=len(batch):
-                raise OSError('Windows rechazó el cambio de ventana.')
+                raise OSError('Windows rechazó el atajo de navegación.')
         try:
+            if value.startswith('tab_'):
+                # Enviar la combinación completa sin mantener Ctrl entre fotogramas.
+                inject([(vk,0) for vk in keys]+[(vk,2) for vk in reversed(keys)])
+                return
             inject([(vk,0) for vk in keys[:-1]])
             time.sleep(.025)
             inject([(keys[-1],0),(keys[-1],2)])

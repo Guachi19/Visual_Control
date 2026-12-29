@@ -316,7 +316,7 @@ class Media:
         if chord and left_dir:
             action='app_'+left_dir
         elif right_dir:
-            action='window_'+right_dir
+            action='tab_'+right_dir
         elif left_dir:
             action='arrow_'+left_dir
         if action:

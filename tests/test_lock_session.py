@@ -45,7 +45,7 @@ class LockTests(TestCase):
         s.engine.stop.assert_not_called()
         with patch('app.bridge.send_key') as key, patch.object(s, 'navigate') as nav:
             for evt in ('mode:keyboard', ('command', 'toggle_window'), ('transport', 'play'),
-                        ('navigate','window_left'), ('text','x'), {'op':'mode','v':'mouse'},
+                        ('navigate','tab_left'), ('text','x'), {'op':'mode','v':'mouse'},
                         ('adjust','volume',10), ('locked_track','next',s.epoch-1)):
                 s.dispatch(evt)
             key.assert_not_called()
