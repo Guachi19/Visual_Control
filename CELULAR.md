@@ -30,4 +30,8 @@ En Linux con JDK 17, zip y Android SDK 35 con Build Tools 35.0.0, define ANDROID
 
 En Niveles, usa índice y pulgar con los otros tres dedos doblados. Regula brillo con la izquierda en el tercio izquierdo y volumen con la derecha en el derecho. Abre y cierra la mano opuesta para confirmar.
 
-En Multimedia, activa Flechas con la pinza derecha índice-pulgar en el tercio central con los demás dedos extendidos. Usa la palma izquierda desde el tercio central hacia un lado para enviar ← o →. Con Visual Control en modo oculto, la palma derecha recorre pestañas de la ventana activa (Ctrl + Av Pág o Ctrl + Re Pág) y V derecha + palma izquierda cambia de tarea como Alt + Tab. Vuelve al centro para repetir.
+En el tercio central junta pulgar y meñique de la derecha durante 0,18 s y suelta para recorrer Niveles → Flechas → Reproductor. Con Visual Control oculto, Flechas y Reproductor suspenden el mouse gestual. V + M recupera el mouse, V + T abre el teclado y V + D vuelve a Multimedia.
+
+En Reproductor oculto, desplaza la palma izquierda desde el centro para cambiar de pista o ciérrala en el centro para pausar o seguir. La derecha salta 10 segundos si la aplicación lo admite.
+
+En Flechas con la ventana oculta, usa la palma izquierda desde el tercio central hacia un lado para enviar ← o →. Con Visual Control en modo oculto, la palma derecha recorre pestañas de la ventana activa (Ctrl + Av Pág o Ctrl + Re Pág) y V derecha + palma izquierda cambia de tarea como Alt + Tab. Vuelve al centro para repetir.

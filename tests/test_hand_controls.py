@@ -103,7 +103,7 @@ class HandTests(unittest.TestCase):
         hotkeys.return_value.can_hide=False
         session=Session(lambda *_:None)
         self.addCleanup(session.voice.close)
-        for expected in ({'shortcuts'},{'main'}):
+        for expected in ({'shortcuts','keyboard'},{'main'}):
             session.dispatch(('command','toggle_window'))
             session.tick(0)
             self.assertEqual(session.last_windows,expected)

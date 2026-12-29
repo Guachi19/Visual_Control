@@ -294,9 +294,26 @@ class Thirds:
 
 class Media:
     """Al separar yemas, fija el lado de inicio hasta salir del ajuste."""
-    def __init__(self):
-        self.arrows=False
+    MODES=('levels','arrows','player')
+
+    def __init__(self,sub='levels'):
         self.pinched=False
+        self.switch_hold=Hold()
+        self.missing_since=None
+        self.select(sub)
+
+    @property
+    def arrows(self):
+        return self.sub=='arrows'
+
+    @arrows.setter
+    def arrows(self,value):
+        self.select('arrows' if value else 'levels')
+
+    def select(self,sub=None):
+        if sub is None:sub=self.MODES[(self.MODES.index(self.sub)+1)%len(self.MODES)]
+        if sub not in self.MODES:return
+        self.sub=sub
         self.reset_levels()
         self.reset_navigation()
 
@@ -306,31 +323,50 @@ class Media:
         self.context=None
         self.last_nav=None
         self.nav_at=0
+        self.play_until=None
+        self.play_hold=Hold()
 
     def navigation(self,left,right,left_pose,right_pose,hidden,now):
-        chord=hidden and right_pose=='v' and left_pose!='v'
-        context=(self.arrows,hidden,chord)
+        chord=hidden and right_pose=='v' and left_pose=='palm'
+        context=(self.sub,hidden,chord)
         if self.context!=context:
             self.reset_navigation()
             self.context=context
-        # Los atajos de letras y las pinzas no se confunden con desplazamientos.
-        left_dir=self.left.update(left if left_pose=='palm' and (self.arrows or chord) else None,now)
-        right_dir=self.right.update(right if hidden and self.arrows and right_pose=='palm' and not chord else None,now)
-        action=None
+        player=self.sub=='player' and not chord
+        use_left=left_pose=='palm'
+        use_right=right_pose=='palm' and not chord and (player or hidden)
+        left_dir=self.left.update(left if use_left else None,now)
+        right_dir=self.right.update(right if use_right else None,now)
+        event=None
         if chord and left_dir:
-            action='app_'+left_dir
+            event=('navigate','app_'+left_dir)
+        elif player:
+            if left_dir:
+                event=('transport','prev' if left_dir=='left' else 'next')
+            elif right_dir:
+                event=('transport','rewind' if right_dir=='left' else 'forward')
+            # Una mano tarda varios fotogramas en pasar de palma abierta a puño.
+            centered=left is not None and 1/3<=palm_center(left)[0]<=2/3
+            if event or not centered:
+                self.play_until=None
+            elif self.left.armed:
+                self.play_until=now+.55
+            ready=self.play_until is not None and now<=self.play_until
+            if self.play_hold.get('fist' if ready and left_pose=='fist' else None,now,.12):
+                event=('transport','play')
+                self.play_until=None
         elif right_dir:
-            action='tab_'+right_dir
+            event=('navigate','tab_'+right_dir)
         elif left_dir:
-            action='arrow_'+left_dir
-        if action:
-            self.last_nav,self.nav_at=action,now
-            return [('navigate',action)]
+            event=('navigate','arrow_'+left_dir)
+        if event:
+            self.last_nav,self.nav_at=event[1],now
+            return [event]
         return []
 
     def diagnostic(self,left,right,left_pose,right_pose,hidden,chord):
-        return dict(left=self.left.status(left,left_pose,self.arrows or chord),
-                    right=self.right.status(right,right_pose,hidden and self.arrows and not chord),
+        return dict(left=self.left.status(left,left_pose,self.sub!='levels' or chord),
+                    right=self.right.status(right,right_pose,(self.sub=='player' or hidden and self.arrows) and not chord),
                     chord=chord)
 
     def flash(self,now):
@@ -359,24 +395,32 @@ class Media:
             if reach<.18*np.linalg.norm(p[5]-p[17]):return None
         return float(pinch_ratios(hand,size)[0])
 
+    def switch(self,right,size,now):
+        r=pinch_ratios(right,size) if right is not None else None
+        if r is None:
+            if self.missing_since is None:self.missing_since=now
+            if now-self.missing_since>.35:self.pinched=False
+        else:
+            self.missing_since=None
+            if r[3]>.43:self.pinched=False
+        contact=(r is not None and 1/3<=palm_center(right)[0]<=2/3 and
+                 r[3]<.26 and min(r[:2])>.33 and pose(right,size) not in ('fist','v'))
+        held=self.switch_hold.get('switch' if contact else None,now,.18)
+        self.busy=bool(contact or self.pinched)
+        if held and not self.pinched:
+            self.pinched=True
+            return True
+        return False
+
     def update(self,left,right,size,now,step,*,allow_toggle=True):
         self.busy=False
         if self.side is None and not self.wait_release and allow_toggle:
-            r=pinch_ratios(right,size) if right is not None else None
-            if r is None or r[0]>.43:self.pinched=False
-            if (r is not None and 1/3<=palm_center(right)[0]<=2/3 and
-                    r[0]<.23 and min(r[1:])>.28 and not self.pinched and
-                    sum((extended_fingers(right,size) or [])[1:])>=2):
-                self.pinched=True
-                self.arrows=not self.arrows
-                self.reset_levels()
-                self.reset_navigation()
+            if self.switch(right,size,now):
+                self.select()
                 self.busy=True
-                return [('overlay',)]
-            if self.pinched:
-                self.busy=True
-                return []
-        if self.arrows:return []
+                return [('submode',self.sub)]
+            if self.busy:return []
+        if self.sub!='levels':return []
         a=self._aperture(left,size,True)
         b=self._aperture(right,size,False)
         if self.wait_release:
@@ -443,9 +487,9 @@ class Engine:
         actions=self.pointer.release()
         self.pointer=PalmPointer()
         self.writer=Writer()
-        arrows=self.media.arrows if mode=='multimedia' and self.mode in (None,'multimedia') else False
-        self.media=Media()
-        self.media.arrows=arrows
+        latched=self.media.pinched
+        self.media=Media(self.media.sub)
+        self.media.pinched=latched
         self.mode=mode
         self.writing=False
         self.capturing=False
@@ -479,7 +523,7 @@ class Engine:
             actions+=self.reset(mode)
             self.writing=writing
         data=dict(ctrl=control=='v' and not cfg.get('testing'),control=control,main_pose=main_pose,
-                  letter=None,static=None,sub='arrows' if mode=='multimedia' and self.media.arrows else 'levels',side=None,
+                  letter=None,static=None,sub=self.media.sub,side=None,
                   detail='',point=point,
                   size=size.tolist(),screen=list(screen),cursor=None)
         if writing and control=='palm' and hand is None:
@@ -496,16 +540,14 @@ class Engine:
         left_hand=p[left] if valid[left] else None
         right_hand=p[right] if valid[right] else None
         left_pose,right_pose=(control,main_pose) if main==right else (main_pose,control)
-        media_chord=media_mode and hidden and right_pose=='v' and left_pose!='v' and not self.media.side
+        media_chord=media_mode and hidden and right_pose=='v' and left_pose=='palm' and not self.media.side
         if media_mode:
             data['nav_hands']=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord)
         if control=='v' and not cfg.get('testing') and not media_chord and not (media_mode and self.media.side):
             actions+=self.pointer.release()
             if not self.was_control:
                 self.writer=Writer()
-                arrows=self.media.arrows
-                self.media=Media()
-                self.media.arrows=arrows
+                self.media=Media(self.media.sub)
                 if self.lsc:self.lsc.reset()
             self.was_control=True
             # Atajos de una postura. El estabilizador temporal se reserva para escritura.
@@ -549,27 +591,36 @@ class Engine:
             if self.lsc:self.lsc.reset()
             self.cooldown=now+.25
         if now<getattr(self,'cooldown',0):return data,actions
+        if (hidden and mode in ('home','mouse','keyboard') and
+                not cfg.get('keyboard_open') and not cfg.get('testing')):
+            if self.media.switch(right_hand,size,now):
+                actions.append(('enter_media',))
+            if self.media.busy:
+                actions+=self.pointer.release()
+                return data,actions
         if media_mode:
             if not media_chord:
                 actions+=self.media.update(left_hand,right_hand,size,now,cfg['volume_step'])
                 if self.media.busy:
                     actions+=self.pointer.release()
                     self.media.reset_navigation()
-                    data.update(ctrl=False,sub='arrows' if self.media.arrows else 'levels',
+                    data.update(ctrl=False,sub=self.media.sub,
                                 side=self.media.side,nav_hands=self.media.diagnostic(
                                     left_hand,right_hand,left_pose,right_pose,hidden,False))
                     return data,actions
-            if self.media.arrows or media_chord:
+            # El panel visible siempre conserva el puntero. En oculto una sola
+            # máquina consume las palmas y los puños por cada fotograma.
+            if hidden and (self.media.sub!='levels' or media_chord):
                 actions+=self.pointer.release()
                 actions+=self.media.navigation(left_hand,right_hand,left_pose,right_pose,hidden,now)
-                data.update(ctrl=False,sub='arrows' if self.media.arrows else 'levels',side=self.media.side,
+                data.update(ctrl=False,sub=self.media.sub,side=None,
                             nav=self.media.flash(now),app_chord=media_chord,
                             nav_hands=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord),
                             cursor=self.pointer.pos.tolist() if self.pointer.pos is not None else None)
                 return data,actions
             self.media.reset_navigation()
         if mode in ('mouse','keyboard','multimedia','home') or (mode=='lsc' and not writing):
-            wheel=mode in ('mouse','home')
+            wheel=mode in ('mouse','home','multimedia','keyboard')
             if palm:
                 shapes=(control,main_pose) if main==right else (main_pose,control)
                 actions+=self.pointer.track(pointer_hand,shapes,size,screen,cfg,now,wheel)
@@ -577,7 +628,7 @@ class Engine:
                 actions+=self.pointer.update(hand,size,screen,cfg,wheel=wheel)
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
-                data.update(sub='arrows' if self.media.arrows else 'levels',side=self.media.side)
+                data.update(sub=self.media.sub,side=self.media.side)
         elif mode=='cad':
             if hand is not None and pinch_ratios(hand,size)[0]<.30:
                 point=hand[8,:2].copy()

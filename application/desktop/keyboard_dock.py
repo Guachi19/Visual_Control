@@ -22,8 +22,13 @@ def work_area():
     return 0, 0, 1920, 1080
 
 
-def keyboard_bounds(area, side):
+def keyboard_bounds(area, side, folded=False):
     left, top, right, bottom = area
+    if folded:
+        # El área física de la ventana se reduce al tirador, el resto deja pasar clics.
+        dpi = c.windll.user32.GetDpiForSystem()/96 if sys.platform == 'win32' else 1
+        w, h = min(right-left, round(156*dpi)), min(bottom-top, round(56*dpi))
+        return [left+(right-left-w)//2, bottom-h, w, h]
     height = round((bottom-top)*.39)
     return [left, top if side=='top' else bottom-height, right-left, height]
 
@@ -141,6 +146,13 @@ class KeyboardDock:
         self.side = 'bottom'
         self.due = self.ignore_until = 0
         self.pressed = False
+
+    def expand(self):
+        self.token += 1
+        self.folded = False
+        self.click = None
+        self.due = 0
+        self.area = work_area()
 
     def fold(self, now):
         self.token += 1

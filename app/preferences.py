@@ -18,7 +18,7 @@ DEFAULTS = {
     "mouse_smoothing": 0.30,
     "fps": 45, "area_x": .5, "area_y": .5, "resume": True,
     "dominant": "right", "clicks": "middle_ring", "click_layout": 2, "overlay_seconds": 3,
-    "lock_media": False,
+    "lock_media": False, "keyboard_auto": True,
     "volume_step": 5,
     "cad_step": 5,
     "lsc_confidence": 0.75,

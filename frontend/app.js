@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id)
 const role=window.VC_ROLE||document.documentElement.dataset.role
 document.documentElement.dataset.role=role
 const names={mouse:'Mouse',multimedia:'Multimedia',keyboard:'Teclado',lsc:'LSC'}
-const help={mouse:'Cursor, clics y dibujo',multimedia:'Brillo, volumen y reproducción',keyboard:'Teclado en pantalla',lsc:'Escritura por señas'}
+const help={mouse:'Cursor, clics y dibujo',multimedia:'Brillo, volumen y reproducción',keyboard:'Teclado en pantalla',lsc:'Experimental · escritura por señas'}
 const symbols={
 logo:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="4"/><path d="M3 7V3h4M17 21h4v-4"/>',
 back:'<path d="M20 12H4m7-7-7 7 7 7"/>',right:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
@@ -52,7 +52,7 @@ const check=(k,label)=>'<label class="row"><input type="checkbox" data-cfg="'+k+
 function title(h,p,action=''){return '<div class="between title"><div><h1>'+h+'</h1><p>'+p+'</p></div>'+action+'</div>'}
 const shortcuts=()=>['M Mouse','D Multimedia','T Teclado','L LSC','V Mostrar / ocultar','P Pausa'].map(t=>'<span><kbd>'+t[0]+'</kbd> '+t.slice(2)+'</span>').join(' ')
 function home(){
- return title('¿Qué quieres controlar?','Elige un modo o forma una V con la mano de control para usar los atajos.')+
+ return title('Configura tus controles','El mouse está activo aquí. En oculto usa V + M para apuntar, V + T para escribir y V + D para Multimedia.')+
  '<div class="tiles">'+Object.keys(names).map((k,i)=>btn('mode:'+k,art(k)+'<span><b>'+names[k]+'</b><small>'+help[k]+'</small></span><span class="combo">V + '+('MDTL'[i])+'</span>','tile')).join('')+'</div>'
 }
 function lsc(){
@@ -75,15 +75,16 @@ function deck(){
  '</div></div>'
 }
 function keyboard(){
- return title('Teclado','En Windows, pulsa Ocultar y selecciona otro campo para volver a escribir.',btn('hide','Usar en Windows','primary'))+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
+ return title('Teclado','En oculto, pulsa la pestaña inferior o arrástrala hacia arriba.',btn('hide','Usar en Windows','primary'))+
+ '<div class="keyboardPrefs">'+check('keyboard_auto','Abrir al hacer clic en un campo de texto')+mouseModes()+'</div>'+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
 }
 function meter(k){
  const arrows=state.s.sub==='arrows',left=k==='brightness'
- return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Enviar flecha':'Flechas')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
+ return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right'):'⇄','',arrows?'Enviar flecha':'Cambiar control multimedia')+btn('hide',icon('logo'),'','Mostrar Visual Control'))+'</section>'
 }
 function media(){
- return title('Multimedia','Izquierda para el brillo · Derecha para el volumen',btn('media:toggle','Flechas'))+
- '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Con los otros dedos extendidos, junta índice y pulgar derechos en el centro para alternar Niveles y Flechas. En Flechas el cursor queda quieto. Oculta la ventana y acerca el cursor a cualquier borde lateral para recuperar las barras.</p>'
+ return title('Multimedia','Elige el control que usarás al ocultar la app.','<div class="mediaModes">'+btn('media:levels','Niveles')+btn('media:arrows','Flechas')+btn('media:player','Reproductor')+'</div>')+
+ '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Junta pulgar y meñique derechos en el centro con los otros tres dedos extendidos. Suelta para repetir. En oculto, Flechas y Reproductor reservan las manos. V + M recupera el mouse y V + T abre el teclado.</p>'
 }
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
@@ -197,7 +198,7 @@ function updateMonitor(s,left,poseName){
  const thirds=mode==='multimedia'
  $('liveThirds').hidden=!visible||!thirds
  $('liveThirds').dataset.nav=s.nav||(s.side==='brightness'?'level_left':s.side==='volume'?'level_right':'')
- const labels=s.sub==='arrows'||s.app_chord?['← IZQ','CENTRO','DER →']:['BRILLO','CENTRO','VOLUMEN']
+ const labels=s.sub==='player'&&!s.app_chord?['ANTERIOR','CENTRO','SIGUIENTE']:s.sub==='arrows'||s.app_chord?['← IZQ','CENTRO','DER →']:['BRILLO','CENTRO','VOLUMEN']
  $('liveThirds').querySelectorAll('span').forEach((el,i)=>el.textContent=labels[i])
  const point=visible&&!paused&&!s.ctrl&&!writingNow&&!thirds
  $('liveArea').hidden=!point
@@ -226,9 +227,9 @@ function updateMonitor(s,left,poseName){
  $('liveTransport').hidden=mode!=='multimedia'||paused
  if(mode==='multimedia'){
   const pctText=k=>state.levels[k]==null?'—':state.levels[k]+'%'
-  action=actions[s.nav]||actions[s.side]||(s.app_chord?'Cambiar programa':s.sub==='arrows'?'Flechas':'Niveles')
-  detail=s.sub==='arrows'?'Izquierda · centro → lateral · vuelve al centro':'Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
-  $('liveTransport').lastElementChild.textContent=s.sub==='arrows'?'Niveles':'Flechas'
+  action=transportLabel[s.nav]||actions[s.nav]||actions[s.side]||(s.app_chord?'Cambiar programa':s.sub==='arrows'?'Flechas':s.sub==='player'?'Reproductor':'Niveles')
+  detail=s.sub==='player'?'Izquierda · pista / Derecha · 10 s':s.sub==='arrows'?'Izquierda · flecha / Derecha · pestaña':'Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
+  $('liveTransport').lastElementChild.textContent=s.sub==='arrows'?'Reproductor':s.sub==='player'?'Niveles':'Flechas'
  }else if(mode==='lsc'){
   action='Seña · '+(s.ctrl?'—':s.letter||'—').toUpperCase()+'   ·   '+(s.frames||0)+'/6'
   detail=writingNow?(s.exit_progress!=null?$('gate').textContent:writing.slice(-50)||$('gate').textContent):'Vista previa · '+(s.static||'—').toUpperCase()
@@ -259,6 +260,13 @@ function render(){
   if(mode==='lsc'){$('editor').value=writing;count()}
  }else{
   $('app').className='floating'
+  if(role==='keyboard'){
+   $('app').dataset.folded=String(!!state.folded)
+   if(state.folded){
+    $('app').innerHTML=btn('open_keyboard',icon('keyboard')+'Teclado'+icon('right'),'pullTab','Mostrar teclado · V + T')
+    return
+   }
+  }
   if(role==='keyboard')$('app').innerHTML='<div class="between floatbar">'+
    '<div class="row keyboardBrand">'+icon('keyboard')+'<b>Teclado</b><span id="cursorMode"></span></div>'+
    '<small id="keyboardNote">Oculta el teclado y haz clic en otro campo para escribir allí.</small>'+
@@ -273,14 +281,32 @@ function render(){
 function set(id,t){if($(id)&&$(id).textContent!==t)$(id).textContent=t}
 function count(){set('count',writing.length+' caracteres')}
 function msg(t){set('message',t);if($('message'))$('message').hidden=!t}
+const transportLabel={play:'Reproducir / pausar',next:'Siguiente pista',prev:'Pista anterior',rewind:'−10 s',forward:'+10 s'}
+function updateSources(){
+ const sel=$('source')
+ if(!sel)return
+ const p=state.player||{sources:[],source:''}
+ const ids=[...new Set([...p.sources,p.source].filter(Boolean))]
+ const sig=JSON.stringify(ids)
+ if(sel.dataset.ids!==sig){
+  sel.dataset.ids=sig
+  sel.replaceChildren(new Option('Automático · Windows',''))
+  for(const id of ids)sel.add(new Option(id,id))
+ }
+ if(sel.value!==p.source)sel.value=p.source
+}
+document.addEventListener('change',e=>{
+ if(e.target.id==='source')send('player_source',e.target.value)
+})
 function updateNavigation(){
  const s=state.s,h=s.nav_hands||{},report=state.nav_report
- const pose={palm:'palma',fist:'puño',v:'V',other:'otra'}
+ const pose={index:'índice',palm:'palma',fist:'puño',v:'V',other:'otra'}
  const zone={left:'izq',center:'centro',right:'der'}
- const levels=s.sub!=='arrows'&&!s.app_chord
- const labels=levels?['BRILLO · I','CENTRO','VOLUMEN · D']:['← IZQ','CENTRO','DER →']
+ const player=s.sub==='player'&&!s.app_chord
+ const levels=!player&&s.sub!=='arrows'&&!s.app_chord
+ const labels=player?['ANTERIOR · −10 s','CENTRO','SIGUIENTE · +10 s']:levels?['BRILLO · I','CENTRO','VOLUMEN · D']:['← IZQ','CENTRO','DER →']
  document.querySelectorAll('.navZones span').forEach((el,i)=>el.textContent=labels[i])
- set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas':'Niveles · pinza central para Flechas')
+ set('navMode',s.camera!=='on'?'Cámara inactiva':s.app_chord?'V derecha · programas':s.sub==='arrows'?'Flechas · V + M para mouse':player?'Reproductor · V + M para mouse':'Niveles')
  for(const [k,id,label] of [['left','Left','I'],['right','Right','D']]){
   const hand=h[k],dot=$('nav'+id)
   dot.hidden=!hand?.point||s.camera!=='on'
@@ -301,6 +327,10 @@ function updateNavigation(){
  set('navResult',report?'#'+report.total+' · '+names[report.action]+' · '+results[report.result]:'Sin órdenes')
  $('navResult').dataset.result=report?.result||''
  set('navTarget',levels?'':report?.after||report?.before||'')
+ if(player){
+  set('navTarget',state.player?.source||'Automático')
+  set('navResult',state.player?.error||transportLabel[s.nav]||'Izq · pista   /   Der · 10 s')
+ }
  if(levels){
   const value=state.levels[s.side]
   const hint=s.side==='volume'?'Volumen · confirma con la izquierda':'Brillo · confirma con la derecha'
@@ -327,10 +357,11 @@ function update(){
   $('app').dataset.sub=s.sub||'levels'
   $('app').innerHTML=meter(role)
  }
+ if(role==='keyboard'&&state.folded)return
  if(role==='keyboard'){
   set('cursorMode',({normal:'Lineal',tablet:'Tableta',ink:'Dibujo'})[state.cfg.mouse_backend])
   set('dockMove',state.dock==='top'?'Mover abajo':'Mover arriba')
-  set('keyboardNote',state.message||'Oculta el teclado y haz clic en otro campo para escribir allí.')
+  set('keyboardNote',state.message||(state.cfg.keyboard_auto?'Oculta el teclado y haz clic en otro campo para escribir allí.':'Pulsa la pestaña o usa V + T para volver a abrir el teclado.'))
  }
  if(role==='shortcuts')set('feedback',s.ctrl?(s.detail||feedback):'Ctrl + Alt + V no disponible')
  if(role==='main'){
@@ -344,7 +375,7 @@ function update(){
   const pointing=palm&&!writing&&!s.ctrl
   set('controlhand',pointing?'Izquierda · cursor · '+poseName(left?s.control:s.main_pose):
     'Control · '+ctrlName+' · '+(writing&&!s.control?'esperando puño o palma':poseName(s.control)))
-  set('primaryhand',pointing?'Derecha · '+(mode==='multimedia'?'niveles':'clic derecho')+' · '+poseName(left?s.main_pose:s.control):
+  set('primaryhand',pointing?'Derecha · clic derecho · '+poseName(left?s.main_pose:s.control):
     (writing?'LSC':'Principal')+' · '+primaryName+' · '+poseName(s.main_pose))
   if(mode==='multimedia'&&s.sub==='levels'&&!s.ctrl){
    set('controlhand',s.side==='volume'?'Izquierda · confirmar':'Izquierda · brillo')
@@ -369,16 +400,23 @@ function update(){
   }
   if(mode==='mouse'&&!state.monitor){paint();updateMouse(s,left,poseName)}
   if(mode==='multimedia'){
-   const arrows=s.sub==='arrows'
+   const sub=s.sub||'levels',arrows=sub==='arrows',player=sub==='player'
    const z=$('zones')
-   if(z.dataset.sub!==String(arrows)){
-    z.dataset.sub=String(arrows);z.className=arrows?'zones':''
-    z.innerHTML=arrows?btn('media:arrow_left',icon('back')+'Izquierda')+'<span class="zoneCenter">Centro</span>'+btn('media:arrow_right',icon('right')+'Derecha'):art('multimedia')
-    document.querySelector('main [data-act="media:toggle"]').textContent=arrows?'Volver a niveles':'Usar flechas'
+   if(z.dataset.sub!==sub){
+    z.dataset.sub=sub;z.className=arrows?'zones':player?'sourcePanel':''
+    z.innerHTML=arrows?btn('media:arrow_left',icon('back')+'Izquierda')+'<span class="zoneCenter">Centro</span>'+btn('media:arrow_right',icon('right')+'Derecha'):player?
+      '<div class="row"><select id="source" aria-label="Reproductor"></select>'+btn('media:list','Actualizar')+'</div><div class="row seek">'+btn('media:rewind','−10 s')+btn('media:forward','+10 s')+'</div>':art('multimedia')
+    for(const b of document.querySelectorAll('.mediaModes button'))b.setAttribute('aria-pressed',String(b.dataset.act==='media:'+sub))
    }
+   updateSources()
    z.dataset.nav=s.nav||''
-   set('guide',arrows?'Mueve la palma izquierda del centro a un lado para enviar una flecha. En oculto, la derecha cambia de pestaña. Mantén la V derecha y mueve la izquierda para cambiar de programa. Vuelve al centro para repetir.':s.side?'Separa para subir o acerca para bajar. Abre y cierra la '+(s.side==='brightness'?'derecha':'izquierda')+' para fijar. Retira la mano que ajusta para cancelar.':'En tu tercio lateral, dobla medio, anular y meñique. Ajusta con índice y pulgar. Confirma cerrando la otra mano.')
-   set('hardware',state.errors.join(' · '))
+   const move='En oculto, mueve la palma desde el centro. '
+   const guide=player?move+'Izquierda para cambiar pista, derecha para saltar 10 s. Cierra la izquierda desde el centro para pausar o seguir.':
+    arrows?move+'Izquierda para flechas, derecha para pestañas. Vuelve al centro para repetir.':
+    s.side?'Separa para subir o acerca para bajar. Abre y cierra la '+(s.side==='brightness'?'derecha':'izquierda')+' para fijar. Retira la mano que ajusta para cancelar.':
+    'Izquierda para brillo, derecha para volumen. En tu tercio lateral dobla los tres últimos dedos y ajusta con índice y pulgar. Confirma con el puño opuesto.'
+   set('guide',guide)
+   set('hardware',[...state.errors,player&&state.player?.error].filter(Boolean).join(' · '))
   }
   syncMouseModes()
   updateMonitor(s,left,poseName)
@@ -409,7 +447,7 @@ window.receive=d=>{
  const sub=state?.s.sub
  state=d
  syncLockMedia()
- if(mode!==d.mode||!$('app').children.length||(['brightness','volume'].includes(role)&&sub!==d.s.sub)){mode=d.mode;render()}
+ if((role==='keyboard'&&$('app').dataset.folded!==String(!!d.folded))||mode!==d.mode||!$('app').children.length||(['brightness','volume'].includes(role)&&sub!==d.s.sub)){mode=d.mode;render()}
  update()
 }
 function positionArea(rect){
@@ -447,6 +485,12 @@ function levelMove(e){
  if(n!==drag.last){send('multimedia',{key:drag.level,value:n});drag.last=n}
 }
 document.addEventListener('pointerdown',e=>{
+ const tab=e.target.closest('.pullTab')
+ if(tab){
+  tab.setPointerCapture(e.pointerId)
+  drag={tab,y:e.screenY}
+  return
+ }
  if(e.target.closest('[data-key]')||(role==='keyboard'&&e.target.closest('button')))e.preventDefault()
  const el=e.target.closest('.rail,#rect')
  if(!el)return
@@ -460,6 +504,10 @@ document.addEventListener('pointerdown',e=>{
 })
 document.addEventListener('pointermove',e=>{
  if(!drag)return
+ if(drag.tab){
+  if(drag.y-e.screenY>12){drag=null;send('open_keyboard')}
+  return
+ }
  if(drag.level)return levelMove(e)
  const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y
  const cam=$('cam')
@@ -549,7 +597,7 @@ document.addEventListener('click',e=>{
   changeCfg({mouse_backend:v})
   syncMouseModes()
  }
- if(['camera','pause','hide','fold_keyboard','move_keyboard'].includes(op))send(op)
+ if(['camera','pause','hide','open_keyboard','fold_keyboard','move_keyboard'].includes(op))send(op)
  if(op==='media')send('multimedia',v)
  if(op==='phone'){
   if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')
@@ -584,7 +632,7 @@ document.addEventListener('click',e=>{
   if(!window.speechSynthesis)return alert('Esta vista no tiene voz instalada.')
   speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(writing);u.lang='es-CO';speechSynthesis.speak(u)
  }
- if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
+ if(op==='commands')modal('Ctrl gestual','<p>Haz la V con la '+(state.cfg.dominant==='right'?'izquierda':'derecha')+'. Separa índice y medio, dobla anular y meñique. Muestra la letra con la otra mano, sin cruzarlas. Suelta la V antes del siguiente comando.</p><div class="row wrap">'+shortcuts()+'</div><p>En oculto, V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve a Multimedia. Junta pulgar y meñique derechos en el centro y suelta para cambiar entre Niveles, Flechas y Reproductor.</p><p>Ctrl + Alt + V muestra la ventana. Ctrl + Alt + 0 pausa las acciones. Al escribir en LSC se suspenden los atajos gestuales. Esc devuelve el mouse.</p>')
  if(op==='report'){send('clear_files');modal('Comunidad','<select id="cat">'+['Reseña','Corrección de reconocimiento','Soporte de entrenamiento','Sugerencia','Reporte de bug'].map(c=>'<option>'+c+'</option>').join('')+'</select><input id="subject" type="text" maxlength="120" placeholder="Título"><textarea id="desc" rows="5" maxlength="5000" placeholder="Describe lo que ocurrió"></textarea><div class="row">'+btn('attach','Adjuntar')+btn('clear_files','Quitar archivos')+'</div><small id="files">Sin adjuntos</small><small>Solo el borrador local guarda archivos. GitHub recibe título y texto. No incluyas datos privados.</small><div class="row">'+btn('draft','Guardar local')+btn('github','Abrir en GitHub','primary')+'</div>')
  }
  if(op==='attach'||op==='clear_files')send(op)

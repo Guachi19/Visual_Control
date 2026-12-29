@@ -69,9 +69,13 @@ class KeyboardTests(unittest.TestCase):
     @patch('app.bridge.send_key')
     def test_fold_select_input_reopen_and_type(self,send):
         token=self.dock.token
+        self.s.dispatch({'op':'open_keyboard'})
+        self.assertFalse(self.dock.folded)
         self.s.dispatch({'op':'fold_keyboard'})
         self.s.tick(2)
-        self.assertEqual(self.s.last_windows,set())
+        self.assertEqual(self.s.last_windows,{'keyboard'})
+        self.assertTrue(self.dock.folded)
+        self.assertLess(self.s.keyboard_rect[2],300)
         self.assertEqual(self.s.engine.mode,'keyboard')
         self.assertEqual(self.s.engine.settings['mouse_backend'],'tablet')
         self.s.dispatch(dict(op='key',v='x'))

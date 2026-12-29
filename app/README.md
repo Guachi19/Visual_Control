@@ -41,10 +41,13 @@ en **Ajustes** y en el panel **Celular** del PC. La elección se guarda y se apl
 
 ## Teclado sobre Windows
 
-1. Inicia la cámara, elige **Teclado → Usar en Windows** y pulsa **Ocultar** en el teclado.
-2. Apunta a un campo de texto y haz clic con el puño izquierdo o el mouse físico. Al detectar el campo,
-   el teclado se abre sin cambiar el perfil del cursor. Pulsa las teclas con el mouse gestual.
-3. Para cambiar de campo pulsa **Ocultar** de nuevo. **Volver** recupera la ventana de Visual Control.
+1. Inicia la cámara y oculta la ventana con **V + V** desde Inicio, Mouse, Multimedia o Teclado.
+2. Pulsa la pestaña inferior, arrástrala hacia arriba o haz **V + T**. El mouse conserva su perfil.
+3. Pulsa **Ocultar** para recoger el teclado. Por defecto, al hacer clic en un campo de texto
+   con el puño izquierdo o el mouse físico, el teclado vuelve a abrirse si Windows reconoce el campo.
+   Puedes desactivar esa opción en Teclado. **Volver** muestra la ventana principal.
+4. Flechas y Reproductor reservan los gestos para Multimedia. **V + T** sale de esos controles
+   y abre el teclado. **V + M** recupera el mouse con el teclado recogido.
 
 El teclado semitransparente ocupa todo el ancho y el 39 % de la altura útil del monitor principal.
 Cambia de borde al acercarse la línea de escritura. La detección consulta la posición del cursor
@@ -92,18 +95,27 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
   Dobla medio, anular y meñique durante 0,2 s. La distancia inicial entre índice y pulgar conserva el nivel actual.
   Sepáralos para subir o acércalos para bajar. Abre la otra mano y cierra el puño para fijar el valor sin hacer clic en Windows.
   Retira la mano que regula durante más de medio segundo sin confirmar para cancelar. Suelta la postura antes de repetir.
-  La pinza derecha de índice y pulgar en el tercio central, con los demás dedos extendidos, alterna Niveles y Flechas.
-  En Flechas, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
+
+- La ventana visible permite configurar Mouse, Teclado y Multimedia con el puntero. En oculto,
+  **V + M** recupera el mouse y **V + D** vuelve al último control multimedia de la sesión.
+  Junta **pulgar y meñique derechos** en el tercio central durante 0,18 s y suelta para recorrer
+  **Niveles → Flechas → Reproductor → Niveles**. Deja los otros tres dedos extendidos para distinguir la pinza de la V.
+  Desde Mouse y con el teclado recogido, la primera pinza entra en Niveles. Allí el mouse queda
+  disponible salvo al ajustar o confirmar un nivel. Flechas y Reproductor suspenden el mouse gestual.
+- En Flechas, con la ventana oculta, divide la imagen espejo en tres tercios iguales. Mantén la palma abierta en el centro
   durante 120 ms y desplázala a un tercio lateral durante 120 ms. Vuelve al centro para cada acción.
   - **Izquierda** envía la tecla ← o → a la ventana activa, igual que los botones de flechas.
   - **Derecha**, con la app oculta, avanza de pestaña con Ctrl + Av Pág y retrocede con Ctrl + Re Pág.
   - **V derecha + palma izquierda**, en oculto, envía Alt + Tab o Mayús + Alt + Tab para cambiar
     de tarea. Conserva el gesto V + V para mostrar u ocultar la app.
-  El cursor se mantiene quieto durante los desplazamientos de Flechas. La pinza derecha permite
-  retornar a Niveles para usar el mouse y los controles de brillo y volumen. La vista Ver cámara
-  dibuja los tres tercios y resalta el sentido de la última orden. Las barras laterales aparecen
-  al enviar una orden o acercar el cursor a un borde. Las teclas multimedia anterior, siguiente y
-  pausa permanecen disponibles por separado.
+
+- En **Reproductor** oculto, mueve la palma izquierda desde el centro para ir a la pista anterior
+  o siguiente. Ábrela y ciérrala en el centro para pausar o reanudar. La palma derecha pide un salto
+  de 10 segundos atrás o adelante si el reproductor lo permite. Vuelve al centro antes de repetir.
+  En la ventana visible, elige **Automático** o **Actualizar** y selecciona una aplicación que
+  Windows detecte. La selección se conserva durante la sesión. Si la aplicación se cierra, elige otra
+  o vuelve a Automático. Las pestañas de un mismo navegador pueden compartir identificador.
+  Las barras laterales aparecen al enviar una orden o acercar el cursor al borde.
 
   **Diagnóstico en oculto.** Una franja semitransparente ocupa el ancho del monitor, cerca del borde
   inferior. Los puntos I (amarillo) y D (azul) son los centros de cada palma en las coordenadas
@@ -168,7 +180,7 @@ En Ajustes o Multimedia abre **Bloqueo e inicio de sesión**. Activa **Multimedi
 2. Abre la palma izquierda en el tercio central y llévala a la derecha o izquierda para avanzar o retroceder. Vuelve al centro para repetir. Abre la palma y cierra el puño izquierdo para pausar o reanudar.
 3. Usa los mismos gestos de Niveles. El puño que confirma el ajuste no pausa la música.
 
-El módulo application/desktop/lock_session.py comprueba la sesión y usa el reproductor actual de Windows mediante WinRT. Durante el bloqueo, Visual Control oculta las ventanas y suspende clics, escritura, navegación y atajos. Si no activaste la opción o no estabas en Multimedia, libera la cámara. Al volver al escritorio intenta reanudar la cámara local si estaba activa. Vuelve a habilitar la escritura de LSC de forma manual. Si se desconectó el celular, vuelve a vincularlo.
+El módulo application/desktop/lock_session.py comprueba la sesión y usa el reproductor seleccionado o el actual de Windows mediante WinRT. Durante el bloqueo, Visual Control oculta las ventanas y suspende clics, escritura, navegación y atajos. Si no activaste la opción o no estabas en Multimedia, libera la cámara. Al volver al escritorio intenta reanudar la cámara local si estaba activa. Vuelve a habilitar la escritura de LSC de forma manual. Si se desconectó el celular, vuelve a vincularlo.
 
 La compatibilidad depende del controlador de cámara, el monitor y el reproductor. La suspensión del PC detiene el procesamiento. Si Windows Hello necesita la misma cámara, desactiva Multimedia con Win + L.
 

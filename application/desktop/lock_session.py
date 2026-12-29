@@ -1,6 +1,7 @@
 """Estado de la sesión y controles multimedia sin entrada de teclado o mouse."""
 import asyncio
 import ctypes as c
+from datetime import datetime, timezone
 from functools import lru_cache
 import os
 from pathlib import Path
@@ -133,10 +134,33 @@ class LockGestures:
         return []
 
 
-async def control_player(manager, action, allowed):
-    session = (await manager.request_async()).get_current_session()
+async def control_player(manager, action, allowed, source=''):
+    manager = await manager.request_async()
+    if not allowed():
+        return False
+    if action == 'list':
+        return list(dict.fromkeys(s.source_app_user_model_id for s in manager.get_sessions()))
+    session = manager.get_current_session()
+    if source and (session is None or session.source_app_user_model_id != source):
+        session = next((s for s in manager.get_sessions() if s.source_app_user_model_id == source), None)
     if session is None or not allowed():
         return False
+    if action in ('rewind', 'forward'):
+        info = session.get_playback_info()
+        if not info.controls.is_playback_position_enabled:
+            return False
+        timeline = session.get_timeline_properties()
+        position = timeline.position.total_seconds()
+        if info.playback_status == 4:  # PLAYING
+            elapsed = (datetime.now(timezone.utc) - timeline.last_updated_time).total_seconds()
+            if 0 < elapsed < 86400:
+                position += elapsed * (info.playback_rate or 1)
+        start = max(timeline.min_seek_time, timeline.start_time).total_seconds()
+        end = (timeline.max_seek_time or timeline.end_time).total_seconds()
+        if end <= start or not allowed():
+            return False
+        target = min(end, max(start, position + (10 if action == 'forward' else -10)))
+        return await session.try_change_playback_position_async(round(target * 10_000_000))
     method = {'prev':'try_skip_previous_async','next':'try_skip_next_async',
               'play':'try_toggle_play_pause_async'}[action]
     return await getattr(session, method)()
@@ -146,10 +170,13 @@ class Player:
     def __init__(self):
         self.busy = threading.Lock()
         self.error = ''
+        self.sources = []
+        self.source = ''
 
     def send(self, action, allowed):
-        if action not in ('play','prev','next') or not self.busy.acquire(False):
-            return
+        if action not in ('play','prev','next','rewind','forward','list') or not self.busy.acquire(False):
+            return False
+        source = self.source
         def run():
             try:
                 from winrt.runtime import init_apartment, uninit_apartment, ApartmentType
@@ -157,14 +184,20 @@ class Player:
                 try:
                     from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
                     async def request():
-                        return await asyncio.wait_for(control_player(Manager, action, allowed), 3)
+                        return await asyncio.wait_for(control_player(Manager, action, allowed, source), 3)
                     ok = asyncio.run(request())
-                    if allowed():
-                        self.error = '' if ok else 'El reproductor no aceptó la orden durante el bloqueo.'
+                    if allowed() and action == 'list':
+                        if isinstance(ok, list):
+                            self.sources = ok
+                            self.error = '' if ok else 'No se detectaron reproductores. Inicia la reproducción y actualiza.'
+                    elif allowed():
+                        self.error = '' if ok else 'El reproductor no está disponible o no admite esta orden.'
                 finally:
                     uninit_apartment()
             except Exception:
-                self.error = 'No se pudo controlar la reproducción. Revisa WinRT y el reproductor.'
+                if allowed():
+                    self.error = 'No se pudo controlar la reproducción. Revisa WinRT y el reproductor.'
             finally:
                 self.busy.release()
         threading.Thread(target=run, daemon=True, name='VC-media').start()
+        return True

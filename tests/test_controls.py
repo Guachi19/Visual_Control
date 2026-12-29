@@ -87,8 +87,9 @@ class ControlTests(unittest.TestCase):
         from tests.test_mouse_diagnostics import detection
         h=detection(None,'palm')[1][0]
         h[:,0]-=.24
-        h[4]=h[8]
-        self.assertEqual(m.update(None,h,size,.7,5),[('overlay',)])
+        h[4]=h[20]
+        self.assertEqual(m.update(None,h,size,.50,5),[])
+        self.assertEqual(m.update(None,h,size,.7,5),[('submode','arrows')])
         self.assertTrue(m.arrows)
         self.assertEqual(m.update(None,h,size,1,5),[])
         h=hand()
@@ -127,12 +128,12 @@ class ControlTests(unittest.TestCase):
             s.hidden=True
             s.until=4
             s.tick(1)
-            self.assertEqual(s.last_windows,{'volume','brightness','navigation'})
+            self.assertEqual(s.last_windows,{'volume','brightness','navigation','keyboard'})
             s.tick(6)
-            self.assertEqual(s.last_windows,{'navigation'})
+            self.assertEqual(s.last_windows,{'navigation','keyboard'})
             edge.return_value=True
             s.tick(7)
-            self.assertEqual(s.last_windows,{'volume','brightness','navigation'})
+            self.assertEqual(s.last_windows,{'volume','brightness','navigation','keyboard'})
             s.select('keyboard')
             s.tick(8)
             self.assertEqual(s.last_windows,{'keyboard'})

@@ -45,11 +45,13 @@ class NavigationTests(unittest.TestCase):
         self.step()
         self.assertEqual(self.step(rx=.1)[1],[('navigate','tab_left')])
 
-    def test_right_tab_requires_hidden_and_lost_hand_disarms(self):
+    def test_visible_pointer_and_hidden_lost_hand_disarms(self):
         self.cfg['hidden']=False
-        self.step()
-        self.assertEqual(self.step(rx=.1)[1],[])
-        self.assertEqual(self.step(lx=.1)[1],[('navigate','arrow_left')])
+        for t in (0,.15,.35):
+            _,events=self.engine.step(detection('palm','palm'),t,(1920,1080),self.cfg,'multimedia')
+            self.assertTrue(any(e[0]=='move' for e in events))
+            self.assertFalse(any(e[0]=='navigate' for e in events))
+        self.cfg['hidden']=True
         self.step()
         self.step(lp=None)
         self.assertEqual(self.step(lx=.9)[1],[])

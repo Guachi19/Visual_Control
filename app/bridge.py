@@ -53,16 +53,35 @@ class Session:
         self.nav_total=0
         self.configure()
 
+    @property
+    def shared(self):
+        return self.hidden and self.mode!='lsc' and not (self.testing or self.cad)
+
+    @property
+    def media_enabled(self):
+        return self.mode=='multimedia'
+
+    def transport(self,action):
+        if action in ('prev','next','play') and not self.player.source:
+            self.player.error=''
+            send_key(action)
+            return
+        token=self.epoch
+        allowed=lambda: (self.epoch==token and self.access=='desktop' and self.media_enabled
+                         and not self.paused and desktop_state()=='desktop')
+        if not self.player.send(action,allowed):
+            self.note('Reproductor ocupado. Repite el gesto.')
+
     def configure(self):
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
                                    testing=self.testing,hidden=self.hidden,
                                    desktop=self.access,lock_active=self.lock_active,epoch=self.epoch,
                                    preview=self.access=='desktop' and not self.hidden and (self.monitor or (self.click_panel and not self.paused))))
-        if self.mode=='multimedia' and self.levels is None:self.levels=Levels()
-        if self.levels and (self.paused or self.mode!='multimedia' or getattr(self.engine,'reset',False) and self.access=='desktop'):
+        if self.media_enabled and self.levels is None:self.levels=Levels()
+        if self.levels and (self.paused or not self.media_enabled or (self.engine.reset and self.access=='desktop')):
             self.levels.finish(False)
-        if self.levels:self.levels.active=self.mode=='multimedia' and not self.paused and (self.access=='desktop' or self.lock_active)
+        if self.levels:self.levels.active=self.media_enabled and not self.paused and (self.access=='desktop' or self.lock_active)
         self.refresh=True
 
     def note(self,s):
@@ -76,8 +95,14 @@ class Session:
         self.click_panel=False
         self.testing=False
         self.mode=mode
-        if mode=='keyboard':self.keyboard.reset(self.hidden)
+        if self.hidden and mode in ('mouse','multimedia') and self.keyboard.active:
+            self.keyboard.fold(time.monotonic())
+        if mode=='keyboard' and self.hidden:
+            if not self.keyboard.active:self.keyboard.reset(True)
+            self.keyboard.expand()
         self.paused=self.typing=False
+        if mode=='multimedia' and not self.hidden and sys.platform=='win32':
+            self.transport('list')
         if mode in ('home','lsc'):self.hidden=False
         if mode in MODES:self.voice.announce(Mode(mode),self.settings['feedback'])
         self.until=time.monotonic()+self.settings['overlay_seconds']
@@ -157,7 +182,11 @@ class Session:
                     if key:
                         self.last_shortcut=dict(key=key,mode=self.mode,paused=self.paused,
                                                 hidden=self.hidden,typing=self.typing)
-            elif op=='keyboard_click' and self.keyboard.active and args[0] is not None:
+            elif op=='enter_media' and self.shared and not self.paused and self.keyboard.folded:
+                self.engine.toggle_media('levels')
+                self.select('multimedia')
+                self.note('Niveles')
+            elif op=='keyboard_click' and self.keyboard.active and self.settings['keyboard_auto'] and args[0] is not None:
                 xy=tuple(round(v*(n-1)) for v,n in zip(*args))
                 self.keyboard.clicked(xy,time.monotonic())
             elif op=='stop_typing' and self.typing and self.mode=='lsc':
@@ -168,12 +197,15 @@ class Session:
                 self.deliver('main',{'rotate':args})
             elif op=='text' and self.typing and self.mode=='lsc' and not self.paused and not self.hidden:
                 self.deliver('main',{'insert':args[0]})
-            elif self.mode=='multimedia' and not self.paused:
+            elif self.media_enabled and not self.paused:
                 if op=='adjust':self.levels.change(*args,relative=True)
                 elif op=='level_end':
                     self.levels.finish(args[0])
                     self.note('Nivel fijado' if args[0] else 'Ajuste cancelado')
-                elif op=='transport':send_key(args[0])
+                elif op=='transport':self.transport(args[0])
+                elif op=='submode':
+                    self.nav_report=self.nav_pending=None
+                    self.note({'levels':'Niveles','arrows':'Flechas','player':'Reproductor'}[args[0]])
                 elif op=='navigate':self.navigate(args[0])
                 self.until=time.monotonic()+self.settings['overlay_seconds']
             return
@@ -219,7 +251,12 @@ class Session:
         elif op=='typing' and self.mode=='lsc' and not self.hidden and not self.paused:
             self.typing=bool(v)
             self.configure()
-        elif op in ('key','fold_keyboard','move_keyboard') and self.mode=='keyboard' and self.hidden and not self.paused:
+        elif op in ('key','fold_keyboard','move_keyboard','open_keyboard') and self.shared and not self.paused:
+            if not self.keyboard.active:return
+            if op=='open_keyboard':
+                if self.keyboard.folded:self.select('keyboard')
+                self.refresh=True
+                return
             if self.keyboard.folded:return
             if op=='fold_keyboard':self.keyboard.fold(time.monotonic())
             elif op=='move_keyboard':self.keyboard.move()
@@ -245,11 +282,16 @@ class Session:
                 save_report(report,self.files)
                 self.files=[]
                 self.note('Borrador guardado en VisualControl/outbox.')
-        elif op=='multimedia' and self.mode=='multimedia' and not self.paused:
-            if v=='toggle':
+        elif op=='player_source' and self.media_enabled and (v=='' or v in self.player.sources):
+            self.player.source=v
+            self.player.error=''
+            self.refresh=True
+        elif op=='multimedia' and self.media_enabled and not self.paused:
+            if v in ('toggle','levels','arrows','player'):
                 self.levels.finish(False)
-                self.engine.toggle_media()
-            elif v in ('prev','next','play'):send_key(v)
+                self.engine.toggle_media(None if v=='toggle' else v)
+                self.nav_report=self.nav_pending=None
+            elif v in ('prev','next','play','rewind','forward','list'):self.transport(v)
             elif v in ('arrow_left','arrow_right'):self.navigate(v)
             elif isinstance(v,dict) and not self.engine.snapshot().get('side'):
                 self.levels.change(v['key'],v['value'])
@@ -316,17 +358,25 @@ class Session:
             self.configure()
         if self.levels and s['camera'] in ('off','error','stopping'):
             self.levels.finish(False)
-        if self.mode=='multimedia' and self.hidden and not self.paused and (s.get('side') or edge()):
+        if self.shared and self.media_enabled and not self.paused and (s.get('side') or edge()):
             self.until=now+self.settings['overlay_seconds']
-        active=self.mode=='keyboard' and self.hidden and not self.paused
-        if active!=self.keyboard.active:self.keyboard.reset(active)
-        if active:self.keyboard.poll(now)
+        active=self.shared and not self.paused
+        if active!=self.keyboard.active:
+            self.keyboard.reset(active)
+            if active:self.keyboard.fold(now)
+        exclusive=self.media_enabled and s.get('sub') in ('arrows','player')
+        if active and not exclusive and (not self.keyboard.folded or self.settings['keyboard_auto']):
+            self.keyboard.poll(now)
+            if not self.keyboard.folded and self.mode!='keyboard':
+                self.select('keyboard')
+        self.engine.set_keyboard_open(active and not self.keyboard.folded)
         windows=set() if self.hidden else {'main'}
         if self.hidden and not self.paused:
-            if self.mode=='keyboard' and not self.keyboard.folded:windows.add('keyboard')
-            if self.mode=='multimedia':windows.add('navigation')
-            if self.mode=='multimedia' and now<self.until:
-                windows.update(('brightness','volume'))
+            if active:
+                windows.add('keyboard')
+                if self.keyboard.folded and self.media_enabled:
+                    windows.add('navigation')
+                    if now<self.until:windows.update(('brightness','volume'))
         # Si Windows ya asignó Ctrl+Alt+V a otra aplicación, conservar una salida visible.
         if self.hidden and (s.get('ctrl') or not self.hotkeys.can_hide):
             windows.add('shortcuts')
@@ -335,13 +385,15 @@ class Session:
             self.last_windows=windows
             self.refresh=True
         if 'keyboard' in windows:
-            rect=keyboard_bounds(self.keyboard.area,self.keyboard.side)
+            rect=keyboard_bounds(self.keyboard.area,self.keyboard.side,self.keyboard.folded)
             if rect!=self.keyboard_rect:
                 self.deliver('keyboard_bounds',rect)
                 self.keyboard_rect=rect
                 self.refresh=True
         else:self.keyboard_rect=None
-        state={'nav_report':dict(self.nav_report) if self.nav_report else None,'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
+        state={'folded':self.keyboard.folded,
+               'player':{'sources':self.player.sources,'source':self.player.source,'error':self.player.error},
+               'nav_report':dict(self.nav_report) if self.nav_report else None,'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
                'click_panel':self.click_panel,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
@@ -349,10 +401,10 @@ class Session:
         for win in windows:
             changed=state!=getattr(self,'previous',None)
             if win=='navigation':
-                changed=any(getattr(self,'previous',{}).get(k)!=state[k] for k in ('nav_report','s','levels','message'))
+                changed=any(getattr(self,'previous',{}).get(k)!=state[k] for k in ('nav_report','s','levels','message','player'))
             elif win!='main':
                 old=getattr(self,'previous',{})
-                changed=old.get('levels')!=state['levels'] or any(
+                changed=any(old.get(k)!=state[k] for k in ('levels','folded','dock','message')) or any(
                     old.get('s',{}).get(k)!=s.get(k) for k in ('sub','side','ctrl','progress','candidate','accepted','letter','nav','app_chord'))
             if self.refresh or changed:
                 self.deliver(win,state)

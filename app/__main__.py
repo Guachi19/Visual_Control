@@ -51,11 +51,14 @@ def main():
             w,h=round(u.GetSystemMetrics(0)/scale),round(u.GetSystemMetrics(1)/scale)
             if role=='keyboard':
                 from application.desktop.keyboard_dock import keyboard_bounds
-                rect=keyboard_bounds(session.keyboard.area,session.keyboard.side)
+                rect=keyboard_bounds(session.keyboard.area,session.keyboard.side,session.keyboard.folded)
                 x,y,ww,hh=(round(v/scale) for v in rect)
             elif role=='navigation':
                 ww,hh=w,min(126,max(92,h//6))
-                x,y=0,max(0,h-hh-48)
+                from application.desktop.keyboard_dock import work_area
+                left,top,right,bottom=(round(v/scale) for v in work_area())
+                ww=right-left
+                x,y=left,max(top,bottom-hh-64)
             elif role=='shortcuts':
                 ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12

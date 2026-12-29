@@ -13,6 +13,7 @@ class Runtime:
                  models=MODELS_DIR,emit=None):
         from app.preferences import DEFAULTS
         self.mode='mouse'
+        self.reset=True
         self.settings=DEFAULTS.copy()
         self.models=Path(models)
         self.lock=threading.RLock()
@@ -44,6 +45,8 @@ class Runtime:
                 self.status.update(letter=None,static=None,ctrl=False,side=None)
             if new.get('hidden')!=self.settings.get('hidden'):
                 self.engine.media.reset_navigation()
+                self.engine.media.switch_hold=type(self.engine.media.switch_hold)()
+                self.engine.media.pinched=False
             if new.get('desktop','desktop')!=self.settings.get('desktop','desktop'):
                 self.lock_gestures=LockGestures()
                 self.engine.keys.clear()
@@ -52,18 +55,19 @@ class Runtime:
                 self.status.update(ctrl=False,action=None,letter=None,detail='')
             self.mode,self.settings=mode,new
 
-    def toggle_media(self):
+    def set_keyboard_open(self,opened):
+        with self.lock:
+            self.settings['keyboard_open']=opened
+
+    def toggle_media(self,sub=None):
         with self.lock:
             m=self.engine.media
-            m.arrows=not m.arrows
-            m.reset_levels()
-            m.pinched=False
-            self.status['side']=None
-            m.reset_navigation()
-            self.status['sub']='arrows' if m.arrows else 'levels'
+            m.select(sub)
+            self.status.update(side=None,sub=m.sub,nav=None)
 
     def snapshot(self):
-        with self.lock:return self.status.copy()
+        with self.lock:
+            return dict(self.status,sub=self.engine.media.sub)
 
     def start(self,source=None):
         with self.lock:
@@ -165,7 +169,7 @@ class Runtime:
                             self.reset=True
                             continue
                         # Un clic inyectado puede durar menos que un ciclo de la interfaz.
-                        if self.mode=='keyboard' and not testing and (('click','left') in events or ('up',) in events):
+                        if self.settings.get('hidden') and self.mode in ('keyboard','multimedia','mouse','home') and not testing and (('click','left') in events or ('up',) in events):
                             self.emit(('keyboard_click',status.get('cursor'),actions.screen))
                         if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
                             status['clicks']=counts

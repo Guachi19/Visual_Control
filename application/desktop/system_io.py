@@ -70,6 +70,7 @@ def foreground():
 
 
 def edge():
+    if sys.platform!='win32':return False
     pt=w.POINT()
     user=c.windll.user32
     if not user.GetCursorPos(c.byref(pt)):return False
@@ -86,7 +87,7 @@ class Levels:
         self.active=False
         self.closed=False
         self.errors={}
-        threading.Thread(target=self.run,daemon=True).start()
+        if sys.platform=='win32':threading.Thread(target=self.run,daemon=True).start()
 
     def change(self,k,value,relative=False):
         if k not in self.values:return

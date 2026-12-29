@@ -42,14 +42,21 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
             let scale=monitor.scale_factor();
             let sw=monitor.size().width as f64/scale;
             let sh=monitor.size().height as f64/scale;
+            let area=monitor.work_area();
             let (w,h)=match role {
                 "keyboard"=>(sw,sh*0.39),
-                "navigation"=>(sw,(sh/6.).clamp(92.,126.)),
+                "navigation"=>(area.size.width as f64/scale,(sh/6.).clamp(92.,126.)),
                 "shortcuts"=>(sw.min(680.),76.),
                 _=>(72.,sh.min(342.))
             };
-            let x=match role {"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
-            let y=match role {"keyboard"=>sh-h,"navigation"=>(sh-h-48.).max(0.),"shortcuts"=>12.,_=>(sh-h)/2.};
+            let x=match role {"navigation"=>area.position.x as f64/scale,"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
+            let y=match role {
+                "keyboard"=>sh-h,
+                // Reservar el borde inferior para la pestaña del teclado.
+                "navigation"=>area.position.y as f64/scale+(area.size.height as f64/scale-h-64.).max(0.),
+                "shortcuts"=>12.,
+                _=>(sh-h)/2.
+            };
             let win=WebviewWindowBuilder::new(app,role,WebviewUrl::App("index.html".into()))
                 .title(format!("VC · {role}")).position(x,y).inner_size(w,h)
                 .resizable(false).decorations(false).shadow(false).always_on_top(true)
