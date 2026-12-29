@@ -31,8 +31,9 @@ def main():
             scale=u.GetDpiForSystem()/96 if hasattr(u,'GetDpiForSystem') else 1
             w,h=round(u.GetSystemMetrics(0)/scale),round(u.GetSystemMetrics(1)/scale)
             if role=='keyboard':
-                ww,hh=min(680,w-12),min(238,h-64)
-                x,y=(w-ww)//2,h-hh-56
+                from application.desktop.keyboard_dock import keyboard_bounds
+                rect=keyboard_bounds(session.keyboard.area,session.keyboard.side)
+                x,y,ww,hh=(round(v/scale) for v in rect)
             elif role=='shortcuts':
                 ww,hh=min(680,w),76
                 x,y=(w-ww)//2,12
@@ -41,13 +42,25 @@ def main():
                 x,y=(0 if role=='brightness' else w-ww),(h-hh)//2
             win=webview.create_window('VC · '+role,width=ww,height=hh,min_size=(42,55),
                 x=x,y=y,on_top=True,focus=False,frameless=True,easy_drag=False,resizable=False,**opts)
+        if role=='keyboard':
+            # La transparencia de pywebview activa la ventana al navegar.
+            # Aplicar alfa a la ventana sin cambiar el foco del editor.
+            hwnd=ctypes.c_void_p(win.native.Handle.ToInt64())
+            style=u.GetWindowLongW(hwnd,-20)
+            u.SetWindowLongW(hwnd,-20,style | 0x80000 | 0x08000000)
+            u.SetLayeredWindowAttributes(hwnd,0,209,2)
         windows[role]=win
         return win
 
     def deliver(role,data):
         if role=='windows':
             target=set(data)
-            for name in active-target:windows[name].hide()
+            for name in active-target:
+                if name=='keyboard':
+                    import ctypes
+                    handle=windows[name].native.Handle.ToInt64()
+                    ctypes.windll.user32.ShowWindowAsync(ctypes.c_void_p(handle),0)
+                else:windows[name].hide()
             for name in target-active:
                 if name not in windows:make(name)
                 elif name=='main':windows[name].show()
@@ -57,6 +70,10 @@ def main():
                     ctypes.windll.user32.ShowWindowAsync(ctypes.c_void_p(handle),4)
             active.clear()
             active.update(target)
+        elif role=='keyboard_bounds' and 'keyboard' in windows:
+            import ctypes
+            hwnd=ctypes.c_void_p(windows['keyboard'].native.Handle.ToInt64())
+            ctypes.windll.user32.SetWindowPos(hwnd,None,*data,0x0014)
         elif role in ready and role in windows:
             windows[role].run_js('window.receive('+json.dumps(data,ensure_ascii=True)+')')
 

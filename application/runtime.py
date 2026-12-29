@@ -128,6 +128,9 @@ class Runtime:
                     status,events=self.engine.step(sample,now,actions.screen,self.settings,self.mode)
                     testing=self.settings.get('testing',False)
                     counts=self.feedback.route(events,actions,self.emit,testing)
+                    # Un clic inyectado puede durar menos que un ciclo de la interfaz.
+                    if self.mode=='keyboard' and not testing and (('click','left') in events or ('up',) in events):
+                        self.emit(('keyboard_click',status.get('cursor'),actions.screen))
                     if self.mode in ('mouse','home','keyboard','multimedia','lsc'):
                         status['clicks']=counts
                         status['action']=self.feedback.action

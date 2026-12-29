@@ -27,16 +27,16 @@ fn windows(app:&AppHandle, list:&[Value]) -> tauri::Result<()> {
             let sw=monitor.size().width as f64/scale;
             let sh=monitor.size().height as f64/scale;
             let (w,h)=match role {
-                "keyboard"=>((sw-12.).min(680.),(sh-64.).min(238.)),
+                "keyboard"=>(sw,sh*0.39),
                 "shortcuts"=>(sw.min(680.),76.),
                 _=>(62.,sh.min(342.))
             };
             let x=match role {"brightness"=>0.,"volume"=>sw-w,_=>(sw-w)/2.};
-            let y=match role {"keyboard"=>sh-h-56.,"shortcuts"=>12.,_=>(sh-h)/2.};
+            let y=match role {"keyboard"=>sh-h,"shortcuts"=>12.,_=>(sh-h)/2.};
             WebviewWindowBuilder::new(app,role,WebviewUrl::App("index.html".into()))
                 .title(format!("VC · {role}")).position(x,y).inner_size(w,h)
                 .resizable(false).decorations(false).shadow(false).always_on_top(true)
-                .skip_taskbar(true).focused(false).focusable(false)
+                .transparent(role=="keyboard").skip_taskbar(true).focused(false).focusable(false)
                 .initialization_script(format!("window.VC_ROLE='{role}';")).build()?;
         }
     }
@@ -66,6 +66,12 @@ fn main() {
                             if windows(&handle,list).is_err() {
                                 if let Some(win)=handle.get_webview_window("main"){let _=win.show();}
                             }
+                        }
+                    } else if role=="keyboard_bounds" {
+                        if let (Some(win),Ok([x,y,w,h]))=(handle.get_webview_window("keyboard"),
+                            serde_json::from_value::<[i32;4]>(data)) {
+                            let _=win.set_size(tauri::PhysicalSize::new(w as u32,h as u32));
+                            let _=win.set_position(tauri::PhysicalPosition::new(x,y));
                         }
                     } else if let Some(win)=handle.get_webview_window(&role) {
                         let _=win.eval(format!("window.receive?.({data})"));

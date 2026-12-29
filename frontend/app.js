@@ -75,7 +75,7 @@ function deck(){
  '</div></div>'
 }
 function keyboard(){
- return title('Teclado','Prueba aquí o abre el teclado flotante y selecciona un campo en otra aplicación.',btn('hide','Usar en Windows','primary'))+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
+ return title('Teclado','En Windows, pulsa Ocultar y selecciona otro campo para volver a escribir.',btn('hide','Usar en Windows','primary'))+'<textarea id="sample" class="preview" placeholder="Escribe aquí…" aria-label="Campo de prueba"></textarea>'+deck()+'<div class="notice" id="lastkey">F11 se envía desde el teclado flotante. Mayús cambia la siguiente letra.</div>'
 }
 function meter(k){
  const arrows=state.s.sub==='arrows',left=k==='brightness'
@@ -254,7 +254,12 @@ function render(){
   if(mode==='lsc'){$('editor').value=writing;count()}
  }else{
   $('app').className='floating'
-  if(role==='keyboard')$('app').innerHTML='<div class="between floatbar"><b>Visual Control · Teclado</b><span>Escribe en la ventana activa</span>'+btn('hide','Volver')+'</div>'+deck()
+  if(role==='keyboard')$('app').innerHTML='<div class="between floatbar">'+
+   '<div class="row keyboardBrand">'+icon('keyboard')+'<b>Teclado</b><span id="cursorMode"></span></div>'+
+   '<small id="keyboardNote">Oculta el teclado y haz clic en otro campo para escribir allí.</small>'+
+   '<div class="row">'+btn('move_keyboard','<span id="dockMove">Mover arriba</span>')+
+   btn('fold_keyboard',icon('hide')+'Ocultar','primary','Elegir otro campo · V + T para abrir manualmente')+
+   btn('hide',icon('logo')+'Volver','','Mostrar Visual Control')+'</div></div>'+deck()
   else if(role==='shortcuts')$('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
   else $('app').innerHTML=meter(role)
  }
@@ -277,6 +282,11 @@ function update(){
  const command=(s.letter||s.candidate||'…').toUpperCase()
  const progress=s.accepted?'Listo · suelta la V':s.letter?(s.progress||0)+'%':s.candidate?'Sin atajo':'Muestra la letra'
  const feedback='V + '+command+' · '+progress
+ if(role==='keyboard'){
+  set('cursorMode',({normal:'Lineal',tablet:'Tableta',ink:'Dibujo'})[state.cfg.mouse_backend])
+  set('dockMove',state.dock==='top'?'Mover abajo':'Mover arriba')
+  set('keyboardNote',state.message||'Oculta el teclado y haz clic en otro campo para escribir allí.')
+ }
  if(role==='shortcuts')set('feedback',s.ctrl?(s.detail||feedback):'Ctrl + Alt + V no disponible')
  if(role==='main'){
   let live=s.camera==='on',cam=document.querySelector('[data-act=camera]')
@@ -380,7 +390,7 @@ function levelMove(e){
  if(n!==drag.last){send('multimedia',{key:drag.level,value:n});drag.last=n}
 }
 document.addEventListener('pointerdown',e=>{
- if(e.target.closest('[data-key]'))e.preventDefault()
+ if(e.target.closest('[data-key]')||(role==='keyboard'&&e.target.closest('button')))e.preventDefault()
  const el=e.target.closest('.rail,#rect')
  if(!el)return
  el.setPointerCapture(e.pointerId)
@@ -468,7 +478,7 @@ document.addEventListener('click',e=>{
   changeCfg({mouse_backend:v})
   syncMouseModes()
  }
- if(['camera','pause','hide'].includes(op))send(op)
+ if(['camera','pause','hide','fold_keyboard','move_keyboard'].includes(op))send(op)
  if(op==='media')send('multimedia',v)
  if(op==='phone'){
   if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')

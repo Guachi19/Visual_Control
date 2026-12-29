@@ -422,13 +422,12 @@ class Engine:
             self.cooldown=now+.25
         if now<getattr(self,'cooldown',0):return data,actions
         if mode in ('mouse','keyboard','multimedia','home') or (mode=='lsc' and not writing):
-            mouse_cfg=cfg if mode=='mouse' else dict(cfg,mouse_backend='normal')
             wheel=mode in ('mouse','home')
             if palm:
                 shapes=(control,main_pose) if main==right else (main_pose,control)
-                actions+=self.pointer.track(pointer_hand,shapes,size,screen,mouse_cfg,now,wheel)
+                actions+=self.pointer.track(pointer_hand,shapes,size,screen,cfg,now,wheel)
             else:
-                actions+=self.pointer.update(hand,size,screen,mouse_cfg,wheel=wheel)
+                actions+=self.pointer.update(hand,size,screen,cfg,wheel=wheel)
             if self.pointer.pos is not None:data['cursor']=self.pointer.pos.tolist()
             if mode=='multimedia':
                 media_hand=(p[right] if valid[right] and shapes[1]!='fist' else None) if palm else aux

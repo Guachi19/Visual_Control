@@ -29,7 +29,7 @@ El indicador de FPS mide la frecuencia del detector. La app no graba el vídeo n
 ## Modos del cursor
 
 Selecciona un botón en **Mouse → Cursor**. También están en **Ver cámara** con Mouse activo,
-en **Ajustes** y en el panel **Celular** del PC. La elección se guarda en el equipo.
+en **Ajustes** y en el panel **Celular** del PC. La elección se guarda y se aplica en el menú, Mouse, Teclado, Multimedia y LSC mientras el puntero está activo.
 
 - **Lineal** mueve el cursor proporcionalmente al desplazamiento de la mano dentro del marco.
   Si sales y vuelves a entrar, continúas desde la última posición. Para recorrer el ancho del monitor
@@ -38,6 +38,19 @@ en **Ajustes** y en el panel **Celular** del PC. La elección se guarda en el eq
   abierta, el cursor salta allí sin hacer clic. Los puños siguen disponibles para hacer clic.
 - **Dibujo** usa el mismo mapa que Tableta y mantiene presionado el botón izquierdo con el puño
   cerrado. Abre la mano o sal del marco para soltarlo. Usa el mouse de Windows y carece de presión de lápiz.
+
+## Teclado sobre Windows
+
+1. Inicia la cámara, elige **Teclado → Usar en Windows** y pulsa **Ocultar** en el teclado.
+2. Apunta a un campo de texto y haz clic con el puño izquierdo o el mouse físico. Al detectar el campo,
+   el teclado se abre sin cambiar el perfil del cursor. Pulsa las teclas con el mouse gestual.
+3. Para cambiar de campo pulsa **Ocultar** de nuevo. **Volver** recupera la ventana de Visual Control.
+
+El teclado semitransparente ocupa todo el ancho y el 39 % de la altura útil del monitor principal.
+Cambia de borde al acercarse la línea de escritura. La detección consulta la posición del cursor
+de texto y el tipo de control mediante Win32 y UI Automation. No lee el texto del campo.
+Si el programa no expone esos datos, **V + T** o **Ctrl + Alt + 3** vuelve a mostrar el teclado.
+Usa **Mover arriba** o **Mover abajo** para elegir el borde manualmente.
 
 ## Verificar manos y clics
 
@@ -73,7 +86,7 @@ El objetivo inicial es 45 FPS. El valor medido depende de la cámara y del equip
 
 - El mouse sigue el centro de la palma izquierda. Abre la mano y cierra el puño de ese lado para
   hacer clic izquierdo o derecho. Abre antes de repetir. Mantén la izquierda en el área activa.
-  Pulgar e índice izquierdos con desplazamiento vertical hacen scroll. Al perder la mano se conserva
+  Pulgar e índice izquierdos con desplazamiento vertical hacen scroll. En Lineal, al perder la mano se conserva
   la última posición. En Dibujo, el puño izquierdo mantiene presionado el botón hasta abrir o salir del área.
 - En Multimedia apunta con la izquierda. Con la derecha junta pulgar y medio durante 250 ms
   a la izquierda para brillo o a la derecha para volumen. Separa para subir, junta para bajar y

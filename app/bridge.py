@@ -9,6 +9,7 @@ from app.preferences import load_settings,save_settings,build_report,save_report
 from app.state import Mode
 from application.runtime import Runtime
 from application.controls import Shortcut
+from application.desktop.keyboard_dock import KeyboardDock, keyboard_bounds
 from application.desktop.system_io import Levels,edge,send_key
 
 MODES=('mouse','multimedia','keyboard','lsc')
@@ -29,6 +30,8 @@ class Session:
         self.mode='home'
         self.until=0
         self.last_windows=set()
+        self.keyboard=KeyboardDock()
+        self.keyboard_rect=None
         self.refresh=True
         self.message=''
         self.message_until=0
@@ -60,6 +63,7 @@ class Session:
         self.click_panel=False
         self.testing=False
         self.mode=mode
+        if mode=='keyboard':self.keyboard.reset(self.hidden)
         self.paused=self.typing=False
         if mode in ('home','lsc'):self.hidden=False
         if mode in MODES:self.voice.announce(Mode(mode),self.settings['feedback'])
@@ -97,6 +101,9 @@ class Session:
                     if key:
                         self.last_shortcut=dict(key=key,mode=self.mode,paused=self.paused,
                                                 hidden=self.hidden,typing=self.typing)
+            elif op=='keyboard_click' and self.keyboard.active and args[0] is not None:
+                xy=tuple(round(v*(n-1)) for v,n in zip(*args))
+                self.keyboard.clicked(xy,time.monotonic())
             elif op=='stop_typing' and self.typing and self.mode=='lsc':
                 self.typing=False
                 self.configure()
@@ -150,7 +157,12 @@ class Session:
         elif op=='typing' and self.mode=='lsc' and not self.hidden and not self.paused:
             self.typing=bool(v)
             self.configure()
-        elif op=='key' and self.mode=='keyboard' and self.hidden and not self.paused:send_key(v)
+        elif op in ('key','fold_keyboard','move_keyboard') and self.mode=='keyboard' and self.hidden and not self.paused:
+            if self.keyboard.folded:return
+            if op=='fold_keyboard':self.keyboard.fold(time.monotonic())
+            elif op=='move_keyboard':self.keyboard.move()
+            else:send_key(v)
+            self.refresh=True
         elif op=='cad':
             self.cad=bool(v)
             self.configure()
@@ -187,9 +199,12 @@ class Session:
             self.configure()
         if self.mode=='multimedia' and self.hidden and not self.paused and edge():
             self.until=now+self.settings['overlay_seconds']
+        active=self.mode=='keyboard' and self.hidden and not self.paused
+        if active!=self.keyboard.active:self.keyboard.reset(active)
+        if active:self.keyboard.poll(now)
         windows=set() if self.hidden else {'main'}
         if self.hidden and not self.paused:
-            if self.mode=='keyboard':windows.add('keyboard')
+            if self.mode=='keyboard' and not self.keyboard.folded:windows.add('keyboard')
             if self.mode=='multimedia' and now<self.until:
                 windows.update(('brightness','volume'))
         # Si Windows ya asignó Ctrl+Alt+V a otra aplicación, conservar una salida visible.
@@ -199,7 +214,14 @@ class Session:
             self.deliver('windows',sorted(windows))
             self.last_windows=windows
             self.refresh=True
-        state={'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
+        if 'keyboard' in windows:
+            rect=keyboard_bounds(self.keyboard.area,self.keyboard.side)
+            if rect!=self.keyboard_rect:
+                self.deliver('keyboard_bounds',rect)
+                self.keyboard_rect=rect
+                self.refresh=True
+        else:self.keyboard_rect=None
+        state={'dock':self.keyboard.side,'addresses':self.addresses,'mode':self.mode,'monitor':self.monitor,'last_shortcut':self.last_shortcut,
                'click_panel':self.click_panel,'testing':self.testing,'paused':self.paused,'typing':self.typing,'s':s,'cfg':self.settings,
                'hotkey':self.hotkeys.can_hide,'levels':self.levels.values.copy() if self.levels else {},
                'errors':list(self.levels.errors.values()) if self.levels else [],
@@ -227,8 +249,10 @@ class Session:
                 now=time.monotonic()
                 if now>=next_tick or self.refresh:
                     self.tick(now)
-                    next_tick=now+(.06 if (self.mode=='mouse' or self.monitor) and not self.hidden else .12)
+                    if self.keyboard.active and self.keyboard.folded:next_tick=now+.03
+                    else:next_tick=now+(.06 if (self.mode=='mouse' or self.monitor) and not self.hidden else .12)
         finally:
+            self.keyboard.close()
             self.engine.stop(wait=True)
             self.hotkeys.close()
             self.voice.close()
@@ -237,6 +261,10 @@ class Session:
 
 def serve():
     import threading
+    if sys.platform=='win32':
+        # Tauri recibe coordenadas físicas del monitor principal.
+        import ctypes
+        ctypes.windll.user32.SetProcessDPIAware()
     def write(win,data):
         print(json.dumps([win,data],ensure_ascii=True,allow_nan=False),flush=True)
     session=Session(write)

@@ -11,5 +11,6 @@ Cierra el puño izquierdo para clic izquierdo o el derecho para clic derecho. Ab
 Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
 En LSC el mouse funciona hasta activar la escritura. Cierra la izquierda para escribir y ábrela para un espacio.
 Para volver al mouse pulsa Esc o deja solo la palma izquierda abierta 2 segundos.
-Teclado flotante envía las teclas al programa activo. Prueba en el Bloc de notas.
+Teclado > Usar en Windows conserva el perfil del mouse. Pulsa Ocultar y haz clic en un campo para volver a escribir.
+El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
 En Multimedia oculta la ventana y acerca el puntero a los bordes laterales del monitor principal.
