@@ -21,12 +21,12 @@ final class Hud extends View {
             float x=(float)r.getDouble(0)*w, y=(float)r.getDouble(1)*h;
             float width=(float)r.getDouble(2)*w, height=(float)r.getDouble(3)*h;
             paint.setStrokeWidth(2*d);
-            paint.setColor(0xff92f3d0);
+            paint.setColor(0xff9c8bee);
             paint.setStyle(Paint.Style.STROKE);
             canvas.drawRect(x,y,x+width,y+height,paint);
             JSONArray nodes=data.getJSONArray("nodes");
             for(int i=0;i<nodes.length();i++){
-                paint.setColor(i==0?0xffcbbaff:0xffffdc71);
+                paint.setColor(i==0?0xffcbbaff:0xfffddd37);
                 JSONArray hand=nodes.getJSONArray(i);
                 for(int[] path:paths){
                     float a=0,b=0;

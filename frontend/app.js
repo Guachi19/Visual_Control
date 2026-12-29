@@ -271,10 +271,21 @@ function update(){
  const s=state.s
  if(role==='navigation'){updateNavigation();return}
  if($('pairInfo')){
-  for(const transport of ['wifi','bt'])document.querySelector('[data-act='+transport+']').disabled=s.camera==='starting'
-  set('pairCode',s.code?s.code.match(/.{4}/g).join(' '):'—')
-  set('pairInfo',s.code?'Escribe estos datos en Android y pulsa el mismo tipo de conexión.':
-    s.camera==='on'?'Celular conectado':s.detail||'Pulsa Recibir por Wi-Fi para generar el código.')
+  const waiting=s.camera==='starting', step=s.pair
+  $('pairOptions').hidden=waiting
+  $('pairCancel').hidden=!waiting
+  $('pairAnswer').hidden=step!=='phone'
+  set('ipList',state.addresses.join(' · ')||'Consulta la IPv4 de Wi-Fi en Windows')
+  set('pairCode',s.code||'')
+  set('pairInfo',step==='pc'?'1 de 2 · Escribe este número en el celular':
+    step==='phone'?'2 de 2 · Escribe aquí el número del celular':
+    step==='ready'?'Abriendo cámara…':waiting?'En el celular, toca el nombre de este PC.':
+    s.camera==='on'?'Celular conectado':s.detail||'Conecta ambos equipos a la misma red Wi-Fi.')
+  if(step==='phone'&&$('pairAnswer').dataset.step!=='phone'){
+    $('phoneDigits').value=''
+    $('phoneDigits').focus()
+  }
+  $('pairAnswer').dataset.step=step||''
   if(s.camera==='on'&&$('modal').open)$('modal').close()
  }
  const left=state.cfg.dominant==='right'
@@ -293,7 +304,7 @@ function update(){
  if(role==='keyboard'){
   set('cursorMode',({normal:'Lineal',tablet:'Tableta',ink:'Dibujo'})[state.cfg.mouse_backend])
   set('dockMove',state.dock==='top'?'Mover abajo':'Mover arriba')
-  set('keyboardNote',state.message||(state.cfg.keyboard_auto?'Oculta el teclado y haz clic en otro campo para escribir allí.':'Pulsa la pestaña o usa V + T para volver a abrir el teclado.'))
+  set('keyboardNote',state.message||(state.cfg.keyboard_auto?'Haz clic fuera para volver al mouse. Otro clic en un campo abre el teclado.':'Pulsa la pestaña o usa V + T para volver a abrir el teclado.'))
  }
  if(role==='shortcuts')set('feedback',s.ctrl?(s.detail||feedback):'Ctrl + Alt + V no disponible')
  if(role==='main'){
@@ -315,7 +326,7 @@ function update(){
   }
   set('recovery',writing?'Esc · Volver al mouse':state.hotkey?'Ctrl + Alt + V · Mostrar':'V + V · Mostrar')
   set('mouseGuide',palm&&state.cfg.mouse_backend==='ink'?'Apunta con la palma izquierda. Mantén cerrado el puño izquierdo para dibujar. El derecho hace clic derecho.':palm?'Cierra un puño para presionar. Mueve la izquierda para arrastrar y abre el puño para soltar.':'Apunta con el índice. Usa las pinzas configuradas en Ajustes.')
-  set('detail',s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
+  set('detail',s.level_hint||s.detail||(mode==='lsc'&&s.model_source?'Entrenamiento exportado · '+s.model_source:''))
   $('ctrl').hidden=!s.ctrl||state.monitor
   if(s.ctrl)set('ctrl',feedback+'   ·   M Mouse   D Multimedia   T Teclado   L LSC   V Ocultar   P Pausa')
   document.querySelector('[data-act=pause]').textContent=state.paused?'Reanudar':'Pausar'
@@ -473,6 +484,7 @@ document.addEventListener('change',e=>{
  if(t.id==='mesh'&&t.files[0])loadMesh(t.files[0]).catch(()=>set('meshInfo','No se pudo leer el STL.'))
 })
 document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='phoneDigits'){e.preventDefault();document.querySelector('[data-act=confirm_phone]').click();return}
  if(e.key==='Escape'&&role==='main'&&mode==='lsc'&&state.typing&&!$('modal').open){
   e.preventDefault();send('typing',false);return
  }
@@ -537,16 +549,22 @@ document.addEventListener('click',e=>{
  if(op==='phone'){
   if(['on','stopping'].includes(state.s.camera))return modal('Celular','<p>Detén primero la cámara activa.</p>')
   modal('Cámara del celular',
-    '<p>Conecta ambos equipos a la misma red Wi-Fi. En Android, introduce los siguientes datos.</p>'+
-    '<div class="pairCard"><small>IP del PC</small><b id="ipList"></b><small>Código del PC</small>'+
-    '<b id="pairCode"></b><span role="status" id="pairInfo"></span></div>'+
-    btn('wifi','Recibir por Wi-Fi','primary')+
-    '<details><summary>Conectar por Bluetooth</summary><div class="stack"><label>Puerto Bluetooth entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+
-    '<small>Para Bluetooth, escribe solo el código en Android.</small></div></details>'+
+    '<div class="pairCard"><span role="status" id="pairInfo"></span><b id="pairCode"></b>'+
+    '<div id="pairAnswer"><input id="phoneDigits" aria-label="Número del celular" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000">'+btn('confirm_phone','Conectar','primary')+'</div></div>'+
+    '<div id="pairOptions"><div class="stack">'+btn('wifi','Recibir por Wi-Fi','primary')+
+    '<details><summary>Recibir por Bluetooth</summary><div class="stack"><label>Puerto entrante <input id="port" placeholder="COM5" maxlength="6"></label>'+btn('bt','Recibir por Bluetooth')+'</div></details>'+
     '<label class="row"><input type="checkbox" id="safe"> Solo simular gestos, sin controlar Windows</label>'+
-    mouseModes()+'<small>Para detener la conexión, cierra este panel y pulsa Cancelar.</small>')
-  set('ipList',state.addresses.join(' · ')||'Consulta la IPv4 de Wi-Fi en ipconfig')
+    mouseModes()+'</div></div><div id="pairCancel">'+btn('cancel_phone','Cancelar conexión')+'</div>'+
+    '<details><summary>Mi PC no aparece en la lista</summary>En Android, pulsa IP manual y usa la dirección Wi-Fi del PC.<p id="ipList"></p></details>'+
+    '<small>El celular vinculado verá el título de la ventana activa mientras uses la cámara.</small>')
   update()
+ }
+ if(op==='cancel_phone'&&state.s.camera==='starting')send('camera')
+ if(op==='confirm_phone'){
+  const code=$('phoneDigits').value.trim()
+  if(!/^[0-9]{4}$/.test(code))return set('pairInfo','Escribe las cuatro cifras del celular.')
+  send('confirm_phone',code)
+  $('phoneDigits').value=''
  }
  if(op==='wifi'||op==='bt'){
   const src=op==='wifi'?'wifi':$('port').value.trim().toUpperCase()

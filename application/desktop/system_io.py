@@ -58,7 +58,7 @@ def send_key(value):
         raise OSError('Windows rechazó la tecla en la ventana activa.')
 
 def foreground():
-    """Consultar solo la ventana activa. El título se muestra localmente."""
+    """Consultar solo la ventana activa. El celular vinculado también muestra el título."""
     if sys.platform!='win32':return (0,'')
     user=c.windll.user32
     user.GetForegroundWindow.restype=c.c_void_p

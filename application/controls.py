@@ -360,8 +360,10 @@ class SwitchPinch:
                   for side,hand in [('right',right),('left',left)]}
         if self.latched:
             # La otra mano abierta no debe rearmar una pinza que sigue cerrada.
-            held=[side for side,m in readings.items() if m and m[0]<=self.RELEASE and
-                  (side==self.hand or m[1])]
+            held=[side for side,m in readings.items() if m and m[0]<=self.RELEASE and m[1]]
+            if not held and readings[self.hand] and readings[self.hand][0]<=self.RELEASE:
+                # Una pinza índice-pulgar o un puño no retienen el cambio de modo.
+                if now-self.last_seen<=self.GAP:return False
             if held:
                 if self.hand not in held:self.hand=held[0]
                 self.last_seen=now
@@ -471,22 +473,32 @@ class Media:
         self.confirm=FistClick()
         self.last=self.filtered=None
         self.lost=None
-        self.wait_release=False
+        self.wait_release=None
+        self.candidates={}
+        self.hint=None
         self.busy=False
 
     def _aperture(self,hand,size,left):
         if hand is None:return None
         x=palm_center(hand)[0]
-        if not (0<=x<1/3 if left else 2/3<x<=1):return None
+        # Un pequeño margen evita cortar un ajuste por temblores en el borde.
+        margin=.045 if self.side==('brightness' if left else 'volume') else 0
+        if not (0<=x<1/3+margin if left else 2/3-margin<x<=1):return None
         # Índice libre, medio/anular/meñique recogidos. Un puño no es un nivel cero.
         fingers=extended_fingers(hand,size)
-        if not fingers or any(fingers[1:]):return None
+        if not fingers:return None
+        if any(fingers[1:]):
+            if not self.side or sum(fingers[1:])>1 or not fingers[0]:return None
+            # Una lectura aislada del meñique no debería cancelar el ajuste.
+            if fingers[1]:return None
         if not fingers[0]:
             # Admitir el índice curvo durante una pinza si la punta sobresale del nudillo.
             p=hand[:,:2]*size
             reach=np.linalg.norm(p[8]-p[0])-np.linalg.norm(p[5]-p[0])
             if reach<.18*np.linalg.norm(p[5]-p[17]):return None
-        return float(pinch_ratios(hand,size)[0])
+        p=hand[:,:2]*size
+        scale=max(np.linalg.norm(p[5]-p[17]),.8*np.linalg.norm(p[0]-p[9]))
+        return float(np.linalg.norm(p[4]-p[8])/scale)
 
     def switch(self,right,size,now,*,left=None,central=True):
         changed=self.pinch.update(left,right,size,now,central)
@@ -495,38 +507,60 @@ class Media:
 
     def update(self,left,right,size,now,step,*,allow_toggle=True):
         self.busy=False
-        if self.side is None and not self.wait_release and allow_toggle:
+        self.hint=None
+        if self.side is None and allow_toggle:
             if self.switch(right,size,now,left=left,central=False):
                 self.select()
                 self.busy=True
                 return [('submode',self.sub)]
-            if self.busy:return []
+            if self.busy:
+                self.candidates.clear()
+                return []
         if self.sub!='levels':return []
         a=self._aperture(left,size,True)
         b=self._aperture(right,size,False)
-        if self.wait_release:
-            self.busy=True
-            if self.gate.get('free' if a is None and b is None else None,now,.15):
-                self.reset_levels()
-                self.busy=True
-            return []
         if self.side is None:
-            # Una sola mano regula. La otra queda disponible para confirmar.
-            zone='brightness' if a is not None else 'volume' if b is not None else None
-            self.busy=zone is not None
-            if a is not None and b is not None:zone=None
-            if not self.gate.get(zone,now,.20):return []
+            gaps={'brightness':a,'volume':b}
+            if self.wait_release:
+                # Bloquea solo la mano que acaba de confirmar hasta soltar la postura.
+                if gaps[self.wait_release] is None:
+                    if self.gate.get('free',now,.12):self.wait_release=None
+                else:
+                    self.gate.get(None,now,0)
+                    gaps[self.wait_release]=None
+                    self.busy=True
+                    self.hint='Abre la mano que regulaba para repetir'
+            for name,value in gaps.items():
+                if value is None:
+                    self.candidates.pop(name,None)
+                else:
+                    self.candidates.setdefault(name,(now,value))
+            if not self.candidates:return []
+            self.busy=True
+            zone=min(self.candidates,key=lambda key:self.candidates[key][0])
+            if len(self.candidates)==2 and self.candidates['brightness'][0]==self.candidates['volume'][0]:
+                # Si entran juntas, el primer movimiento de apertura elige el nivel.
+                movement={k:abs(gaps[k]-start) for k,(_,start) in self.candidates.items()}
+                if abs(movement['volume']-movement['brightness'])<.08:
+                    self.hint='Mueve solo la pinza que quieres ajustar'
+                    return []
+                zone=max(movement,key=movement.get)
+            self.hint='Mantén la izquierda · brillo' if zone=='brightness' else 'Mantén la derecha · volumen'
+            if now-self.candidates[zone][0]<.18:return []
+            self.hint=None
             self.side=zone
             self.confirm=FistClick()
-            self.filtered=self.last=a if zone=='brightness' else b
+            self.filtered=self.last=gaps[zone]
             self.confirm.update(pose(right if zone=='brightness' else left,size),now)
             return [('overlay',)]
         self.busy=True
         gap,other=(a,right) if self.side=='brightness' else (b,left)
         shape=pose(other,size)
         if self.confirm.update(shape,now):
+            finished=self.side
             self.reset_levels()
-            self.wait_release=self.busy=True
+            self.wait_release=finished
+            self.busy=True
             return [('level_end',True)]
         if gap is None:
             if self.lost is None:self.lost=now
@@ -570,7 +604,8 @@ class Engine:
         self.writer=Writer()
         pinch=self.media.pinch
         self.media=Media(self.media.sub)
-        if pinch.latched:self.media.pinch=pinch
+        if pinch.latched and mode=='multimedia' and self.mode in ('mouse','home','keyboard','multimedia'):
+            self.media.pinch=pinch
         self.mode=mode
         self.writing=False
         self.capturing=False
@@ -686,7 +721,7 @@ class Engine:
                     actions+=self.pointer.release()
                     self.media.reset_navigation()
                     data.update(ctrl=False,sub=self.media.sub,pinch=self.media.pinch.feedback,
-                                side=self.media.side,nav_hands=self.media.diagnostic(
+                                side=self.media.side,level_hint=self.media.hint,nav_hands=self.media.diagnostic(
                                     left_hand,right_hand,left_pose,right_pose,hidden,False))
                     return data,actions
             # El panel visible siempre conserva el puntero. En oculto una sola

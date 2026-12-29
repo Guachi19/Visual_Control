@@ -76,7 +76,7 @@ class KeyboardTests(unittest.TestCase):
         self.assertEqual(self.s.last_windows,{'keyboard'})
         self.assertTrue(self.dock.folded)
         self.assertLess(self.s.keyboard_rect[2],300)
-        self.assertEqual(self.s.engine.mode,'keyboard')
+        self.assertEqual(self.s.engine.mode,'mouse')
         self.assertEqual(self.s.engine.settings['mouse_backend'],'tablet')
         self.s.dispatch(dict(op='key',v='x'))
         send.assert_not_called()
@@ -97,7 +97,26 @@ class KeyboardTests(unittest.TestCase):
         self.s.tick(4)
         self.assertGreater(dict(self.out)['keyboard_bounds'][1],500)
 
+    def test_outside_click_returns_to_mouse_even_without_auto(self):
+        self.s.settings['keyboard_auto']=False
+        self.s.dispatch(('keyboard_click',[.5,.9],(1920,1080)))
+        self.assertFalse(self.dock.folded)
+        self.s.dispatch(('keyboard_click',[.5,.1],(1920,1080)))
+        self.assertTrue(self.dock.folded)
+        self.assertEqual(self.s.engine.mode,'mouse')
+
+    def test_physical_click_outside_top_and_drag(self):
+        self.dock.side='top'
+        self.dock.observe_button(True,(200,100),1)
+        self.dock.observe_button(False,(200,980),1.2)
+        self.assertFalse(self.dock.folded)
+        self.dock.poll.side_effect=lambda now:self.dock.observe_button(False,(200,980),now)
+        self.s.tick(2)
+        self.assertTrue(self.dock.folded)
+        self.assertEqual(self.s.engine.mode,'mouse')
+
     def test_drag_across_text_is_not_a_request_to_open(self):
+        self.dock.fold(0)
         self.dock.ignore_until=0
         self.dock.observe_button(True,(100,200),1)
         self.dock.observe_button(True,(150,290),1.2)

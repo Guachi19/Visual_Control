@@ -67,7 +67,7 @@ function updateNavigation(){
  if(levels){
   const value=state.levels[s.side]
   const hint=s.side==='volume'?'Volumen · confirma con la izquierda':'Brillo · confirma con la derecha'
-  set('navResult',s.side?(value==null?'—':value+'%')+' · '+hint:state.message||'Índice y pulgar · tres dedos doblados')
+  set('navResult',s.side?(value==null?'—':value+'%')+' · '+hint:s.level_hint||state.message||'Índice y pulgar · tres dedos doblados')
  }
  if(s.pinch){
   set('navResult',pinchText(s.pinch)+' · '+s.pinch.progress+'%')

@@ -3,6 +3,10 @@ import json
 import socket
 import struct
 import threading
+import time
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 import unittest
 from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
@@ -47,30 +51,53 @@ class PhoneTests(unittest.TestCase):
                 self.port=self.getsockname()[1]
                 listening.set()
         listener=Listener()
-        with patch('application.phone.PORT',0), patch('application.phone.socket.socket',return_value=listener):
-            workers=ThreadPoolExecutor(1)
-            self.addCleanup(workers.shutdown)
+        original=socket.socket
+        def sockets(*args,**kwargs):
+            return original(*args,**kwargs) if args else listener
+        workers=ThreadPoolExecutor(1)
+        self.addCleanup(workers.shutdown)
+        self.addCleanup(phone.stop.set)
+        with patch('application.phone.PORT',0), patch('application.phone.socket.socket',side_effect=sockets):
             job=workers.submit(phone.connect)
             self.assertTrue(listening.wait(3))
         with socket.create_connection(('127.0.0.1', listener.port),timeout=3) as client:
-            client.settimeout(3)
-            client.sendall(bytes(16))
             stream=client.makefile('rb')
             self.addCleanup(stream.close)
-            key=hashlib.sha256(phone.code.encode()+bytes(16)+stream.read(16)).digest()
-            cipher=AESGCM(key)
+            client.sendall(b'VC02')
+            commit=stream.read(32)
+            key=ec.generate_private_key(ec.SECP256R1())
+            pub=key.public_key().public_bytes(serialization.Encoding.DER,serialization.PublicFormat.SubjectPublicKeyInfo)
+            client.sendall(pub)
+            server=stream.read(91)
+            self.assertEqual(hashlib.sha256(server).digest(),commit)
+            material=HKDF(algorithm=hashes.SHA256(), length=72, salt=hashlib.sha256(server+pub).digest(),
+                          info=b'Visual Control v2').derive(key.exchange(ec.ECDH(),serialization.load_der_public_key(server)))
+            cipher=AESGCM(material[:32])
+            sender=AESGCM(material[32:64])
+            first,second=struct.unpack('>II',material[64:])
+            def wait(stage):
+                for _ in range(150):
+                    if phone.stage==stage:return
+                    time.sleep(.01)
+                self.fail(stage)
+            wait('pc')
+            self.assertEqual(phone.code,f'{first%10000:04d}')
+            client.sendall(sender.encrypt((1).to_bytes(12,'big'),b'PAIR',None))
+            wait('phone')
+            self.assertFalse(job.done())
+            phone.confirm(f'{second%10000:04d}')
             def response(n):
                 length,=struct.unpack('>I',stream.read(4))
                 return json.loads(cipher.decrypt(n.to_bytes(12,'big'),stream.read(length),None))
-            self.assertTrue(response(1)['ready'])
+            self.assertTrue(response(2)['ready'])
             job.result()
             jpg=cv2.imencode('.jpg',np.zeros((48,64,3),np.uint8))[1].tobytes()
-            packet=cipher.encrypt((2).to_bytes(12,'big'),b'\x01'+jpg,None)
+            packet=sender.encrypt((3).to_bytes(12,'big'),b'\x01'+jpg,None)
             for _ in range(2):
                 client.sendall(struct.pack('>I',len(packet))+packet)
             self.assertEqual(phone.read()[1].shape,(64,48,3))
             phone.reply({'mode':'mouse'})
-            self.assertEqual(response(3)['mode'],'mouse')
+            self.assertEqual(response(4)['mode'],'mouse')
             with self.assertRaises(ValueError):phone.read()
 
     def test_serial_partial_reads_and_cancel(self):

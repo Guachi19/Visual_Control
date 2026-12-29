@@ -65,6 +65,27 @@ class MediaLevels(TestCase):
                 _,events=self.engine.step(level_frame(side,.4,x=x),t,(1920,1080),self.cfg,'multimedia')
                 self.assertFalse([e for e in events if e[0]=='adjust'])
 
+    def test_both_pinches_after_reentering_levels(self):
+        for name in ('brightness','volume'):
+            self.engine.media.select('arrows')
+            self.engine.media.select('levels')
+            for t in (0,.21,.33):
+                sample=level_frame('brightness',.3 if t==0 or name=='volume' else .7)
+                sample[1][0]=level_frame('volume',.3 if t==0 or name=='brightness' else .7)[1][0]
+                status,events=self.engine.step(sample,t,(1920,1080),self.cfg,'multimedia')
+                self.assertFalse([e for e in events if e[0] in ('move','down','click')])
+            self.assertEqual(status['side'],name)
+
+    def test_confirm_and_use_other_side_without_releasing_first(self):
+        for t,shape in [(0,'palm'),(.21,'palm'),(.33,'palm'),(.42,'fist'),(.55,'fist')]:
+            _,events=self.frame(t,.3,shape)
+        self.assertIn(('level_end',True),events)
+        for t in (.7,1.0):
+            sample=level_frame('brightness',.3)
+            sample[1][0]=level_frame('volume',.4)[1][0]
+            status,_=self.engine.step(sample,t,(1920,1080),self.cfg,'multimedia')
+        self.assertEqual(status['side'],'volume')
+
     def test_lost_pose_cancels_without_click(self):
         self.frame(0)
         self.frame(.25)

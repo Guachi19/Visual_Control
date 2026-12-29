@@ -18,6 +18,7 @@ class Runtime:
         self.models=Path(models)
         self.lock=threading.RLock()
         self.stop_event=threading.Event()
+        self.phone=None
         self.thread=None
         self.lock_gestures=LockGestures()
         self.pending_drag=None
@@ -67,7 +68,10 @@ class Runtime:
 
     def snapshot(self):
         with self.lock:
-            return dict(self.status,sub=self.engine.media.sub)
+            state=dict(self.status,sub=self.engine.media.sub)
+            if self.phone and state['camera']=='starting':
+                state.update(pair=self.phone.stage, code=self.phone.code)
+            return state
 
     def start(self,source=None):
         with self.lock:
@@ -111,7 +115,7 @@ class Runtime:
             if self.phone:
                 cam=self.phone
                 with self.lock:
-                    self.status.update(code=cam.code,detail='Esperando al celular…')
+                    self.status.update(detail='Esperando al celular…')
                 cam.connect()
             else:
                 cam=cv2.VideoCapture(0)
@@ -120,6 +124,8 @@ class Runtime:
                 cam.set(cv2.CAP_PROP_FRAME_HEIGHT,480)
                 cam.set(cv2.CAP_PROP_BUFFERSIZE,1)
             rate=fps=preview_due=0
+            title_due=0
+            title=""
             pressed_at=None
             prev=time.monotonic()
             ts=-1
@@ -143,7 +149,8 @@ class Runtime:
                     swap=self.settings['swap_hands']
                     sample=frame_samples(result,rgb.shape[1],rgb.shape[0],swap)
                     access=self.settings.get('desktop','desktop')
-                    if access!='desktop' or not desktop_available():
+                    protected=access!='desktop' or not desktop_available()
+                    if protected:
                         # No enviar entradas, imágenes, letras ni atajos al escritorio protegido.
                         self.reset=True
                         active=access=='locked' and self.settings.get('lock_active',False)
@@ -192,11 +199,19 @@ class Runtime:
                         self.status=dict(status,camera='on',hands=int(sample[3].sum()),fps=round(fps,1))
                     if self.phone:
                         from application.phone import indicator
+                        if protected:
+                            title=''
+                            title_due=0
+                        elif now>=title_due:
+                            from application.desktop.system_io import foreground
+                            title=foreground()[1]
+                            title_due=now+.25
                         response=indicator(self.status,self.mode,self.settings,sample)
+                        response.update(window=title, protected=protected, side=self.status.get('side'))
                 if self.phone:cam.reply(response)
                 limit=min(20,rate) if access!='desktop' else rate
                 self.stop_event.wait(max(0,1/limit-(time.monotonic()-tick)))
-        except Exception as exc:error='' if self.stop_event.is_set() else str(exc)
+        except Exception as exc:error='' if self.stop_event.is_set() else str(exc) or 'No se pudo verificar la conexión.'
         finally:
             if actions and actions.drag:
                 # Esperar al escritorio normal para soltar un arrastre interrumpido.

@@ -141,6 +141,8 @@ class KeyboardDock:
 
     def reset(self, active):
         self.active = active
+        if active and sys.platform=='win32':
+            c.windll.user32.GetAsyncKeyState(1)  # Consumir el clic que abrió la ventana.
         self.folded = False
         self.token += 1
         self.click = self.override = self.last_line = None
@@ -152,6 +154,8 @@ class KeyboardDock:
     def expand(self):
         self.token += 1
         self.folded = False
+        self.press_origin = None
+        self.dragged = False
         self.click = None
         self.due = 0
         self.area = work_area()
@@ -171,7 +175,14 @@ class KeyboardDock:
         self.override = self.last_line
 
     def clicked(self, xy, now):
-        if not self.active or not self.folded or now < self.ignore_until:
+        if not self.active:
+            return
+        if not self.folded:
+            x,y,wid,ht = keyboard_bounds(self.area, self.side)
+            if not (x <= xy[0] < x+wid and y <= xy[1] < y+ht):
+                self.fold(now)
+            return
+        if now < self.ignore_until:
             return
         self.token += 1
         self.click = xy
@@ -208,13 +219,12 @@ class KeyboardDock:
     def poll(self, now):
         if not self.active or sys.platform != 'win32':
             return
-        if self.folded:
-            user = c.windll.user32
-            key = user.GetAsyncKeyState(1)
-            if key & 0x8001 or self.press_origin is not None:
-                pt = w.POINT()
-                if user.GetCursorPos(c.byref(pt)):
-                    self.observe_button(bool(key & 0x8000), (pt.x, pt.y), now)
+        user = c.windll.user32
+        key = user.GetAsyncKeyState(1)
+        if key & 0x8001 or self.press_origin is not None:
+            pt = w.POINT()
+            if user.GetCursorPos(c.byref(pt)):
+                self.observe_button(bool(key & 0x8000), (pt.x, pt.y), now)
         if self.busy and not self.results.empty():
             self.busy = False
             self.apply(*self.results.get_nowait())

@@ -204,3 +204,9 @@ main:has(.keydeck) .keydeck{max-width:none}
 .pairCard #pairInfo{color:#e1dbfa;font-size:13px;margin-top:6px}
 dialog details summary{cursor:pointer;padding:6px 0}
 dialog details .stack{margin-top:9px}
+
+.pairCard #pairInfo{font-size:17px;line-height:1.4}
+.pairCard #pairCode{font-size:40px;letter-spacing:.2em;text-align:center}
+#pairAnswer:not([hidden]){display:flex;gap:12px;align-items:center;margin-top:10px}
+#phoneDigits{width:8em;font-size:24px;letter-spacing:.2em;text-align:center}
+#pairOptions .stack{margin:0}

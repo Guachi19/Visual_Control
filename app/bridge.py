@@ -186,9 +186,12 @@ class Session:
                 self.engine.toggle_media('levels')
                 self.select('multimedia')
                 self.note('Niveles')
-            elif op=='keyboard_click' and self.keyboard.active and self.settings['keyboard_auto'] and args[0] is not None:
+            elif (op=='keyboard_click' and self.keyboard.active and args[0] is not None
+                  and (not self.keyboard.folded or self.settings['keyboard_auto'])):
                 xy=tuple(round(v*(n-1)) for v,n in zip(*args))
+                was_open=not self.keyboard.folded
                 self.keyboard.clicked(xy,time.monotonic())
+                if was_open and self.keyboard.folded:self.select('mouse')
             elif op=='stop_typing' and self.typing and self.mode=='lsc':
                 self.typing=False
                 self.configure()
@@ -230,8 +233,12 @@ class Session:
             self.configure()
             if self.click_panel and self.engine.snapshot()['camera'] in ('off','error'):
                 self.engine.start()
+        elif op=='confirm_phone' and self.remote and self.engine.phone:
+            self.engine.phone.confirm(v)
         elif op=='phone' and self.engine.snapshot()['camera'] in ('off','error'):
             # La cámara del celular controla el mismo mouse que la webcam.
+            from application.phone import addresses
+            self.addresses=addresses()
             self.select('mouse')
             self.testing=v.get('test') is True
             self.click_panel=self.testing
@@ -258,7 +265,7 @@ class Session:
                 self.refresh=True
                 return
             if self.keyboard.folded:return
-            if op=='fold_keyboard':self.keyboard.fold(time.monotonic())
+            if op=='fold_keyboard':self.select('mouse')
             elif op=='move_keyboard':self.keyboard.move()
             else:send_key(v)
             self.refresh=True
@@ -363,10 +370,12 @@ class Session:
         active=self.shared and not self.paused
         if active!=self.keyboard.active:
             self.keyboard.reset(active)
-            if active:self.keyboard.fold(now)
-        exclusive=self.media_enabled and s.get('sub') in ('arrows','player')
+            if active and self.mode!='keyboard':self.keyboard.fold(now)
+        exclusive=self.media_enabled and (s.get('sub') in ('arrows','player') or s.get('side') or s.get('level_hint') or s.get('pinch'))
         if active and not exclusive and (not self.keyboard.folded or self.settings['keyboard_auto']):
+            was_open=not self.keyboard.folded
             self.keyboard.poll(now)
+            if was_open and self.keyboard.folded:self.select('mouse')
             if not self.keyboard.folded and self.mode!='keyboard':
                 self.select('keyboard')
         self.engine.set_keyboard_open(active and not self.keyboard.folded)
@@ -423,7 +432,7 @@ class Session:
                 now=time.monotonic()
                 if now>=next_tick or self.refresh:
                     self.tick(now)
-                    if self.keyboard.active and self.keyboard.folded:next_tick=now+.03
+                    if self.keyboard.active:next_tick=now+.03
                     else:next_tick=now+(.06 if (self.mode=='mouse' or self.monitor) and not self.hidden else .12)
         finally:
             self.keyboard.close()

@@ -15,12 +15,18 @@ import org.json.*;
 
 @SuppressWarnings("deprecation")
 public class Main extends Activity {
-    private static final int MINT=0xff92f3d0, DARK=0xff191926;
+    private static final int LILAC=0xff9c8bee, DARK=0xff414152, MENU=0xff68687d, GOLD=0xfffddd37, SHADOW=0xff921f17;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final Handler ui=new Handler(Looper.getMainLooper());
     private Link active;
     private Camera camera;
-    private EditText ip, code;
+    private EditText ip;
+    private LinearLayout devices;
+    private Future<?> search;
+    private int generation;
+    private String host;
+    private Runnable expiry;
+    private TextView modeBadge, windowBadge;
     private TextView note, state;
     private Hud hud;
     private FrameLayout viewport;
@@ -34,57 +40,126 @@ public class Main extends Activity {
         v.setPadding(dp(8),dp(6),dp(8),dp(6));
         return v;
     }
+    android.graphics.drawable.GradientDrawable tile(int color,int radius){
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+        shape.setCornerRadius(dp(radius));shape.setColor(color);
+        return shape;
+    }
     Button button(String text,View.OnClickListener listener){
         Button b=new Button(this);
-        b.setText(text); b.setAllCaps(false); b.setTextColor(DARK);
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(MINT));
+        b.setAllCaps(false); b.setText(text); b.setTextSize(16);
+        b.setTypeface(Typeface.DEFAULT_BOLD); b.setTextColor(GOLD);
+        b.setMinHeight(dp(52)); b.setPadding(dp(15),dp(8),dp(15),dp(8));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x409c8bee),tile(MENU,15),null));
+        if(Build.VERSION.SDK_INT>=28)b.setOutlineSpotShadowColor(SHADOW);
         b.setOnClickListener(listener);
         return b;
     }
+    LinearLayout column(){
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        return box;
+    }
+    void add(LinearLayout box,View view){
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+        lp.topMargin=dp(10);box.addView(view,lp);
+    }
     EditText field(String hint){
         EditText v=new EditText(this);
-        v.setHint(hint); v.setSingleLine(true); v.setTextColor(Color.WHITE);
-        v.setInputType(android.text.InputType.TYPE_CLASS_TEXT |
-            android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS |
-            android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        v.setSaveEnabled(false);
+        v.setHint(hint);v.setSingleLine(true);v.setTextColor(Color.WHITE);
+        v.setHintTextColor(0xffe0dafc);v.setSaveEnabled(false);
+        v.setPadding(dp(14),dp(12),dp(14),dp(12));v.setBackground(tile(0xff30303f,14));
+        v.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        v.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         return v;
+    }
+    void screen(View root){
+        if(Build.VERSION.SDK_INT>=35){
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars() |
+                    WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+                return insets;
+            });
+        }
+        setContentView(root);
+    }
+    LinearLayout panel(String title,String message){
+        LinearLayout root=new LinearLayout(this);
+        root.setBackground(new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{LILAC,DARK}));
+        LinearLayout brand=column();brand.setGravity(Gravity.CENTER);
+        ImageView logo=new ImageView(this);
+        logo.setImageResource(R.drawable.brand);
+        brand.addView(logo,new LinearLayout.LayoutParams(dp(103),dp(103)));
+        TextView name=label("Visual Control",21,Color.WHITE);
+        name.setTypeface(Typeface.DEFAULT_BOLD);name.setGravity(Gravity.CENTER);
+        brand.addView(name);
+        root.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
+        ScrollView scroll=new ScrollView(this);scroll.setBackground(tile(DARK,24));
+        LinearLayout box=column();box.setPadding(dp(20),dp(12),dp(20),dp(20));
+        TextView header=label(title,23,Color.WHITE);header.setTypeface(Typeface.DEFAULT_BOLD);
+        box.addView(header);
+        note=label(message,16,0xffeeeaff);box.addView(note);
+        scroll.addView(box);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-1,2);
+        lp.setMargins(0,dp(12),dp(14),dp(12));root.addView(scroll,lp);
+        screen(root);return box;
     }
     protected void onCreate(Bundle b){
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        home("Abre Celular en el PC y elige una conexión.");
+        home("En el PC, abre Celular y pulsa Recibir por Wi-Fi.");
+    }
+    void cancelSearch(){
+        generation++;
+        if(search!=null)search.cancel(true);
     }
     void home(String message){
+        cancelSearch();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        ScrollView scroll=new ScrollView(this);
-        scroll.setBackgroundColor(DARK);
-        LinearLayout box=new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(42),dp(22),dp(42),dp(28));
-        box.addView(label("Visual Control   /   Cámara",25,MINT));
-        note=label(message,15,Color.WHITE); box.addView(note);
-        ip=field("IP del PC  ·  solo Wi-Fi");
-        ip.setText(getPreferences(0).getString("ip",""));
-        code=field("Código del PC  ·  16 caracteres");
-        box.addView(ip); box.addView(code);
-        LinearLayout row=new LinearLayout(this);
-        row.addView(button("Wi-Fi",v->choose(false)),new LinearLayout.LayoutParams(0,-2,1));
-        row.addView(button("Bluetooth",v->choose(true)),new LinearLayout.LayoutParams(0,-2,1));
-        box.addView(row);
-        box.addView(label("La cámara frontal se detiene al salir. Solo el PC conectado procesa los gestos.",13,0xffc0bdd1));
-        scroll.addView(box);
-        setContentView(scroll);
+        LinearLayout box=panel("Elige tu PC",message);
+        devices=column();box.addView(devices);
+        TextView summary=label("Buscando equipos…",15,GOLD);box.addView(summary);
+        add(box,button("Buscar de nuevo",v->home("Conecta ambos equipos a la misma red Wi-Fi.")));
+        add(box,button("IP manual",v->manual()));
+        add(box,button("Bluetooth",v->choose(true)));
+        scan(generation,summary);
     }
-    String token(){return code.getText().toString().replace(" ","").toUpperCase(Locale.ROOT);}
+    void scan(int ticket, TextView summary){
+        if(ticket!=generation || isFinishing() || isDestroyed())return;
+        search=worker.submit(()->{
+            try {
+                Discovery.scan((name,address)->ui.post(()->{
+                    if(ticket!=generation)return;
+                    add(devices,button(name+"   ·   Conectar",v->{host=address;choose(false);}));
+                    summary.setText("Equipo disponible por Wi-Fi");
+                }));
+            }catch(IOException | SecurityException ignored){}
+            ui.post(()->{
+                if(ticket!=generation || devices.getChildCount()!=0)return;
+                summary.setText("Sin equipos. Revisa la red, la VPN o usa IP manual.");
+                ui.postDelayed(()->{if(summary.isShown())scan(ticket,summary);},2500);
+            });
+        });
+    }
+    void manual(){
+        cancelSearch();
+        LinearLayout box=panel("IP manual","Escribe la dirección Wi-Fi del panel Celular.");
+        ip=field("192.168.1.10");ip.setKeyListener(android.text.method.DigitsKeyListener.getInstance("0123456789."));
+        ip.setText(getPreferences(0).getString("ip",""));add(box,ip);
+        add(box,button("Conectar",v->{
+            host=ip.getText().toString().trim();
+            if(!android.util.Patterns.IP_ADDRESS.matcher(host).matches()){
+                note.setText("Revisa la dirección IP del PC.");return;
+            }
+            choose(false);
+        }));
+        add(box,button("Volver",v->home("Elige el equipo que quieres conectar.")));
+    }
     void choose(boolean bt){
         bluetooth=bt;
-        if(!token().matches("[A-HJ-NP-Z2-9]{16}")){
-            note.setText("Revisa los cuatro grupos del código.");return;
-        }
-        if(!bt&&!android.util.Patterns.IP_ADDRESS.matcher(ip.getText().toString().trim()).matches()){
-            note.setText("Escribe la dirección IP que muestra el PC.");return;
-        }
         ArrayList<String> permissions=new ArrayList<>();
         permissions.add("android.permission.CAMERA");
         if(bt&&Build.VERSION.SDK_INT>=31) permissions.add("android.permission.BLUETOOTH_CONNECT");
@@ -108,30 +183,71 @@ public class Main extends Activity {
         choose(bluetooth);
     }
     void connect(BluetoothDevice device){
-        String host=ip.getText().toString().trim(), secret=token();
+        cancelSearch();
         if(device==null)getPreferences(0).edit().putString("ip",host).apply();
-        code.setText("");
-        Link link=new Link();
-        active=link;
+        Link link=new Link();active=link;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        LinearLayout box=panel("Conectando…","Espera a que aparezca el número en el PC.");
+        add(box,button("Cancelar",v->stop("Conexión cancelada.")));
+        expire(link,15000,box);
+        worker.execute(()->{
+            try{
+                link.open(host,device);
+                ui.post(()->{if(active==link)verify(link);});
+            }catch(Exception e){fail(link,e);}
+        });
+    }
+    void expire(Link link,long millis,View page){
+        if(expiry!=null)ui.removeCallbacks(expiry);
+        expiry=()->{
+            if(active==link && page.isAttachedToWindow())stop("Tiempo agotado. Vuelve a pulsar Recibir en el PC.");
+        };
+        ui.postDelayed(expiry,millis);
+    }
+    void verify(Link link){
+        LinearLayout box=panel("1 de 2   ·   Código del PC","Escribe las cuatro cifras que ves en el computador.");
+        EditText code=field("0000");
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
+        code.setTextSize(26);code.setLetterSpacing(.2f);code.setGravity(Gravity.CENTER);add(box,code);
+        Button next=button("Continuar",v->{
+            if(active!=link || !box.isAttachedToWindow())return;
+            if(code.length()!=4){note.setText("Escribe cuatro cifras.");return;}
+            String second=link.check(code.getText().toString());
+            code.setText("");
+            if(second==null){stop("Número incorrecto. Pulsa Recibir otra vez en el PC.");return;}
+            ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(code.getWindowToken(),0);
+            LinearLayout wait=panel("2 de 2   ·   Código del celular","Escribe este número en el PC y pulsa Conectar.");
+            TextView digits=label(second,40,GOLD);
+            digits.setGravity(Gravity.CENTER);digits.setTypeface(Typeface.DEFAULT_BOLD);digits.setLetterSpacing(.18f);
+            add(wait,digits);add(wait,button("Cancelar",b->stop("Conexión cancelada.")));
+            expire(link,125000,wait);
+            worker.execute(()->{
+                try{
+                    link.confirm();
+                    ui.post(()->{if(active==link)cameraPage(link);});
+                }catch(Exception e){fail(link,e);}
+            });
+        });
+        add(box,next);
+        code.setOnEditorActionListener((v,id,event)->{next.performClick();return true;});
+        add(box,button("Cancelar",v->stop("Conexión cancelada.")));
+        expire(link,120000,box);
+    }
+    void cameraPage(Link link){
+        ui.removeCallbacks(expiry);expiry=null;
         LinearLayout root=new LinearLayout(this);root.setBackgroundColor(DARK);
         viewport=new FrameLayout(this);root.addView(viewport,new LinearLayout.LayoutParams(0,-1,1));
         LinearLayout sidebar=new LinearLayout(this);sidebar.setOrientation(LinearLayout.VERTICAL);
         sidebar.setPadding(dp(6),dp(26),dp(10),dp(18));
-        sidebar.addView(label(bluetooth?"Bluetooth":"Wi-Fi",14,MINT));
+        sidebar.addView(label(bluetooth?"Bluetooth":"Wi-Fi",14,GOLD));
         state=label("Conectando…",15,Color.WHITE);
         ScrollView info=new ScrollView(this); info.addView(state);
         sidebar.addView(info,new LinearLayout.LayoutParams(-1,0,1));
         sidebar.addView(button("Desconectar",v->stop("Sesión cerrada.")));
         root.addView(sidebar,new LinearLayout.LayoutParams(dp(170),-1));
-        if(Build.VERSION.SDK_INT>=35){
-            root.setOnApplyWindowInsetsListener((v,insets)->{
-                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
-                return insets;
-            });
-        }
-        setContentView(root);
+        screen(root);
+        viewport.post(()->{if(active==link)startCamera(link);});
         ui.postDelayed(new Runnable(){
             public void run(){
                 if(active!=link)return;
@@ -139,12 +255,6 @@ public class Main extends Activity {
                 else ui.postDelayed(this,1000);
             }
         },1000);
-        worker.execute(()->{
-            try{
-                link.open(host,device,secret);
-                ui.post(()->{if(active==link)viewport.post(()->{if(active==link)startCamera(link);});});
-            }catch(Exception e){fail(link,e);}
-        });
     }
     void startCamera(Link link){
         try{
@@ -180,6 +290,13 @@ public class Main extends Activity {
                 public void surfaceDestroyed(SurfaceHolder holder){if(active==link)stop("Cámara cerrada.");}
             });
             viewport.addView(view,fit);viewport.addView(hud,fit);
+            LinearLayout badge=column();badge.setBackground(tile(0xc8414152,16));
+            modeBadge=label("Cámara",16,GOLD);modeBadge.setTypeface(Typeface.DEFAULT_BOLD);
+            windowBadge=label("",14,Color.WHITE);windowBadge.setSingleLine(true);
+            windowBadge.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            badge.addView(modeBadge);badge.addView(windowBadge);
+            FrameLayout.LayoutParams pos=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            pos.setMargins(dp(12),dp(10),dp(12),0);viewport.addView(badge,pos);
         }catch(Exception e){fail(link,e);}
     }
     void next(Link link){
@@ -206,30 +323,40 @@ public class Main extends Activity {
         hud.update(data);
         String mode=data.optString("mode");
         switch(mode){
+            case "mouse":mode="Mouse";break;
+            case "cad":mode="Visor 3D";break;
             case "home":mode="Inicio";break;
             case "keyboard":mode="Teclado";break;
             case "paused":mode="Pausa";break;
             case "lsc":mode=data.optBoolean("typing")?"LSC · Escritura":"LSC";break;
-            case "multimedia":mode="arrows".equals(data.optString("sub"))?"Flechas":"Multimedia";break;
+            case "multimedia":
+                String sub=data.optString("sub");
+                mode="Multimedia · "+("arrows".equals(sub)?"Flechas":"player".equals(sub)?"Reproductor":
+                    "volume".equals(data.optString("side"))?"Volumen":"brightness".equals(data.optString("side"))?"Brillo":"Niveles");break;
         }
+        boolean locked=data.optBoolean("protected");
+        modeBadge.setText((data.optBoolean("testing")?"Prueba · ":"")+mode);
+        String title=value(data,"window");
+        windowBadge.setText(locked?"Escritorio protegido":title.isEmpty()?"Sin título disponible":title);
         JSONArray screen=data.optJSONArray("screen");
         JSONObject c=data.optJSONObject("clicks");
         String clicks=c==null?"":"\nIzq "+c.optInt("left")+"   Der "+c.optInt("right");
         state.setText((data.optBoolean("testing")?"PRUEBA\n":"")+mode+"\n"+screen.optInt(0)+" × "+screen.optInt(1)
             +"\n"+data.optString("fps")+" FPS\n"+clicks+"\n"+value(data,"action")
             +"\n"+value(data,data.isNull("letter")?"candidate":"letter")+" "+value(data,"progress")
-            +"\n"+value(data,"detail"));
+            +"\n"+value(data,"level_hint")+"\n"+value(data,"detail"));
     }
     void fail(Link link,Exception e){
-        ui.post(()->{if(active==link)stop("Revisa el código y la conexión en el PC. "+e.getClass().getSimpleName());});
+        ui.post(()->{if(active==link)stop("Se interrumpió la conexión. Revisa los números y pulsa Recibir en el PC.");});
     }
     void stop(String message){
+        if(expiry!=null){ui.removeCallbacks(expiry);expiry=null;}
         Link old=active;active=null;
         if(old!=null)old.close();
         if(camera!=null){camera.release();camera=null;}
         home(message);
     }
-    public void onBackPressed(){if(active!=null)stop("Sesión cerrada.");else super.onBackPressed();}
+    public void onBackPressed(){if(active!=null)stop("Sesión cerrada.");else if(ip!=null && ip.isAttachedToWindow())home("Elige tu PC.");else super.onBackPressed();}
     protected void onPause(){if(active!=null)stop("Sesión cerrada.");super.onPause();}
-    protected void onDestroy(){worker.shutdownNow();super.onDestroy();}
+    protected void onDestroy(){cancelSearch();ui.removeCallbacksAndMessages(null);worker.shutdownNow();super.onDestroy();}
 }
