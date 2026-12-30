@@ -24,6 +24,7 @@ DATASET_DOI = "10.17632/9ssyn8tff5.2"
 
 
 @dataclass(frozen=True)
+# Describe los fotogramas que forman una seña de un participante.
 class Sequence:
     participant: str
     label: str
@@ -32,6 +33,7 @@ class Sequence:
     indices: tuple[int, ...]
 
 
+# Localiza la parte del dataset que se quiere importar.
 def locate_subset(source=None):
     """Acepta LSC70, LSC70AN o una carpeta que contenga el dataset."""
     roots = [Path(source).expanduser()] if source is not None else [
@@ -63,19 +65,23 @@ def locate_subset(source=None):
     return matches.pop()
 
 
+# Unifica la escritura de las etiquetas.
 def normalize_label(value):
     return unicodedata.normalize("NFC", value.strip()).casefold()
 
 
+# Simplifica el texto para comparar identificadores.
 def compact(value):
     return "".join(c for c in normalize_label(value) if c.isalnum())
 
 
+# Extrae el identificador de participante de la estructura del dataset.
 def parse_participant(value):
     match = re.fullmatch(r"per[\s_-]*0*(\d+)", value, re.IGNORECASE)
     return f"lsc70:per{int(match.group(1)):02d}" if match else None
 
 
+# Obtiene la posición temporal de una imagen dentro de la seña.
 def parse_frame_index(path, participant_folder, label_folder):
     """Formato documentado: Per + número + etiqueta + índice del fotograma.
 
@@ -96,6 +102,7 @@ def parse_frame_index(path, participant_folder, label_folder):
     return int(match.group(1)) if match else None
 
 
+# Agrupa y ordena los fotogramas antes de detectar manos.
 def scan_sequences(subset):
     """Conserva solo secuencias completas de 6 índices consecutivos."""
     groups = defaultdict(list)
@@ -148,6 +155,7 @@ def scan_sequences(subset):
     return sequences, summary
 
 
+# Separa por persona para que la validación no reutilice al mismo participante de entrenamiento.
 def participant_splits(sequences, seed=42):
     participants = sorted({seq.participant for seq in sequences})
     if len(participants) < 3:
@@ -163,6 +171,7 @@ def participant_splits(sequences, seed=42):
     }
 
 
+# Escribe primero una copia temporal para evitar dejar una secuencia a medias.
 def save_npz_atomic(path, **arrays):
     """No deja un archivo parcial si la extracción se interrumpe."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -177,6 +186,7 @@ def save_npz_atomic(path, **arrays):
             temp.unlink()
 
 
+# Procesa las imágenes y conserva puntos, validez y dimensiones de cada secuencia.
 def extract(subset, sequences, summary, output, overwrite=False):
     # Scan-only no necesita OpenCV ni MediaPipe. Aquí se usa el mismo
     # detector y normalización del modo LSC de Visual Control.
@@ -304,6 +314,7 @@ def extract(subset, sequences, summary, output, overwrite=False):
     return report
 
 
+# Presenta el balance del recorrido de las carpetas.
 def show_scan(summary):
     print(f"Dataset: {summary['subset']}")
     print(f"Imágenes: {summary['images_found']}")
@@ -319,6 +330,7 @@ def show_scan(summary):
         print("Ejemplos no reconocidos:", summary["unrecognized_images"][:10])
 
 
+# Coordina el inventario y la extracción de las secuencias.
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Importar secuencias LSC70AN a Visual Control")
     parser.add_argument("--source", type=Path, help="Ruta a LSC70 o LSC70AN; si se omite, busca en el proyecto")

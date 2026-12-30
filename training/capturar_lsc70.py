@@ -11,7 +11,9 @@ from training.live_lsc70 import ascii_label, make_sample
 from training.lsc70_guide import GuidePanel
 
 
+# Recoge correcciones personales sin modificar las imágenes originales.
 class Capture:
+    # Prepara el modo, la letra y la secuencia en curso.
     def __init__(self, cv, connections, get_side, mode, label, interval_ms, folder, guide):
         self.cv, self.connections, self.get_side = cv, connections, get_side
         self.mode, self.label = mode, validate_label(mode, label)
@@ -28,12 +30,14 @@ class Capture:
         self.button_bounds = {}
         self.last_edit = float("-inf")
 
+    # Adapta el formulario a correcciones estáticas o temporales.
     def choose_mode(self):
         self.mode = "temporal" if self.mode == "static" else "static"
         if self.label not in labels_for(self.mode):
             self.label = labels_for(self.mode)[0]
         self.message = "Modo cambiado: " + self.mode
 
+    # Permite descartar o recuperar la muestra más reciente de la letra elegida.
     def edit_last(self, restore=False):
         if self.start is not None or self.edit:
             return False
@@ -56,6 +60,7 @@ class Capture:
             print(self.message,exc,flush=True)
             return False
 
+    # Traduce la posición del clic al control de captura.
     def mouse(self,event,x,y,flags,param):
         if event != self.cv.EVENT_LBUTTONDOWN:
             return
@@ -64,6 +69,7 @@ class Capture:
                 self.edit_last(restore=(action=="restore"))
                 break
 
+    # Procesa las teclas de selección y grabación.
     def key(self, key):
         if self.edit:
             if key in (10,13):
@@ -116,6 +122,7 @@ class Capture:
             return True
         return False
 
+    # Valida y termina la secuencia antes de guardarla.
     def finish(self):
         try:
             path=save_correction(self.samples,self.mode,self.label,self.interval_ms,self.folder,self.session)
@@ -128,6 +135,7 @@ class Capture:
         self.start=self.due=None
         self.samples=[]
 
+    # Reúne muestras de la cámara en el orden de captura.
     def frame(self,image,results):
         cv=self.cv
         now=time.monotonic()
@@ -157,6 +165,7 @@ class Capture:
         overlay=image[:top].copy()
         cv.rectangle(overlay,(0,0),(w,top),(55,45,45),-1)
         cv.addWeighted(overlay,.85,image[:top],.15,0,image[:top])
+        # Coloca texto sobre la imagen de diagnóstico.
         def put(text,row,color=(235,235,235)):
             cv.putText(image,text,(10,line*row),cv.FONT_HERSHEY_SIMPLEX,scale,color,1,cv.LINE_AA)
         yellow=(55,221,253)
@@ -172,6 +181,7 @@ class Capture:
         put("M: modo | A/D: letra | Enter: escribir letra | C/Espacio: capturar",4)
         put("+/-: tiempo | Esc: cancelar | Z/U: retirar/restaurar | Q: salir",5)
 
+    # Dibuja la referencia y el progreso del intento.
     def render(self,camera):
         shown=self.guide.render(camera,self.label,time.monotonic(),self.interval,self.start,storyboard=True)
         cv=self.cv
@@ -197,6 +207,7 @@ class Capture:
         return np.concatenate((shown,bar),axis=0)
 
 
+# Inicia la captura interactiva de correcciones.
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode",choices=("static","temporal"),default="temporal")

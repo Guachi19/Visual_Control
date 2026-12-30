@@ -17,6 +17,7 @@ UMBRALES_EXTENSION = {
 MARGEN_EXTENSION_PULGAR = 0.25
 
 
+# Mide la flexión de un dedo mediante sus tres puntos.
 def angulo_articulacion(puntos_mano, inicio, articulacion, fin, ancho, alto):
     """Calcula el ángulo en una articulación usando coordenadas de píxel.
 
@@ -55,6 +56,7 @@ def angulo_articulacion(puntos_mano, inicio, articulacion, fin, ancho, alto):
     return math.degrees(math.acos(max(-1.0, min(1.0, coseno))))
 
 
+# Combina articulaciones y lateralidad para mostrar los números detectados.
 def procesar_imagen(imagen, resultados):
     """Dibuja la mano derecha y convierte dedos extendidos en valor binario.
 

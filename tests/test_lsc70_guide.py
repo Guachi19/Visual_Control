@@ -9,6 +9,7 @@ from training.lsc70_guide import (ReferenceLibrary, GuidePanel, indexed_referenc
                                   safe_paths, animation_index, hand_crop)
 
 
+# Define el objeto de prueba FakeCV.
 class FakeCV:
     IMREAD_COLOR = 1
     INTER_AREA = 1
@@ -18,24 +19,30 @@ class FakeCV:
     error = RuntimeError
 
     @staticmethod
+    # Simula la lectura de la referencia visual desde bytes.
     def imdecode(data, mode):
         return np.full((64,80,3),data[0],dtype=np.uint8) if len(data) else None
 
     @staticmethod
+    # Simula la operación de espejo en la guía.
     def flip(image, direction):
         return image[:,::-1].copy()
 
     @staticmethod
+    # Sustituye el escalado de una imagen en la prueba.
     def resize(image, size, interpolation=None):
         w,h = size
         return np.full((h,w,3),image[0,0],dtype=np.uint8)
 
     @staticmethod
+    # Sustituye el dibujo de texto para probar la guía sin ventana.
     def putText(*args,**kwargs):
         pass
 
 
+# Agrupa los casos que comprueban lsc70 guide.
 class GuideTests(unittest.TestCase):
+    # Construye la estructura de archivos que requiere esta prueba.
     def fixture(self, root):
         subset = root / "LSC70AN"
         paths = []
@@ -62,6 +69,7 @@ class GuideTests(unittest.TestCase):
                  image_paths=paths, landmarks=points, valid_mask=valid, confidence=scores)
         return subset,dataset
 
+    # Comprueba el siguiente comportamiento. Referencias ordenadas solo de entrenamiento.
     def test_index_uses_only_train_and_order(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
@@ -78,6 +86,7 @@ class GuideTests(unittest.TestCase):
                 safe_paths(subset,["../index.npz"])
             self.assertEqual(safe_paths(subset,["Per01\\a\\frame_1.jpg"])[0],subset/"Per01/a/frame_1.jpg")
 
+    # Comprueba el siguiente comportamiento. Animación y panel.
     def test_animation_and_panel(self):
         self.assertEqual(animation_index(6,0,.16),0)
         self.assertEqual(animation_index(6,.81,.16),5)
@@ -97,6 +106,7 @@ class GuideTests(unittest.TestCase):
         self.assertEqual(storyboard.shape,shown.shape)
         self.assertTrue(storyboard[:,640:].any())
 
+    # Comprueba el siguiente comportamiento. Apertura sin datos disponibles.
     def test_missing_data_still_opens_guide(self):
         with tempfile.TemporaryDirectory() as folder:
             lib=ReferenceLibrary(Path(folder)/"missing")

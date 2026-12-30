@@ -21,10 +21,13 @@ No se incluyen imágenes, landmarks de entrenamiento ni correcciones individuale
 """
 
 
+# Obtiene la huella del artefacto que se incluirá en el manifiesto.
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# Rechaza salidas existentes y modelos que conservan muestras. Prepara pesos y atribución en una
+# carpeta temporal.
 def export(run, output):
     run,output=Path(run),Path(output)
     if output.exists():
@@ -59,6 +62,7 @@ def export(run, output):
     return output
 
 
+# Elige la ejecución entrenada y el directorio que recibirá los artefactos.
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run",type=Path)

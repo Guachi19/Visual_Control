@@ -16,6 +16,7 @@ from core.paths import PROJECT_ROOT
 RUNS = PROJECT_ROOT / "training" / "runs"
 
 
+# Localiza una ejecución con los candidatos necesarios.
 def find_run(root=RUNS, include_corrected=True):
     if root.exists():
         folders = list(root.glob("overnight_*"))
@@ -33,6 +34,7 @@ def find_run(root=RUNS, include_corrected=True):
     raise FileNotFoundError("No hay ejecución completa con ambos modelos. Usa --run RUTA si los guardaste aparte.")
 
 
+# Convierte el resultado de la cámara al formato que espera el banco de evaluación.
 def make_sample(results, width, height, get_side):
     features = np.full((2, 63), np.nan, dtype=np.float32)
     points = np.full((2, 21, 3), np.nan, dtype=np.float32)
@@ -58,6 +60,7 @@ def make_sample(results, width, height, get_side):
     return features, points, np.array([width,height], dtype=np.int32), valid
 
 
+# Clasifica la misma muestra por las rutas disponibles.
 def infer(samples, static, temporal):
     if len(samples) != N_FRAMES:
         return None, None, None
@@ -67,6 +70,7 @@ def infer(samples, static, temporal):
     return vectors, static.predict(vectors.static), temporal.predict(vectors.temporal)
 
 
+# Agrupa los resultados de los intentos.
 def summary(trials, static_classes, temporal_classes):
     output = {}
     for route, classes in (("static", static_classes), ("temporal", temporal_classes)):
@@ -78,6 +82,7 @@ def summary(trials, static_classes, temporal_classes):
     return output
 
 
+# Escribe el registro de la sesión para revisarlo después.
 def save_session(path, run, interval, trials, static, temporal):
     data = {"candidate_run": run.name, "temporal_model": str(getattr(temporal,"path","")), "sample_interval_ms": interval,
             "window_span_ms": interval * 5, "trials": trials,
@@ -90,11 +95,14 @@ def save_session(path, run, interval, trials, static, temporal):
     tmp.replace(path)
 
 
+# Adapta una etiqueta a la tipografía del visor.
 def ascii_label(value):
     return value.upper().replace("Ñ", "N~") if value else "--"
 
 
+# Coordina la letra solicitada, los intentos y las predicciones actuales.
 class CameraTrial:
+    # Carga candidatos y prepara el registro de la sesión.
     def __init__(self, static, temporal, run, interval_ms, target, cv2, connections, get_side, confirmations=2):
         self.static, self.temporal, self.run = static, temporal, run
         self.cv2, self.connections, self.get_side = cv2, connections, get_side
@@ -115,9 +123,11 @@ class CameraTrial:
         self.output = RUNS / ("live_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")) / "session.json"
 
     @property
+    # Identifica la letra que se solicita al usuario.
     def target(self):
         return self.targets[self.index]
 
+    # Registra el resultado del intento antes de pasar al siguiente.
     def finish_trial(self):
         v, a, b = infer(self.trial_samples, self.static, self.temporal)
         # No presentar una clasificación forzada como error de una letra fuera del modelo.
@@ -138,12 +148,14 @@ class CameraTrial:
         print("Ensayo:", row, flush=True)
         print("Resumen:", summary(self.trials, set(self.static.classes), set(self.temporal.classes)), flush=True)
 
+    # Limpia la ventana temporal y la predicción anterior.
     def reset_live(self):
         self.samples.clear()
         self.pred = (None,None,None)
         self.next_sample = None
         self.stable.reset()
 
+    # Interpreta los controles de la prueba.
     def key(self, code):
         if code in (ord("+"),ord("="),ord("-"),ord("_")) and self.trial_start is None:
             self.interval_ms=max(80,min(500,self.interval_ms+(40 if code in (ord("+"),ord("=")) else -40)))
@@ -165,6 +177,7 @@ class CameraTrial:
             return True
         return False
 
+    # Añade las mediciones del fotograma y actualiza las predicciones.
     def frame(self, image, results):
         cv = self.cv2
         now = time.monotonic()
@@ -206,8 +219,10 @@ class CameraTrial:
         overlay = image[:top].copy()
         cv.rectangle(overlay,(0,0),(width,top),(55,45,45),-1)
         cv.addWeighted(overlay,.85,image[:top],.15,0,image[:top])
+        # Superpone una cadena en la imagen.
         def put(text, y, color=(235,235,235)):
             cv.putText(image,text,(10,y),cv.FONT_HERSHEY_SIMPLEX,scale,color,1,cv.LINE_AA)
+        # Prepara la línea que muestra el resultado de una ruta.
         def predline(name,p):
             if not p:
                 return name + ": --"
@@ -227,6 +242,7 @@ class CameraTrial:
         put(f"A/D: letra  +/-: tiempo  Espacio: ensayo  R: limpiar  Q: salir",5*line)
 
 
+# Arranca el ensayo con la cámara y los modelos elegidos.
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, help="Carpeta de los candidatos; por defecto la última ejecución completa.")

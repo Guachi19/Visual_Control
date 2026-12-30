@@ -8,7 +8,9 @@ from training.benchmark_lsc70 import benchmark, prepare
 from training.overnight import run
 
 
+# Define el objeto de prueba LSC70BenchmarkTest.
 class LSC70BenchmarkTest(unittest.TestCase):
+    # Crea datos controlados para detectar contaminación entre conjuntos.
     def dataset(self, path, leak=False):
         rng = np.random.default_rng(12)
         labels = np.tile(["a", "b", "g"], 3)
@@ -29,6 +31,7 @@ class LSC70BenchmarkTest(unittest.TestCase):
                  image_sizes=np.full((9, 6, 2), 640),
                  hand_slots=["Der", "Izq"])
 
+    # Comprueba el siguiente comportamiento. Artefactos de la comparación.
     def test_benchmark_and_artifacts(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -41,6 +44,8 @@ class LSC70BenchmarkTest(unittest.TestCase):
                 self.assertEqual(winner["test"]["samples"], count)
                 self.assertTrue((root / "results" / winner["artifact"]).is_file())
 
+    # Comprueba el siguiente comportamiento. Detección de participantes repetidos entre
+    # conjuntos.
     def test_participant_leak_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             dataset = Path(folder) / "data.npz"
@@ -48,6 +53,7 @@ class LSC70BenchmarkTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Fuga"):
                 prepare(dataset)
 
+    # Comprueba el siguiente comportamiento. Reutilización de datos en el proceso nocturno.
     def test_overnight_reuses_dataset(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -57,6 +63,7 @@ class LSC70BenchmarkTest(unittest.TestCase):
             self.assertTrue((root / "run" / "benchmark.json").is_file())
             self.assertFalse((root / "run" / "import.log").exists())
 
+    # Comprueba el siguiente comportamiento. Límite de tiempo del proceso.
     def test_budget_timeout(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

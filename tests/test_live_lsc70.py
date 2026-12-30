@@ -11,7 +11,9 @@ from training.live_lsc70 import find_run, infer, summary, save_session, make_sam
 from types import SimpleNamespace
 
 
+# Agrupa los casos que comprueban live lsc70.
 class LiveLSC70Tests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Rasgos idénticos a los del banco de pruebas.
     def test_feature_parity_with_actual_benchmark(self):
         rng = np.random.default_rng(7)
         features = rng.normal(size=(3,6,2,63)).astype(np.float32)
@@ -37,6 +39,7 @@ class LiveLSC70Tests(unittest.TestCase):
                 self.assertEqual(result.hand, "Der" if i == 0 else "Izq")
             self.assertIsNone(sequence_features(features[0],points[0],sizes[0],np.zeros((6,2),bool)))
 
+    # Genera parámetros de modelo de prueba en una carpeta temporal.
     def make_candidate(self, path, route, model_type="ridge"):
         rng = np.random.default_rng(21)
         n = 63 if route == "static" else 396
@@ -50,6 +53,7 @@ class LiveLSC70Tests(unittest.TestCase):
                  classes=c, mean=mean, std=std, **params)
         return x,z,c,params
 
+    # Comprueba el siguiente comportamiento. Predicciones coherentes con el banco.
     def test_prediction_parity(self):
         with tempfile.TemporaryDirectory() as folder:
             for route in ("static","temporal"):
@@ -61,6 +65,7 @@ class LiveLSC70Tests(unittest.TestCase):
                     actual = [candidate.predict(row).label for row in x]
                     self.assertEqual(expected.tolist(), actual)
 
+    # Comprueba el siguiente comportamiento. Selección de ejecución y métricas manuales.
     def test_find_run_and_manual_metrics(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -83,6 +88,7 @@ class LiveLSC70Tests(unittest.TestCase):
             self.assertEqual(json.loads(path.read_text())["window_span_ms"],800)
             self.assertEqual(infer([],a,b),(None,None,None))
 
+    # Comprueba el siguiente comportamiento. Orden de manos y normalización en cámara.
     def test_camera_samples_use_same_slots_and_normalization(self):
         hand=[SimpleNamespace(x=.1+i*.01,y=.2+i*.005,z=.01*i) for i in range(21)]
         result=SimpleNamespace(hand_landmarks=[hand],handedness=[[SimpleNamespace(category_name="Right",score=.99)]])

@@ -5,13 +5,20 @@ DYNAMIC = frozenset("ghjñsz")
 TEMPORAL_SIZE = 396
 
 
+# Añade diferencias entre las seis poses, cambios de velocidad de muñeca y amplitudes de
+# movimiento.
 def motion_features(x):
     """Agrega velocidades, aceleración de muñeca y resúmenes de trayectoria."""
     x = np.asarray(x, dtype=np.float32)
     if x.shape[-1] != TEMPORAL_SIZE:
         raise ValueError("Se esperan 396 características temporales.")
+    # Seis filas de 65 valores ocupan las primeras 390 entradas. El final contiene seis
+    # indicadores de disponibilidad.
     rows = x[..., :390].reshape(x.shape[:-1]+(6,65))
+    # Al restar filas contiguas quedan cinco intervalos. Cada uno aporta cambios de forma y de
+    # posición.
     delta = np.diff(rows, axis=-2)
+    # Las dos últimas columnas de cada fila representan la trayectoria de la muñeca.
     wrist = rows[..., :, 63:65]
     velocity = delta[..., :, 63:65]
     pose = rows[..., :, :63]
@@ -26,6 +33,7 @@ def motion_features(x):
     return np.concatenate((x,*extra),axis=-1).astype(np.float32)
 
 
+# Selecciona la representación que espera el candidato entrenado.
 def transform_temporal(x, kind):
     if kind == "raw":
         return np.asarray(x,dtype=np.float32)
@@ -34,6 +42,8 @@ def transform_temporal(x, kind):
     raise ValueError("Transformación temporal desconocida.")
 
 
+# Proyecta los rasgos con los parámetros de Fourier del modelo para permitir una frontera no
+# lineal.
 def rff_design(z, projection, phase):
     """Capa no lineal compacta de Fourier aleatoria + parte lineal."""
     z = np.asarray(z, dtype=np.float32)
@@ -41,6 +51,7 @@ def rff_design(z, projection, phase):
     return np.concatenate((z,nonlinear),axis=-1).astype(np.float32)
 
 
+# Remuestrea el gesto en el tiempo para simular variaciones de velocidad.
 def temporal_warp(x, positions):
     """Cambia el ritmo relativo, sin invertir ni recortar el gesto."""
     v=np.asarray(x,dtype=np.float32)
@@ -54,6 +65,7 @@ def temporal_warp(x, positions):
     return np.concatenate((new.ravel(),v[390:])).astype(np.float32)
 
 
+# Separa el movimiento acumulado del último paso para distinguir trayectoria de reposo.
 def motion_evidence(vector):
     """Evidencia geométrica aproximada en unidades de tamaño de palma."""
     x=np.asarray(vector)
@@ -71,8 +83,10 @@ def motion_evidence(vector):
     return energy,latest
 
 
+# Conserva la letra dinámica al terminar el gesto y bloquea las poses intermedias.
 class TemporalStabilizer:
     """FSM de visualización: confirma, retiene la seña y rearma con otro movimiento."""
+    # Configura votos mínimos, umbrales de movimiento, pausa y tolerancia a pérdidas.
     def __init__(self, confirmations=2, motion_threshold=.18, step_threshold=.10, quiet_samples=2, lost_seconds=.65):
         self.confirmations=confirmations
         self.motion_threshold=motion_threshold
@@ -81,6 +95,7 @@ class TemporalStabilizer:
         self.lost_seconds=lost_seconds
         self.reset()
 
+    # Vacía historial, votos, mano y bloqueo de la letra previa.
     def reset(self):
         self.label=None
         self.candidate=None
@@ -91,11 +106,14 @@ class TemporalStabilizer:
         self.last_seen=None
         self.hand=None
 
+    # Tolera ausencias cortas y olvida la letra al superar el tiempo permitido.
     def missing(self,now):
         if self.last_seen is not None and now-self.last_seen>=self.lost_seconds:
             self.reset()
         return self.label
 
+    # Descarta dinámicas sin recorrido y estáticas en movimiento. Tras confirmar una dinámica
+    # espera reposo y nuevo movimiento.
     def update(self,prediction,vectors,now):
         if vectors is None or prediction is None:
             return self.missing(now)

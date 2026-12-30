@@ -15,17 +15,21 @@ from training import dataset, entrenar_lsc, auditar_lsc
 from main import MODOS
 
 
+# Agrupa los casos que comprueban core.
 class CoreTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Rutas del proyecto.
     def test_rutas(self):
         self.assertEqual(PROJECT_ROOT, Path(__file__).resolve().parent.parent)
         self.assertEqual(MODELS_DIR, PROJECT_ROOT / "models")
         self.assertEqual(dataset.RUTA_DATOS, DATASETS_DIR / "datos_lsc.csv")
         self.assertEqual(len(dataset.COLUMNAS), 65)
 
+    # Comprueba el siguiente comportamiento. Módulos registrados.
     def test_modulos_del_lanzador(self):
         for nombre, (modulo, _) in MODOS.items():
             self.assertIsNotNone(importlib.util.find_spec(modulo), nombre)
 
+    # Comprueba el siguiente comportamiento. Normalización de puntos.
     def test_normalizar(self):
         puntos = [SimpleNamespace(x=i / 30, y=i / 50, z=0.0) for i in range(21)]
         vector = normalizar_landmarks(puntos, 640, 480)
@@ -33,6 +37,7 @@ class CoreTests(unittest.TestCase):
         np.testing.assert_allclose(vector[:3], 0.0)
         self.assertTrue(np.isfinite(vector).all())
 
+    # Comprueba el siguiente comportamiento. Vecino más cercano y carga de modelo.
     def test_1nn_y_modelo(self):
         a = np.zeros(63, dtype=np.float32)
         b = np.ones(63, dtype=np.float32)
@@ -46,6 +51,7 @@ class CoreTests(unittest.TestCase):
             np.savez_compressed(ruta, caracteristicas=x, etiquetas=etiquetas)
             self.assertEqual(ClasificadorLSC.cargar(ruta).predecir(b), "b")
 
+    # Comprueba el siguiente comportamiento. Entrenamiento sin cámara.
     def test_entrenamiento_offline(self):
         import csv
         with tempfile.TemporaryDirectory() as carpeta:

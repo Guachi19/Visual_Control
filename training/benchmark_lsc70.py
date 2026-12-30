@@ -12,12 +12,14 @@ ALPHABET = set("abcdefghijklmnñopqrstuvwxyz")
 SPLITS = ("train", "validation", "test")
 
 
+# Guarda un informe legible de la ejecución.
 def write_json(path, data):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     temporary.replace(path)
 
 
+# Prepara los rasgos de las secuencias que admiten inferencia.
 def prepare(dataset):
     """Un vector estático y uno temporal por secuencia con >=4 cuadros útiles."""
     with np.load(dataset, allow_pickle=False) as d:
@@ -80,6 +82,7 @@ def prepare(dataset):
     return np.asarray(static), np.asarray(temporal), labels[sel], splits[sel], audit
 
 
+# Compara etiquetas reales y predichas para medir aciertos y errores por clase.
 def metrics(truth, predictions, labels):
     names = sorted(set(labels) | set(truth) | set(predictions))
     idx = {name: i for i, name in enumerate(names)}
@@ -98,6 +101,7 @@ def metrics(truth, predictions, labels):
                               "f1": float(f1[i])} for i, l in enumerate(names)}}
 
 
+# Ajusta los parámetros del candidato usando los ejemplos de entrenamiento.
 def fit(name, x, y, classes, parameter):
     if name == "centroid":
         return {"centroids": np.stack([x[y == i].mean(axis=0) for i in range(len(classes))])}
@@ -113,6 +117,7 @@ def fit(name, x, y, classes, parameter):
     raise ValueError(name)
 
 
+# Clasifica ejemplos con los parámetros ya ajustados.
 def predict(name, model, x, classes):
     if name == "ridge":
         return classes[np.argmax(np.column_stack((x, np.ones(len(x)))) @ model["weights"], axis=1)]
@@ -133,6 +138,7 @@ def predict(name, model, x, classes):
     return classes[np.asarray(pred, dtype=int)]
 
 
+# Compara alternativas en validación y mide al ganador sobre el conjunto reservado.
 def benchmark(dataset, output):
     output.mkdir(parents=True, exist_ok=True)
     xs, xt, y, split, audit = prepare(dataset)
@@ -185,6 +191,7 @@ def benchmark(dataset, output):
     return report
 
 
+# Resuelve las rutas y opciones de la comparación.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=DEFAULT_OUTPUT)

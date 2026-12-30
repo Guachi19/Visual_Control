@@ -14,6 +14,7 @@ from training.benchmark_lsc70 import write_json
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Coordina las etapas de procesamiento y evaluación de la sesión nocturna.
 def run(hours, dataset, output):
     if not math.isfinite(hours) or hours <= 0:
         raise ValueError("El presupuesto de horas debe ser un número positivo.")
@@ -78,6 +79,7 @@ def run(hours, dataset, output):
     return 0 if status["status"] == "completed" else 1
 
 
+# Lee los argumentos para ejecutar el flujo de entrenamiento.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hours", type=float, default=4)

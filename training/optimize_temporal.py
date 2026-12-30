@@ -21,12 +21,14 @@ from training.retrain_lsc70 import scored
 WARP_GRIDS = ([0,.65,1.55,2.9,4.1,5], [0,1.6,2.75,3.65,4.35,5])
 
 
+# Resume el resultado de las clases dinámicas.
 def dynamic_metric(report,key):
     values=[report["per_class"][l][key] for l in DYNAMIC if l in report["per_class"]
             and report["per_class"][l]["support"]]
     return float(np.mean(values)) if values else 0.
 
 
+# Amplía solo los ejemplos de entrenamiento y pondera los gestos dinámicos.
 def expanded_training(x,y,local,augment=False,dynamic_weight=1):
     """Muestras nuevas SOLO en train; no altera los participantes de val/test."""
     data=[v for v in x]
@@ -51,11 +53,14 @@ def expanded_training(x,y,local,augment=False,dynamic_weight=1):
     return np.asarray(data,dtype=np.float32),np.asarray(labels)
 
 
+# Guarda los parámetros y clases del candidato temporal.
 def write_candidate(path, params, classes):
     save_npz_atomic(path, schema_version=np.asarray(2),route=np.asarray("temporal"),
                     classes=classes,**params)
 
 
+# Compara transformaciones, regularización y proyecciones mediante validación antes de abrir el
+# conjunto de prueba.
 def optimize(dataset,corrections,baseline,output):
     dataset,baseline,output=Path(dataset),Path(baseline),Path(output)
     _,x,y,split,audit=prepare(dataset)
@@ -160,6 +165,7 @@ def optimize(dataset,corrections,baseline,output):
     return report
 
 
+# Interpreta rutas y opciones para iniciar la optimización.
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset",type=Path,default=DEFAULT_OUTPUT)

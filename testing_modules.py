@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 @dataclass(frozen=True)
+# Describe una prueba y si requiere cámara o modifica datos.
 class Opcion:
     clave: str
     titulo: str
@@ -25,6 +26,7 @@ class Opcion:
 
 
 # Los modos existentes se delegan al mismo main.py; no se duplica el motor.
+# Convierte un modo del lanzador en una opción del menú.
 def modo(clave, titulo, descripcion, camara=True, modifica=False):
     if clave not in MODOS:
         raise ValueError(f"Modo no registrado en main.py: {clave}")
@@ -54,6 +56,7 @@ OPCIONES = (
 )
 
 
+# Acepta el identificador o el número elegido por el usuario.
 def buscar_opcion(texto):
     """Admite número de menú o nombre del modo (sin distinguir mayúsculas)."""
     valor = texto.strip().lower()
@@ -63,20 +66,24 @@ def buscar_opcion(texto):
     return next((opcion for opcion in OPCIONES if opcion.clave == valor), None)
 
 
+# Construye el comando con el mismo intérprete de Python que abrió el selector.
 def comando(opcion):
     # Conserva el intérprete que lanzó el selector: por ejemplo .venv.
     return [sys.executable, "-u", *opcion.argumentos]
 
 
+# Prepara las variables que heredará el proceso hijo.
 def entorno():
     return {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
 
 
+# Formatea las opciones disponibles.
 def listado():
     for i, opcion in enumerate(OPCIONES, 1):
         print(f"{i:2}. {opcion.titulo} [{opcion.clave}]")
 
 
+# Ejecuta la selección desde la consola con confirmación cuando corresponde.
 def menu_terminal():
     while True:
         print("\nVisual Control | Banco de pruebas")
@@ -109,6 +116,7 @@ def menu_terminal():
             print(f"No se pudo iniciar: {exc}")
 
 
+# Crea la ventana del selector y conecta el proceso hijo con el panel de salida.
 def menu_grafico():
     # Importación perezosa: --list y --terminal no requieren Tkinter ni pantalla.
     import tkinter as tk
@@ -174,12 +182,14 @@ def menu_grafico():
     proceso = None
     modo_activo = None
 
+    # Añade mensajes al registro de la interfaz.
     def escribir(texto):
         salida.configure(state="normal")
         salida.insert("end", texto)
         salida.see("end")
         salida.configure(state="disabled")
 
+    # Sincroniza la prueba seleccionada y su descripción.
     def seleccionar(_evento=None):
         indices = lista.curselection()
         if indices:
@@ -188,6 +198,7 @@ def menu_grafico():
             entrada.insert(0, str(indice + 1))
             descripcion.set(OPCIONES[indice].descripcion)
 
+    # Lee la salida en otro hilo para que la ventana siga respondiendo.
     def leer_proceso(child):
         # El hilo nunca toca Tkinter; el bucle principal procesa los mensajes.
         try:
@@ -199,6 +210,7 @@ def menu_grafico():
                 child.stdout.close()
             eventos.put(("fin", child.wait()))
 
+    # Comprueba la opción y evita lanzar dos pruebas al mismo tiempo.
     def iniciar(_evento=None):
         nonlocal proceso, modo_activo
         if proceso is not None:
@@ -228,6 +240,7 @@ def menu_grafico():
         detener.configure(state="disabled" if opcion.clave in ("entrenar-lsc", "overnight") else "normal")
         threading.Thread(target=leer_proceso, args=(proceso,), daemon=True).start()
 
+    # Solicita detener el proceso activo.
     def parar():
         if proceso is None or proceso.poll() is not None:
             return
@@ -240,6 +253,7 @@ def menu_grafico():
             except OSError as exc:
                 escribir(f"No se pudo detener: {exc}\n")
 
+    # Consume los mensajes enviados por el lector y libera el selector al terminar.
     def revisar_eventos():
         nonlocal proceso, modo_activo
         try:
@@ -257,6 +271,7 @@ def menu_grafico():
             pass
         root.after(75, revisar_eventos)
 
+    # Coordina el cierre del hijo y la ventana.
     def cerrar():
         if proceso is not None:
             messagebox.showinfo("Prueba en ejecución", "Finaliza la prueba antes de cerrar el banco de pruebas.", parent=root)
@@ -276,6 +291,7 @@ def menu_grafico():
     return 0
 
 
+# Decide entre listado, consola y selector gráfico según los argumentos.
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Banco de pruebas de Visual Control")
     parser.add_argument("--terminal", action="store_true", help="Seleccionar pruebas en consola")

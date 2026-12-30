@@ -14,12 +14,14 @@ ALPHABET = tuple("abcdefghijklmnñopqrstuvwxyz")
 ROUTES = ("static", "temporal")
 
 
+# Filtra las etiquetas válidas para una ruta.
 def labels_for(mode):
     if mode not in ROUTES:
         raise ValueError("Modo no válido.")
     return tuple(l for l in ALPHABET if mode == "temporal" or l not in DYNAMIC_CLASSES)
 
 
+# Comprueba que la seña sea admisible en el modo elegido.
 def validate_label(mode, label):
     label = normalize_label(label)
     if label not in labels_for(mode):
@@ -27,6 +29,7 @@ def validate_label(mode, label):
     return label
 
 
+# Guarda una corrección con su etiqueta, intervalo e identificador de sesión.
 def save_correction(samples, mode, label, interval_ms, folder=CORRECTIONS, session="local"):
     """No guarda imágenes. Exige al menos cinco de seis cuadros de una mano."""
     label = validate_label(mode, label)
@@ -44,6 +47,7 @@ def save_correction(samples, mode, label, interval_ms, folder=CORRECTIONS, sessi
     return path
 
 
+# Valida y recupera los datos de una corrección.
 def read_correction(path):
     """Valida un archivo de captura antes de contarlo o usarlo."""
     with np.load(path, allow_pickle=False) as d:
@@ -57,6 +61,7 @@ def read_correction(path):
     return mode, label, getattr(vec, mode)
 
 
+# Reúne las correcciones disponibles para entrenar.
 def load_corrections(folder=CORRECTIONS):
     """Solo lee archivos activos, nunca los que se han descartado."""
     rows = {mode: [] for mode in ROUTES}
@@ -70,11 +75,13 @@ def load_corrections(folder=CORRECTIONS):
     return rows, rejected
 
 
+# Agrupa el número de ejemplos por categoría.
 def counts(folder=CORRECTIONS):
     rows, _ = load_corrections(folder)
     return Counter((mode, label) for mode, samples in rows.items() for _, label in samples)
 
 
+# Localiza la corrección más reciente que coincide con modo y letra.
 def latest_matching(folder, mode, label):
     """Busca la captura válida más reciente de esa letra y ruta, nunca las demás."""
     label = validate_label(mode, label)
@@ -90,6 +97,7 @@ def latest_matching(folder, mode, label):
     return None
 
 
+# Retira la última muestra del conjunto activo sin perder la opción de recuperarla.
 def discard_latest(mode, label, folder=CORRECTIONS):
     """Retira de entrenamiento sin borrar el archivo del disco."""
     folder = Path(folder)
@@ -106,6 +114,7 @@ def discard_latest(mode, label, folder=CORRECTIONS):
     return destination
 
 
+# Devuelve al conjunto activo una corrección descartada.
 def restore_latest(mode, label, folder=CORRECTIONS):
     """Recupera la última muestra retirada de la letra/modo seleccionados."""
     folder = Path(folder)

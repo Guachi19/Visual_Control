@@ -11,12 +11,14 @@ from training.importers.lsc70 import (DEFAULT_OUTPUT, DYNAMIC_CLASSES, locate_su
 
 
 @dataclass(frozen=True)
+# Describe una secuencia de referencia para el tutorial.
 class Reference:
     paths: tuple
     crop: tuple | None = None
     still: int = 2
 
 
+# Limita las rutas de las imágenes a la ubicación permitida.
 def safe_paths(subset, names):
     """Admite rutas relativas exportadas en Windows o Linux."""
     paths = []
@@ -30,6 +32,7 @@ def safe_paths(subset, names):
     return tuple(paths)
 
 
+# Encuadra la región de la mano para mostrar mejor la articulación.
 def hand_crop(points):
     """Encuadre común de todos los cuadros, en coordenadas de imagen espejada."""
     points = np.asarray(points)
@@ -47,6 +50,7 @@ def hand_crop(points):
     return tuple(float(x) for x in (*low, *high))
 
 
+# Relaciona las etiquetas con referencias del índice.
 def indexed_references(subset, dataset=DEFAULT_OUTPUT):
     """Prioriza ejemplos de entrenamiento bien detectados, sin usar el test."""
     refs = defaultdict(list)
@@ -81,7 +85,9 @@ def indexed_references(subset, dataset=DEFAULT_OUTPUT):
             for label,items in refs.items()}
 
 
+# Gestiona las referencias que puede mostrar la guía.
 class ReferenceLibrary:
+    # Prepara el índice y la ubicación de las secuencias.
     def __init__(self, source=None, dataset=DEFAULT_OUTPUT):
         self.root = None
         self.refs = {}
@@ -97,6 +103,7 @@ class ReferenceLibrary:
         except (OSError, ValueError, KeyError) as exc:
             print("Referencia: no se pudo usar el índice procesado:", exc, flush=True)
 
+    # Busca ejemplos para la letra indicada.
     def candidates(self, label):
         label = normalize_label(label)
         yield from self.refs.get(label, ())
@@ -112,6 +119,7 @@ class ReferenceLibrary:
                     self.raw[seq.label].append(Reference(seq.frames))
         yield from self.raw.get(label, ())[:8]
 
+    # Lee las imágenes de la secuencia elegida.
     def load(self, label, cv):
         for ref in self.candidates(label):
             images = []
@@ -143,6 +151,7 @@ class ReferenceLibrary:
         return []
 
 
+# Decide qué fotograma mostrar según el tiempo transcurrido.
 def animation_index(length, elapsed, interval, pause=.55, active=False):
     if length <= 1:
         return 0
@@ -152,8 +161,10 @@ def animation_index(length, elapsed, interval, pause=.55, active=False):
     return min(length-1, int(elapsed / interval))
 
 
+# Presenta el ejemplo junto al ejercicio de cámara.
 class GuidePanel:
     """Un panel adyacente; no altera el frame que recibe el detector."""
+    # Prepara el panel y sus referencias.
     def __init__(self, cv, source=None):
         self.cv = cv
         self.library = ReferenceLibrary(source)
@@ -163,6 +174,7 @@ class GuidePanel:
         if self.library.error:
             print("Guía visual no disponible:", self.library.error, flush=True)
 
+    # Compone la vista con el fotograma correspondiente.
     def render(self, camera, label, now, interval, trial_start=None, storyboard=False):
         cv = self.cv
         if label != self.label:
@@ -175,6 +187,7 @@ class GuidePanel:
         scale = max(.4,min(.72,height/650))
         yellow = (55,221,253)
         light = (238,238,238)
+        # Coloca una etiqueta en la guía.
         def put(text,y,color=light,custom_scale=None):
             cv.putText(panel,text,(12,y),cv.FONT_HERSHEY_SIMPLEX,
                        custom_scale or scale,color,1,cv.LINE_AA)

@@ -14,6 +14,7 @@ from training.benchmark_lsc70 import benchmark
 from training.live_lsc70 import find_run
 
 
+# Construye una secuencia reproducible con la duración indicada.
 def sequence(value, count=6):
     rng=np.random.default_rng(42)
     rows=[]
@@ -31,7 +32,9 @@ def sequence(value, count=6):
     return rows
 
 
+# Agrupa los casos que comprueban lsc70 corrections.
 class CorrectionTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Formato y ruta de cada muestra.
     def test_storage_and_route_guard(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)
@@ -52,6 +55,8 @@ class CorrectionTests(unittest.TestCase):
             self.assertEqual(rows["temporal"][0][1],"h")
             self.assertEqual(rows["static"][0][0].shape,(63,))
 
+    # Comprueba el siguiente comportamiento. Descarte y restauración limitados al modo y letra
+    # elegidos.
     def test_discard_and_restore_only_selected_label_and_mode(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
@@ -70,6 +75,7 @@ class CorrectionTests(unittest.TestCase):
             self.assertIsNone(restore_latest("temporal","h",root))
             self.assertIsNone(discard_latest("static","a",root))
 
+    # Comprueba el siguiente comportamiento. Atajos y clic de captura.
     def test_capture_shortcut_and_mouse(self):
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -89,6 +95,7 @@ class CorrectionTests(unittest.TestCase):
                 capture.mouse(1,5,5,0,None)
             self.assertEqual(capture.totals["temporal","h"],1)
 
+    # Comprueba el siguiente comportamiento. Cambio de modo y entrada de letra.
     def test_capture_switch_and_typed_label(self):
         with tempfile.TemporaryDirectory() as folder:
             capture=Capture(None,(),None,"temporal","h",160,Path(folder),None)
@@ -105,6 +112,8 @@ class CorrectionTests(unittest.TestCase):
             capture.key(27)
             self.assertIsNone(capture.start)
 
+    # Comprueba el siguiente comportamiento. Conservación de la referencia y del conjunto
+    # reservado.
     def test_retrain_preserves_baseline_and_holdout(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)

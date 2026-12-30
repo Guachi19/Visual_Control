@@ -12,6 +12,7 @@ RNG_SEMILLA = 42
 FRACCION_PRUEBA = 0.2
 
 
+# Lee el CSV y separa las etiquetas de las coordenadas numéricas.
 def cargar_datos():
     """Lee el CSV y valida etiquetas, dimensiones y valores numéricos.
 
@@ -59,6 +60,7 @@ def cargar_datos():
     )
 
 
+# Compara predicciones con etiquetas de prueba independientes de los vecinos usados.
 def evaluar(caracteristicas, etiquetas):
     """Mide exactitud con una división aleatoria estratificada por etiqueta.
 
@@ -98,6 +100,7 @@ def evaluar(caracteristicas, etiquetas):
     return aciertos / len(indices_prueba), len(indices_prueba)
 
 
+# Prepara las muestras y guarda el clasificador de vecinos para la aplicación.
 def entrenar():
     """Evalúa todos los datos y guarda el modelo final en formato NPZ."""
     caracteristicas, etiquetas = cargar_datos()

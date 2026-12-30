@@ -12,6 +12,7 @@ from training.live_lsc70 import find_run
 from tests.test_lsc70_corrections import sequence
 
 
+# Construye la trayectoria sintética con la que se prueba el estabilizador.
 def gesture(moving=True):
     rows=np.zeros((6,65),np.float32)
     if moving:
@@ -19,15 +20,19 @@ def gesture(moving=True):
     return np.concatenate((rows.ravel(),np.ones(6,np.float32)))
 
 
+# Prepara los rasgos de una pose quieta o de un movimiento.
 def features(moving):
     return SequenceFeatures(np.zeros(63),gesture(moving),"Der",6)
 
 
+# Crea una predicción controlada para aislar las decisiones del estabilizador.
 def pred(label):
     return Prediction(label,(),.5)
 
 
+# Agrupa los casos que comprueban temporal optimization.
 class TemporalTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Retención y rearme de una letra dinámica.
     def test_stabilizer_holds_dynamic_and_rearms(self):
         s=TemporalStabilizer()
         self.assertIsNone(s.update(pred("h"),features(True),0.))
@@ -42,6 +47,7 @@ class TemporalTests(unittest.TestCase):
         self.assertIsNone(s.update(pred("h"),features(False),2.8))
         self.assertIsNone(s.update(pred("h"),features(False),3.1))
 
+    # Comprueba el siguiente comportamiento. Rasgos y variaciones temporales.
     def test_features_and_warp(self):
         x=gesture()
         energy,step=motion_evidence(x)
@@ -59,6 +65,7 @@ class TemporalTests(unittest.TestCase):
         self.assertEqual(sum(ty=="h"),6)
         self.assertEqual(len(tx),7)
 
+    # Comprueba el siguiente comportamiento. Equivalencia de la predicción por lotes con RFF.
     def test_schema_two_rff_matches_batch_prediction(self):
         rng=np.random.default_rng(19)
         x=rng.normal(size=(12,396)).astype(np.float32)
@@ -78,6 +85,7 @@ class TemporalTests(unittest.TestCase):
             self.assertEqual([candidate.predict(row).label for row in x],
                              predict("ridge",model,design,classes).tolist())
 
+    # Comprueba el siguiente comportamiento. Optimización aislada sin alterar la ruta estática.
     def test_optimization_isolated_and_preserves_static(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)

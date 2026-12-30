@@ -7,6 +7,7 @@ from core.detector_comun import ejecutar_detector, obtener_lado_espejado
 from application.lsc.lsc_clasificador import ClasificadorLSC, normalizar_landmarks
 
 
+# Prepara el clasificador y devuelve una función que conserva su estado entre imágenes.
 def crear_procesador(clasificador):
     """Crea el callback por frame que dibuja y clasifica la mano derecha.
 
@@ -16,6 +17,7 @@ def crear_procesador(clasificador):
     Returns:
         Función ``(imagen, resultados)`` compatible con ``ejecutar_detector``.
     """
+    # Extrae los puntos válidos y muestra la letra estimada en la imagen.
     def procesar_imagen(imagen, resultados):
         """Dibuja landmarks y la predicción de la mano derecha detectada.
 

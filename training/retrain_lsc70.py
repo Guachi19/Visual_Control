@@ -13,17 +13,21 @@ from training.live_lsc70 import RUNS, find_run
 from training.lsc70_corrections import CORRECTIONS, load_corrections, ROUTES
 
 
+# Calcula predicciones y métricas para un conjunto de muestras.
 def scored(candidate,x,y):
     pred=np.asarray([candidate.predict(row).label for row in x])
     return metrics(y,pred,candidate.classes)
 
 
+# Mide qué fracción de las señas objetivo se reconoció correctamente.
 def target_recall(report,targets):
     vals=[report["per_class"][label]["recall"] for label in targets
           if label in report["per_class"] and report["per_class"][label]["support"]]
     return float(np.mean(vals)) if vals else None
 
 
+# Incorpora correcciones, compara con la referencia en validación y evalúa al final sobre
+# prueba.
 def retrain(dataset, corrections, baseline, output):
     dataset, baseline, output = Path(dataset), Path(baseline), Path(output)
     rows,rejected=load_corrections(corrections)
@@ -107,6 +111,7 @@ def retrain(dataset, corrections, baseline, output):
     return report
 
 
+# Prepara las rutas de datos, correcciones y salida del reentrenamiento.
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset",type=Path,default=DEFAULT_OUTPUT)
