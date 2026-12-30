@@ -1,0 +1,148 @@
+package co.visualcontrol.mobile;
+
+import android.app.AlertDialog;
+import android.content.*;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.SystemClock;
+import android.widget.Button;
+import android.widget.Toast;
+import java.io.*;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.JSONObject;
+
+/** Independiente del hilo de cámara y del descubrimiento local. */
+final class Updates {
+    private static final String FEED =
+        "https://raw.githubusercontent.com/Guachi19/Visual_Control/main/release/updates.json";
+    private final Main activity;
+    private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private Button button;
+    private long next;
+    private boolean busy, announced;
+    private String version;
+    private Uri link;
+
+    Updates(Main activity) { this.activity = activity; }
+
+    void attach(Button view) {
+        button = view;
+        button.setOnClickListener(v -> {
+            if (link == null) check(true);
+            else offer();
+        });
+        refresh();
+        check(false);
+    }
+
+    void close() {
+        network.shutdownNow();
+        button = null;
+    }
+
+    private void refresh() {
+        if (button == null) return;
+        button.setEnabled(!busy);
+        button.setText(busy ? "Consultando…" :
+            link == null ? "Buscar actualizaciones" : "Actualizar a " + version);
+    }
+
+    private static JSONObject catalog() throws Exception {
+        HttpsURLConnection request = (HttpsURLConnection)new URL(FEED).openConnection();
+        request.setInstanceFollowRedirects(false);
+        request.setConnectTimeout(6000);
+        request.setReadTimeout(6000);
+        request.setUseCaches(false);
+        try {
+            if (request.getResponseCode() == 404) throw new FileNotFoundException();
+            if (request.getResponseCode() != 200) throw new IOException();
+            try (InputStream stream = request.getInputStream()) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buf = new byte[2048];
+                int n;
+                while ((n = stream.read(buf)) != -1) {
+                    if (bytes.size() + n > 16384) throw new IOException();
+                    bytes.write(buf, 0, n);
+                }
+                JSONObject json = new JSONObject(bytes.toString("UTF-8"));
+                if (json.getInt("schema") != 1 || !json.has("android")) throw new IOException();
+                return json.isNull("android") ? null : json.getJSONObject("android");
+            }
+        } finally {
+            request.disconnect();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void check(boolean manual) {
+        if (busy || (!manual && SystemClock.elapsedRealtime() < next)) return;
+        busy = true;
+        refresh();
+        network.submit(() -> {
+            try {
+                JSONObject update = catalog();
+                String id = activity.getPackageName();
+                PackageInfo info = activity.getPackageManager().getPackageInfo(id, 0);
+                long current = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+                if (update == null || update.getLong("versionCode") <= current) {
+                    finish(manual, null, null, "Estás al día.");
+                    return;
+                }
+                String name = update.getString("version");
+                if (!name.matches("[0-9]{1,6}(\\.[0-9]{1,6}){2}")) throw new IOException();
+                String store = "https://play.google.com/store/apps/details?id=" + id;
+                boolean play = "com.android.vending".equals(
+                    activity.getPackageManager().getInstallerPackageName(id));
+                String url = play ? store : update.optString("url", store);
+                URL checked = new URL(url);
+                if (!"https".equals(checked.getProtocol()) || checked.getUserInfo() != null ||
+                    checked.getHost().isEmpty() || (!store.equals(url) &&
+                    !checked.getPath().endsWith(".apk"))) throw new IOException();
+                finish(manual, name, Uri.parse(url), null);
+            } catch (FileNotFoundException pending) {
+                finish(manual, null, null, "El canal de actualizaciones aún no está publicado.");
+            } catch (Exception unavailable) {
+                finish(manual, null, null, "Sin acceso al catálogo. Puedes seguir usando la cámara.");
+            }
+        });
+    }
+
+    private void finish(boolean manual, String name, Uri uri, String message) {
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            busy = false;
+            next = SystemClock.elapsedRealtime() + 43200000L;
+            if (!java.util.Objects.equals(name, version)) announced = false;
+            link = uri;
+            version = name;
+            refresh();
+            if (button == null || !button.isAttachedToWindow() || !activity.hasWindowFocus()) return;
+            if (uri != null && (manual || !announced)) offer();
+            else if (manual && message != null)
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void offer() {
+        final Uri destination = link;
+        announced = true;
+        boolean store = "play.google.com".equals(destination.getHost());
+        new AlertDialog.Builder(activity)
+            .setTitle("Visual Control " + version)
+            .setMessage(store ? "Hay una actualización en Google Play." :
+                "Se abrirá la descarga desde " + destination.getHost() +
+                ". Abre el APK descargado y confirma la actualización en Android.")
+            .setNegativeButton("Más tarde", null)
+            .setPositiveButton("Actualizar", (dialog, which) -> {
+                try {
+                    activity.startActivity(new Intent(Intent.ACTION_VIEW, destination));
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    Toast.makeText(activity, "No se pudo abrir el enlace.", Toast.LENGTH_LONG).show();
+                }
+            }).show();
+    }
+}

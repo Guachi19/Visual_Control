@@ -1,0 +1,12 @@
+mediapipe==0.10.21
+numpy==1.26.4
+opencv-contrib-python==4.11.0.86
+pycaw>=20240210
+screen-brightness-control>=0.23,<1
+comtypes>=1.4
+cryptography>=43
+pyserial==3.5
+
+winrt-Windows.Media.Control; sys_platform == "win32"
+winrt-Windows.Media; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"

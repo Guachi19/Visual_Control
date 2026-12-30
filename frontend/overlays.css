@@ -1,0 +1,143 @@
+/* Capas sin foco. Las dimensiones físicas se deciden con el área útil de Windows. */
+html:not([data-role=main]),html:not([data-role=main]) :is(body,#app){
+  overflow:hidden;background:transparent;height:100vh;min-height:0;user-select:none
+}
+.floating{
+  --glass:linear-gradient(125deg,#464259e8,#292838d9 64%,#353044df);
+  --edge:1px solid #e7e2ff45;
+  --shine:inset 0 1px 0 #ffffff1a;
+  --gold:#ffe362;
+  text-shadow:0 1px 3px #16132775
+}
+.floating button{touch-action:manipulation;border:var(--edge);box-shadow:var(--shine)}
+.floating button:active{transform:none}
+.floating button:is(:focus-visible,:hover){background:#bcaeff;color:#242036;text-shadow:none}
+.floating button:active{background:var(--gold);color:#26243a}
+.floating .brandMark{height:1.75em;width:1.75em}
+
+/* Teclado y pestaña de acceso */
+html[data-role=keyboard] #app[data-folded=false]{
+  background:var(--glass);border:var(--edge);border-radius:clamp(14px,2vw,32px);
+  box-shadow:var(--shine);padding:2.1vh 1.1vw 3vh;gap:2vh
+}
+.pullTab{
+  display:flex;flex:1;align-items:center;justify-content:center;gap:13px;
+  background:var(--glass);border-radius:23px 23px 0 0;
+  font-size:19px;letter-spacing:.2px;cursor:grab;position:relative;padding:11px 5px 4px
+}
+.pullTab:before{
+  content:"";height:4px;width:42px;border-radius:4px;background:#dfd6ffa6;
+  position:absolute;top:9px
+}
+.floating .pullTab{touch-action:none}
+.pullTab svg{height:26px;width:26px;color:var(--gold)}
+.pullTab svg:last-child{transform:rotate(-90deg);height:22px;width:22px}
+.pullTab:hover svg{color:#2e274d}
+.floatbar{min-height:0;height:15vh;gap:1vw;padding:0 .25vw}
+.floatbar .keyboardBrand{font-size:clamp(16px,1.48vw,29px);gap:.7vw}
+.keyboardBrand svg{width:1.5em;height:1.5em;color:#d9cfff}
+#cursorMode{font-size:.82em;color:var(--gold);padding-left:.9vw;border-left:var(--edge)}
+#keyboardNote{font-size:clamp(13px,1.02vw,20px);color:#edeaf9;text-align:center}
+.floatbar button{height:clamp(36px,14vh,82px);border-radius:clamp(10px,3vh,20px);padding:0 1.25vw;font-size:clamp(14px,1.21vw,24px)}
+.floatbar button svg{width:1.35em;height:1.35em}
+.floatbar button.primary{background:#c2b2ff;color:#212034}
+.floating .keydeck{
+  display:grid;grid-template-rows:minmax(0,1fr);flex:1;
+  min-height:0;margin:0;max-width:none;padding:0;background:none
+}
+.floating .qwerty{grid-template-rows:repeat(4,minmax(0,1fr))}
+.floating :is(.qwerty,.keyrow){gap:clamp(4px,.56vw,14px)}
+.floating .keydeck button{
+  height:auto;font-size:clamp(18px,min(2.3vw,9.2vh),48px);font-weight:600;
+  border-radius:clamp(9px,3.7vh,24px);
+  background:linear-gradient(160deg,#8b88aaad,#67677f9e);
+  border:1px solid #f1eaff4d;
+  box-shadow:var(--shine),0 2px 2px #18162739;color:white;
+  text-shadow:0 1px 4px #17152dbc;transition:background-color .1s,border-color .1s
+}
+.floating .keydeck button.special{font-size:clamp(14px,min(1.7vw,6.9vh),34px);background:#46435fba}
+.floating .keydeck button[data-key=Enter]{background:#b4a3faed;color:#211935;text-shadow:none}
+.floating .keydeck button[data-key=Backspace]{font-size:clamp(20px,2.3vw,46px)}
+.floating .keydeck button[data-key=F11]{color:var(--gold)}
+.floating .keydeck button:is(:hover,.on){background:#d0c4ff;color:#201934;border-color:#e8dfff;text-shadow:none}
+.floating .keydeck button:active{background:var(--gold);color:#211d32}
+@media(max-width:1100px){#keyboardNote{display:none}}
+@media(max-width:700px){.keyboardBrand b,.floatbar button svg,#cursorMode{display:none}.floatbar .row{gap:5px}}
+
+/* Los laterales conservan toda la superficie de la pista como control. */
+.floating .meter{
+  --tint:#b4a3ff;display:flex;flex:1;min-height:0;
+  border-radius:26px;gap:clamp(5px,2vh,12px);padding:clamp(8px,3vh,17px) 8px;
+  border:var(--edge);background:var(--glass);box-shadow:var(--shine)
+}
+.floating #brightness{--tint:var(--gold);border-radius:0 26px 26px 0}
+.floating #volume{border-radius:26px 0 0 26px}
+.floating .meter.hot{border-color:var(--tint);box-shadow:inset 0 0 0 2px var(--tint)}
+.floating .meter>svg{width:30px;height:30px;color:var(--tint);flex:none}
+.floating .meter b{font-size:clamp(20px,5vh,27px);line-height:1.1;font-variant-numeric:tabular-nums}
+.floating .meter small{font-size:15px;font-weight:550;color:#faf8ff}
+.floating .meter .rail{
+  width:min(82%,82px);border-radius:28px;min-height:54px;
+  background:#17162694;border:1px solid #ece7ff29;
+  box-shadow:inset 0 3px 7px #100d2233
+}
+.floating :is(#brightness,#volume) .rail i{background:linear-gradient(#ffffff30,#ffffff00),var(--tint);border-radius:19px 19px 0 0}
+.floating .rail i:before{top:7px;left:25%;width:50%;height:5px;background:#36334f88}
+.floating .rail:after{
+  content:"";position:absolute;inset:0 6px 0 auto;width:7px;
+  background:repeating-linear-gradient(transparent 0 calc(25% - 2px),#fffc calc(25% - 2px) 25%);
+  pointer-events:none
+}
+.floating .rail:is(:hover,:focus-visible){border-color:#fff;box-shadow:0 0 0 3px #ffffff36}
+.floating .meter button{width:min(90%,86px);height:clamp(40px,11.7vh,61px);flex:none;padding:0;border-radius:18px;font-size:21px}
+.floating .meter button svg{width:27px;height:27px}
+@media(max-height:330px){
+  .floating .meter{gap:4px;padding-block:6px}
+  .floating .meter>svg{width:21px;height:21px}
+  .floating .meter button{height:36px}
+  .floating .meter .brandMark{width:30px;height:30px}
+}
+
+/* Franja de tercios. Windows deja pasar los clics al escritorio. */
+html[data-role=navigation] #app{
+  display:grid;grid-template-rows:minmax(0,1fr) clamp(34px,28vh,45px);
+  pointer-events:none;color:white;border-radius:20px;
+  box-shadow:var(--shine);border:var(--edge);background:#22203468
+}
+#navStrip{position:relative;min-height:0;background:linear-gradient(100deg,#51467447,#211f344d,#51467447)}
+.navZones{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.navZones span{
+  position:relative;display:grid;place-content:center;
+  color:#faf9ff;font-size:clamp(14px,1.15vw,21px);font-weight:650;
+  letter-spacing:.08em;transition:background-color .12s;text-shadow:0 1px 4px #161028
+}
+.navZones span+span:before{
+  content:"";position:absolute;left:-1px;top:6%;bottom:6%;width:2px;
+  background:repeating-linear-gradient(#ffdf66 0 9px,transparent 9px 14px)
+}
+#navStrip[data-nav$="_left"] span:first-child,#navStrip[data-nav$="_right"] span:last-child,
+#navStrip:is([data-nav=prev],[data-nav=rewind]) span:first-child,
+#navStrip:is([data-nav=next],[data-nav=forward]) span:last-child,
+#navStrip[data-nav=play] span:nth-child(2){background:#9c8bee87;color:var(--gold)}
+.navDot{
+  position:absolute;display:grid;place-content:center;width:clamp(28px,22vh,36px);aspect-ratio:1;
+  transform:translate(-50%,-50%);background:var(--gold);color:#241e38;text-shadow:none;
+  font:bold 16px system-ui;border-radius:50%;box-shadow:0 0 0 3px #211e37a6
+}
+#navRight{background:#bbd4ff}
+.navDot.armed{outline:3px solid #9dffce;outline-offset:4px}
+#navStatus{
+  display:flex;gap:1.4vw;align-items:center;white-space:nowrap;
+  padding:0 1.4vw;overflow:hidden;background:#282639df;line-height:1.15;
+  font-size:clamp(13px,1.05vw,18px);border-top:1px solid #ffffff35
+}
+#navMode{color:#e0d7ff;font-weight:650}
+#navL,#navResult{color:var(--gold)}
+#navR{color:#bbd4ff}
+#navResult[data-result=cambio]{color:#a8ffc9}
+#navResult[data-result=rechazado]{color:#ffb5b5}
+#navTarget,#navResult{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#navTarget{color:#f1efff;flex:1}
+@media(max-width:1050px){#navStatus{gap:10px;font-size:12px}#navTarget{display:none}}
+@media(max-width:780px){#navL,#navR{display:none}.navZones span{font-size:12px}}
+.floatcmd{height:100vh;justify-content:space-evenly;background:var(--glass);font-size:15px}

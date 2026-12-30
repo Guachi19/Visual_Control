@@ -1,8 +1,24 @@
 # Visual Control
 
-Prototipo de interacción por visión artificial en Python. Utiliza una cámara y MediaPipe para reconocer manos y distribuir sus resultados a módulos independientes. El objetivo de la v0.1.0 es una aplicación descargable; todavía no es una versión publicada.
+Control gestual de Windows con webcam o cámara Android. El [instalador de Windows x64](docs/RELEASE_0.1.0.md) incluye Mouse, Multimedia y Teclado. [Vincular Android](CELULAR.md). La escritura LSC está disponible en desarrollo con los pesos locales.
 
-## Banco de pruebas (recomendado)
+## Prueba en Application
+
+Abre **Visual_Control.bat** desde esta rama y pulsa **Guía**. En Multimedia se abre el submodo seleccionado. **Modo oculto** oculta la ventana real y **V + V** o **Ctrl + Alt + V** permiten recuperarla. Los ejemplos interactivos son locales. Los gestos de cámara siguen activos.
+
+**Ajustes → Buscar actualizaciones** consulta el canal estable. La aplicación funciona sin Internet después de instalar sus dependencias. [Cómo preparar una actualización](docs/ACTUALIZACIONES.md). Esta rama no publica instaladores ni etiquetas automáticamente.
+
+## Probar Visual Control 0.1.0 en Windows
+
+En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán las dependencias necesarias en el primer arranque. La interfaz usa HTML, CSS y JavaScript. El lanzador de desarrollo usa WebView2 y el instalador usa el mismo anfitrión WebView2 con un entorno privado. Tauri se conserva como alternativa experimental.
+
+[Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.0.md)
+
+En **Mouse → Cursor** elige **Lineal** para retomar el último punto, **Tableta** para saltar al punto de entrada o **Dibujo** para trazar con el puño cerrado. **Ver clics** muestra los contadores mientras controlas Windows.
+
+Mantén la V con la mano de control y usa M, D, T o L para Mouse, Multimedia, Teclado o LSC. Usa V + V para recuperar la ventana y V + P para pausar. El objetivo predeterminado es 45 FPS.
+
+## Banco de pruebas de desarrollo
 
 En Windows, haz doble clic en **testing_modules.bat**. Si existe un entorno virtual `.venv`, el lanzador lo usa automáticamente. También puedes abrir `testing_modules.py` desde VS Code con el intérprete de tu entorno.
 
@@ -12,7 +28,7 @@ Desde PowerShell, en la raíz:
 .\.venv\Scripts\python.exe testing_modules.py
 ```
 
-El selector muestra 12 opciones. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
+El selector muestra 13 opciones. La opción 13 abre el panel de clics de la app y controla Windows en tiempo real. Selecciona con el mouse, doble clic, escribe el número o el identificador y pulsa Enter. Cada prueba se ejecuta en un proceso con el mismo intérprete del selector, y la salida y errores aparecen en el panel. Se permite una sola prueba a la vez para evitar que varios procesos abran la cámara. Pulsa Q dentro de la ventana de cámara para volver al selector.
 
 El entrenamiento y la captura requieren confirmación, porque escriben el modelo o dataset. Para usar el menú en consola si no hay Tkinter, añade `--terminal`. Con `--list` solo se imprimen las opciones.
 
@@ -32,7 +48,7 @@ python main.py dos-manos
 
 No ejecutes directamente archivos internos como `core/detector_comun.py`: el punto de entrada es `testing_modules.py` o `main.py`. Si no puedes activar el entorno, utiliza `.\.venv\Scripts\python.exe main.py mouse`.
 
-Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la interfaz de usuario final. El modo mouse actual utiliza Win32 y requiere Windows. En el modo Mouse aparece un rectángulo centrado del 65% del mayor rectángulo de cámara con la proporción del monitor principal: sus esquinas corresponden a las de la pantalla, y fuera de él el cursor se mantiene en el borde más cercano. Ajusta `FRACCION_AREA_MOUSE` en `application/desktop/mouse_mapping.py` si quieres más o menos recorrido. Los gestos de clic no cambian.
+Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la interfaz de usuario final. El modo mouse actual utiliza Win32 y requiere Windows.
 
 ## Directorios
 
@@ -49,7 +65,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `models/` | Modelos entrenados que utilizan la ejecución y entrenamiento. |
 | `experiments/` | Pruebas manuales de cámara y detección de manos. |
 | `tests/` | Pruebas automáticas offline y del selector. |
-| `app/` | Futura interfaz gráfica de usuario y empaquetado Windows. |
+| `app/` | Control de ventanas y conexión entre interfaz y motor. |
 | `website/` | Futura web de descarga y tutoriales. |
 | `docs/` | Auditorías, planificación y documentación. |
 | `.vscode/` | Ajustes de desarrollo de Visual Studio Code. |
@@ -66,7 +82,6 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `core/detector_comun.py` | Original | Abre/cierra la cámara, espeja la imagen, ejecuta MediaPipe y entrega cada frame al módulo seleccionado. |
 | `core/paths.py` | Nuevo | Centraliza las rutas absolutas del proyecto, modelos y dataset. |
 | `application/desktop/gestos1.py` | Original | Interpreta mano izquierda: porcentaje, abierta/cerrada, flechas y control de cursor/clics en Windows. |
-| `application/desktop/mouse_mapping.py` | Nuevo | Calcula el rectángulo proporcional al monitor y transforma sus coordenadas de cámara en píxeles de pantalla. |
 | `application/lsc/lsc.py` | Original (`LSC.py`) | Dibuja la mano derecha y reconoce la letra estática mediante el clasificador. |
 | `application/lsc/lsc_clasificador.py` | Original | Normalización de los 21 puntos (63 coordenadas) y clasificación 1-NN. |
 | `application/lsc/numeros.py` | Original | Interpreta cinco dedos extendidos como cinco bits (0–31). |
@@ -83,8 +98,7 @@ Los modos se ejecutan por separado; el banco de pruebas **no** es todavía la in
 | `experiments/detectar_dos_manos.py` | Original | Ejemplo de detección de ambas manos y lateralidad. |
 | `tests/test_core.py` | Nuevo | Pruebas de rutas, importaciones, normalización, clasificación y entrenamiento offline. |
 | `tests/test_testing_modules.py` | Nuevo | Pruebas del selector, búsqueda por nombre/número e intérprete correcto. |
-| `tests/test_mouse_mapping.py` | Nuevo | Prueba la proporción, las esquinas, el centrado y la saturación del área activa. |
-| `app/README.md` | Nuevo | Estado y objetivo de la futura interfaz gráfica/instalador. |
+| `app/README.md` | Nuevo | Guía de la interfaz y los gestos. |
 | `website/README.md` | Nuevo | Estado y objetivo del futuro sitio público. |
 | `docs/ROADMAP_v0.1.0.md` | Nuevo | Plan de funcionalidades, integración, empaquetado y publicación. |
 | `docs/AUDITORIA_LSC.md` | Nuevo | Resultados y limitaciones de la auditoría inicial del dataset. |
@@ -122,6 +136,3 @@ Para preparar una versión descargable se incluirán únicamente módulos de eje
 
 Consulta [la auditoría inicial de LSC](docs/AUDITORIA_LSC.md) y [el plan de v0.1.0](docs/ROADMAP_v0.1.0.md).
 
-## Motor de ejecución 0.1.0-rc.1
-
-`application/runtime.py` comparte una cámara entre los modos; `application/live_gestures.py` divide mouse, multimedia, LSC y CAD en perfiles exclusivos. LSC usa los candidatos estático y temporal compactos en `models/lsc70/` y conserva el estabilizador de Training. La app no necesita el dataset. Consulta [el plan de empaquetado y validación](docs/RELEASE_0.1.0.md).

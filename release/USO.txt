@@ -1,0 +1,51 @@
+Visual Control 0.1.0 / Windows
+Extrae el ZIP, ejecuta Instalar-VisualControl-0.1.0-x64.exe y sigue el asistente.
+Entra después desde Inicio o el escritorio. Puedes borrar el ZIP y su carpeta extraída.
+Usa Windows 10 22H2 o Windows 11 x64. Conecta Internet si falta WebView2.
+El asistente puede pedir autorización de Windows para instalar Visual C++.
+Para quitar la app, busca Visual Control en Aplicaciones instaladas de Windows.
+
+Para usar el celular, detén la cámara del PC, abre Celular y pulsa Recibir por Wi-Fi.
+En la misma red, elige el PC en Android, copia el número del PC en el celular y luego
+el del celular en el PC. Pulsa Conectar. El celular verá el título de la ventana activa.
+
+Requiere WebView2. Inicia la cámara desde el menú. Selecciona la mano principal en Ajustes.
+Ver cámara muestra manos, modo y gestos con los controles activos. Cerrar vista conserva el control.
+Mouse > Cursor ofrece Lineal (recuerda la posición), Tableta (salta al entrar sin clic) y Dibujo (trazo con puño izquierdo).
+Mouse > Ver clics muestra las etiquetas y los contadores. Los clics controlan Windows.
+Si las etiquetas aparecen al revés, activa Invertir manos de la cámara. Pulsa Pausar para suspender las acciones.
+Apunta con la palma izquierda. Con la derecha forma la letra de cada atajo.
+V con la mano de control (izquierda por defecto) + M Mouse, D Multimedia, T Teclado, V Mostrar/Ocultar, P Pausar.
+Cierra el puño del lado del botón para presionar y ábrelo para soltar.
+Mueve la izquierda mientras mantienes cerrado el puño para arrastrar.
+En Visual Control suelta sobre el mismo botón o tecla para activarlo.
+Ctrl + Alt + V recupera la ventana. Ctrl + Alt + 0 pausa acciones. Detener cámara libera el dispositivo.
+Al ocultar la app, pulsa la pestaña inferior, arrástrala hacia arriba o haz V + T para escribir.
+Ocultar o un clic fuera del teclado flotante te devuelve a Mouse. Puedes configurar si se vuelve a abrir al hacer clic en un campo.
+El teclado se aparta de la línea activa. Si el editor no informa su posición, usa V + T o Ctrl + Alt + 3 y Mover arriba o abajo.
+V + M o Ctrl + Alt + 1 recupera el mouse. V + D vuelve al último control multimedia.
+En Multimedia junta el pulgar y el meñique de una misma mano durante 0,14 s y suelta. Funciona en cualquier tercio.
+Desde Mouse oculto con el teclado recogido, haz la pinza derecha en el centro para entrar en Niveles. Luego Flechas, Reproductor y Niveles.
+En Niveles usa la izquierda en el tercio izquierdo para el brillo y la derecha en el derecho para el volumen.
+Dobla los tres últimos dedos durante 0,2 s y varía la distancia entre índice y pulgar.
+Abre y cierra la otra mano para fijar el nivel. Retira la mano que regula sin confirmar para cancelar.
+En Flechas con la app oculta, mueve la palma izquierda del tercio central a un lado para enviar una tecla de flecha.
+En oculto, mueve la palma derecha del centro a la derecha para avanzar de pestaña (Ctrl + Av Pág)
+o a la izquierda para retroceder (Ctrl + Re Pág).
+V derecha + palma izquierda del centro al lado, en oculto = Alt + Tab. Regresa al centro entre órdenes.
+En Reproductor oculto mueve la palma izquierda del centro a un lado para cambiar de pista.
+Abre y cierra la izquierda en el centro para pausar o seguir. La derecha salta 10 s si la app lo permite.
+Elige Automático o selecciona un reproductor en Multimedia. Windows puede agrupar pestañas.
+Flechas y Reproductor en oculto suspenden el mouse gestual. La ventana visible conserva el puntero.
+
+En Multimedia oculto, la franja inferior muestra los centros I/D y las órdenes. Aro verde = centro confirmado.
+Si aparece Enviado · sin cambio de ventana, el gesto llegó a Windows pero el foco no cambió.
+Para pestañas, la franja indica si cambió el título dentro de la misma ventana.
+
+Bloqueo e inicio de sesión
+En Multimedia activa el control con Win + L y deja la cámara encendida antes de bloquear.
+Cualquier persona frente a la cámara podrá controlar la reproducción mientras el PC esté despierto.
+Palma izquierda del centro a un lado para cambiar de pista. Abre y cierra el puño para pausar o seguir.
+Ajusta y confirma como en Niveles.
+Requiere un reproductor compatible y acceso a la cámara. Si Windows Hello necesita la cámara, desactiva la opción.
+Para desbloquear usa Windows Hello, Acceso por voz de Windows 11 o el teclado de Accesibilidad de Windows.

@@ -54,21 +54,23 @@ def temporal_warp(x, positions):
     return np.concatenate((new.ravel(),v[390:])).astype(np.float32)
 
 
-def motion_evidence(vector):
+def motion_steps(vector):
     """Evidencia geométrica aproximada en unidades de tamaño de palma."""
     x=np.asarray(vector)
     if x.shape!=(TEMPORAL_SIZE,) or not np.isfinite(x).all():
-        return 0.,0.
+        return np.zeros(5)
     rows=x[:390].reshape(6,65)
     valid=x[390:]>.5
     valid_pairs=valid[1:] & valid[:-1]
     delta=np.diff(rows,axis=0)
     wrist=np.linalg.norm(delta[:,63:65],axis=1)
     posture=np.sqrt(np.mean(delta[:,:63]**2,axis=1))*2.5
-    step=np.maximum(wrist,posture)
-    energy=float(step[valid_pairs].sum())
-    latest=float(step[-1]) if valid_pairs[-1] else 0.
-    return energy,latest
+    return np.where(valid_pairs,np.maximum(wrist,posture),0.)
+
+
+def motion_evidence(vector):
+    step=motion_steps(vector)
+    return float(step.sum()),float(step[-1])
 
 
 class TemporalStabilizer:

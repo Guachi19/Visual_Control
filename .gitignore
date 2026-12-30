@@ -21,3 +21,13 @@ training/runs/
 release/build/
 release/dist/
 *.spec
+src-tauri/target/
+src-tauri/icons/icon.ico
+src-tauri/gen/
+
+# Identidades de firma locales
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem

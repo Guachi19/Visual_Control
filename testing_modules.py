@@ -32,7 +32,7 @@ def modo(clave, titulo, descripcion, camara=True, modifica=False):
 
 
 OPCIONES = (
-    modo("mouse", "Mouse y control gestual", "Mano izquierda: cursor, clics y otros gestos. Windows."),
+    modo("mouse", "Mouse clásico · pinzas", "Prueba anterior con pinzas. Mueve el cursor y hace clics reales en Windows."),
     modo("letras-numeros", "Letras y números", "Mano derecha: alterna entre LSC y representación binaria."),
     modo("lsc", "Lengua de señas (LSC)", "Predicción de letras estáticas con el modelo actual."),
     modo("numeros", "Números binarios", "Detecta los cinco dedos como bits de 0 a 31."),
@@ -44,6 +44,8 @@ OPCIONES = (
     Opcion("auditar-lsc", "Auditar dataset LSC", ("-m", "training.auditar_lsc"), "Comprueba filas, clases y duplicados."),
     Opcion("evaluar-lsc", "Evaluación ordinal LSC", ("-m", "training.auditar_lsc", "--holdout"), "Evalúa el último 20% de cada clase sin modificar el modelo."),
     Opcion("tests", "Pruebas automatizadas", ("-m", "unittest", "discover", "-s", "tests", "-v"), "Ejecuta las pruebas offline sin cámara."),
+    Opcion("clics", "Clics reales · Visual Control", ("-m", "app", "--probar-clics"),
+           "Mueve el cursor y envía clics reales a Windows. Muestra las manos y los contadores.", camara=True),
 )
 
 

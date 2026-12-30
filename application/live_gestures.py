@@ -1,20 +1,27 @@
 """Perfiles gestuales sin dependencias de GUI ni eventos del sistema."""
 from collections import deque
 from pathlib import Path
+import json
 import numpy as np
 
 from application.desktop.mouse_mapping import calcular_area_mouse
 from application.lsc.lsc70_inference import Candidate, sequence_features, HAND_SLOTS
 from application.lsc.lsc_clasificador import normalizar_landmarks
-from application.lsc.temporal_features import TemporalStabilizer
+from application.lsc.temporal_features import DYNAMIC, TemporalStabilizer, motion_steps
 
 
-def frame_samples(results,width,height):
+def hand_slots(swap=False):
+    """Índices físicos (izquierda, derecha) sin reordenar los vectores de LSC70."""
+    left,right=HAND_SLOTS.index('Izq'),HAND_SLOTS.index('Der')
+    return (right,left) if swap else (left,right)
+
+
+def frame_samples(results,width,height,swap=False):
     """Mismo espejo, slots y 63 características que LSC70."""
     features=np.full((2,63),np.nan,np.float32)
     points=np.full((2,21,3),np.nan,np.float32)
     valid=np.zeros(2,bool)
-    confidence=np.full(2,-1.)
+    detections=[]
     for hand,categories in zip(results.hand_landmarks,results.handedness):
         if not categories or len(hand)!=21:
             continue
@@ -23,15 +30,24 @@ def frame_samples(results,width,height):
         if side is None:
             continue
         h=HAND_SLOTS.index(side)
-        if category.score<=confidence[h]:
-            continue
         try:
             f=normalizar_landmarks(hand,width,height)
         except ValueError:
             continue
         p=np.asarray([(q.x,q.y,q.z) for q in hand],np.float32)
         if np.isfinite(f).all() and np.isfinite(p).all():
-            features[h],points[h],valid[h],confidence[h]=f,p,True,category.score
+            detections.append((h,f,p,category.score))
+    # Una mano puede recorrer todo el rectángulo y cruzar el centro. Respetar
+    # la lateralidad del módulo de entrenamiento salvo si hay duplicados.
+    if len(detections)==2 and detections[0][0]==detections[1][0]:
+        detections.sort(key=lambda row:float(row[2][0,0]))
+        a,b=detections
+        if abs(float(a[2][0,0]-b[2][0,0]))>.09:
+            detections=[(i,*row[1:]) for i,row in zip(hand_slots(swap),detections)]
+        else:
+            detections=[max(detections,key=lambda row:row[3])]
+    for h,f,p,_ in detections:
+        features[h],points[h],valid[h]=f,p,True
     return features,points,np.asarray([width,height],np.int32),valid
 
 
@@ -145,36 +161,65 @@ class LSCProfile:
         models=Path(models)
         self.static=Candidate(models/"static_candidate.npz","static")
         self.temporal=Candidate(models/"temporal_candidate.npz","temporal")
+        self.source=None
+        try:
+            manifest=json.loads((models/'manifest.json').read_text(encoding='utf-8'))
+            if isinstance(manifest,dict) and isinstance(manifest.get('source_run'),str):
+                self.source=manifest['source_run'][:80]
+        except (ValueError,OSError):
+            pass  # La atribución es opcional para ejecutar pares de pesos locales.
         self.interval=interval_ms/1000.
         self.samples=deque(maxlen=6)
         self.stable=TemporalStabilizer()
-        self.due=None
-        self.raw=None
-        self.static_label=None
+        self.reset()
 
     def reset(self):
-        self.samples.clear();self.stable.reset();self.due=None
-        self.raw=self.static_label=None
+        self.samples.clear()
+        self.stable.reset()
+        self.due=self.raw=self.static_label=self.route=None
+        self.lost=None
 
     def update(self,sample,now):
         if self.due is not None and now-self.due>1.5*self.interval:
             self.reset()
-        if not sample[3].any():
+        seen=sample[3].any()
+        if not seen:
+            if self.lost is None:self.lost=now
+            if now-self.lost>=self.stable.lost_seconds:
+                self.reset()
+                return None
+            self.static_label=None
             self.stable.missing(now)
-        if self.due is None or now>=self.due:
-            self.samples.append(sample)
-            self.due=now+self.interval
-            if len(self.samples)==6:
-                vectors=sequence_features(*(np.stack(a) for a in zip(*self.samples)))
-                if vectors is not None and sample[3].any():
-                    a=self.static.predict(vectors.static)
-                    b=self.temporal.predict(vectors.temporal)
-                    self.static_label=a.label;self.raw=b.label
-                    self.stable.update(b,vectors,now)
-                else:
-                    self.raw=self.static_label=None
-                    self.stable.missing(now)
-        return self.stable.label
+        else:
+            self.lost=None
+        if self.due is not None and now<self.due:
+            return self.stable.label
+        self.due=now+self.interval
+        self.samples.append(sample)
+        vectors=None
+        if len(self.samples)==6 and seen:
+            vectors=sequence_features(*(np.stack(a) for a in zip(*self.samples)))
+        if vectors is None:
+            if seen:
+                slot=int(np.flatnonzero(sample[3])[0])
+                x=sample[0][slot].copy()
+                if slot==1:x[::3]*=-1
+                self.static_label=self.static.predict(x).label
+            self.raw=self.route=None
+            return self.stable.missing(now)
+        # Ambos modelos reciben exactamente los vectores del módulo 16.
+        static=self.static.predict(vectors.static)
+        temporal=self.temporal.predict(vectors.temporal)
+        self.static_label=static.label
+        self.raw=temporal.label
+        steps=motion_steps(vectors.temporal)
+        # Un único salto al cambiar de letra no es una trayectoria. Exigir
+        # movimiento en dos intervalos antes de fijar una seña dinámica.
+        trajectory=(steps.sum()>=self.stable.motion_threshold and
+                    np.count_nonzero(steps>=.8*self.stable.step_threshold)>=2)
+        temporal_route=(temporal.label in DYNAMIC and trajectory) or self.stable.latched
+        self.route='temporal' if temporal_route else 'static'
+        return self.stable.update(temporal if temporal_route else static,vectors,now)
 
 
 class CADProfile:

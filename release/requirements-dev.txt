@@ -1,0 +1,2 @@
+-r requirements-runtime.txt
+pywebview>=6,<7
