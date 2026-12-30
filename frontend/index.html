@@ -1,26 +1,46 @@
+<!-- Activa el modo HTML estándar del navegador. -->
 <!doctype html>
+<!-- Fija idioma y atributos globales del documento. -->
 <html lang="es" data-role="main">
+<!-- Agrupa metadatos del sitio y su presentación. -->
 <head>
+<!-- Configura la codificación, la ventana gráfica o las políticas del navegador. -->
 <meta charset="utf-8">
+<!-- Configura la codificación, la ventana gráfica o las políticas del navegador. -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Configura la codificación, la ventana gráfica o las políticas del navegador. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- Define el título de la ventana o pestaña. -->
 <title>Visual Control</title>
+<!-- Vincula un recurso de presentación al documento con «style.css». -->
 <link rel="stylesheet" href="style.css">
+<!-- Vincula un recurso de presentación al documento con «overlays.css». -->
 <link rel="stylesheet" href="overlays.css">
+<!-- Termina el elemento «head». -->
 </head>
+<!-- Inicia el contenido visible. -->
 <body>
 <!-- El anfitrión usa el papel de la ventana para decidir qué interfaz se monta en este contenedor. -->
 <div id="app"></div>
+<!-- Carga keyboard.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="keyboard.js"></script>
+<!-- Carga overlays.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="overlays.js"></script>
-<!-- Estas marcas delimitan los recursos que Python elimina de las ventanas auxiliares. -->
 <!-- guide:start -->
+<!-- Reserva contenido que la interfaz insertará cuando lo necesite con «guideStyles». -->
 <template id="guideStyles"><link rel="stylesheet" href="guide.css"></template>
+<!-- Carga guide-hands.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="guide-hands.js"></script>
+<!-- Carga guide-demos.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="guide-demos.js"></script>
+<!-- Carga updates.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="updates.js"></script>
+<!-- Carga guide.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="guide.js"></script>
 <!-- guide:end -->
+<!-- Carga app.js en el orden en que la interfaz espera disponer de sus funciones. -->
 <script src="app.js"></script>
+<!-- Termina el elemento «body». -->
 </body>
+<!-- Termina el elemento «html». -->
 </html>

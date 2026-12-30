@@ -1,124 +1,332 @@
-/* Reglas compartidas por el panel principal y los controles. Las unidades de pantalla permiten */
-/* responder a distintos tamaños. */
+/* Reglas compartidas por el panel principal y los controles. Las unidades de pantalla permiten responder a */
+/* distintos tamaños. */
 *{box-sizing:border-box}
+/* Aplica estilos a «:root». color-scheme ajusta color-scheme con dark. - -lav guarda un valor de diseño */
+/* reutilizable con #9C8BEE. - -d guarda un valor de diseño reutilizable con #414152. */
 :root{color-scheme:dark;--lav:#9C8BEE;--d:#414152;--button:#68687D;--yellow:#FDDD37;--red:#921F17;--ink:#242430;--line:#ffffff1d;--fg:#faf9ff;--muted:#c4c2d6;font:15px "Segoe UI",system-ui,sans-serif;background:var(--ink);color:var(--fg)}
+/* Aplica estilos a «body,h1,h2,p». margin separa el elemento de sus vecinos con 0. background define el fondo */
+/* con linear-gradient(145deg,#36354b 0,#272734 … min-height fija la altura mínima con 100vh. */
 body,h1,h2,p{margin:0}body{background:linear-gradient(145deg,#36354b 0,#272734 65%);min-height:100vh}
+/* Aplica estilos a «button,input,textarea,select». font agrupa propiedades de la tipografía con inherit. color */
+/* fija el color del texto y de los iconos que lo heredan con inherit. */
 button,input,textarea,select{font:inherit;color:inherit}
+/* Aplica estilos a «button,select». display elige cómo distribuir u ocultar el elemento con inline-flex. */
+/* align-items alinea los hijos en el eje transversal con center. justify-content distribuye el espacio entre */
+/* los elementos con center. */
 button,select{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:11px 15px;border-radius:12px;border:1px solid var(--line);background:#ffffff0d;font-weight:600;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+/* Aplica estilos a «button:hover». background define el fondo con #ffffff20. border-color ajusta border-color */
+/* con #bbaeef. button ajusta button con active{transform:translateY(1px). */
 button:hover{background:#ffffff20;border-color:#bbaeef}button:active{transform:translateY(1px)}button:disabled{opacity:.42;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+/* Aplica estilos a «button svg,.status svg». width determina el ancho con 20px. height determina el alto con */
+/* 20px. flex controla cuánto puede crecer o encogerse con none. */
 button svg,.status svg{width:20px;height:20px;flex:none}svg{display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* Aplica estilos a «.primary,.on». background define el fondo con var(- -lav). color fija el color del texto y */
+/* de los iconos que lo heredan con #201d34. border-color ajusta border-color con var(- -lav). */
 .primary,.on{background:var(--lav);color:#201d34;border-color:var(--lav)}.primary:hover,.on:hover{background:#beafff}.yellow{color:var(--yellow)}.icon{padding:11px}.plain{background:transparent;border-color:transparent}.sub,p,small{color:var(--muted);line-height:1.5}small{font-size:12px}
+/* Aplica estilos a «.row,header,footer,.between». display elige cómo distribuir u ocultar el elemento con */
+/* flex. align-items alinea los hijos en el eje transversal con center. gap separa los elementos contiguos con */
+/* 10px. */
 .row,header,footer,.between{display:flex;align-items:center;gap:10px}.between,header,footer{justify-content:space-between}.wrap{flex-wrap:wrap}
+/* Aplica estilos a «header». border-bottom ajusta border-bottom con 1px solid var(- -line). padding separa el */
+/* contenido del borde interior con 16px clamp(18px,4vw,44px). background define el fondo con #2b2b39. */
 header{border-bottom:1px solid var(--line);padding:16px clamp(18px,4vw,44px);background:#2b2b39}
+/* Aplica estilos a «.brand». font-size escala los caracteres con 19px. font-weight define el grosor de las */
+/* letras con 650. letter-spacing ajusta la separación entre letras con -.7px. */
 .brand{font-size:19px;font-weight:650;letter-spacing:-.7px}.brand svg{height:37px;width:37px;color:var(--lav)}.brand span{font-weight:400;color:#cdc4ff}
+/* Aplica estilos a «.status». font-size escala los caracteres con 12px. display elige cómo distribuir u */
+/* ocultar el elemento con inline-flex. align-items alinea los hijos en el eje transversal con center. */
 .status{font-size:12px;display:inline-flex;align-items:center;gap:9px;color:var(--muted)}.status:before{content:"";width:8px;height:8px;border-radius:50%;background:#9292a6}.status.live:before{background:#77e4c2;box-shadow:0 0 0 4px #77e4c215}
+/* Aplica estilos a «main». max-width limita el ancho con 1140px. margin separa el elemento de sus vecinos con */
+/* auto. padding separa el contenido del borde interior con clamp(24px,4vw,48px) clamp(20px,5vw,55px)… */
 main{max-width:1140px;margin:auto;padding:clamp(24px,4vw,48px) clamp(20px,5vw,55px) 20px;flex:1;width:100%}
+/* Aplica estilos a «#app». display elige cómo distribuir u ocultar el elemento con flex. flex-direction elige */
+/* el eje del contenedor con column. min-height fija la altura mínima con 100vh. */
 #app{display:flex;flex-direction:column;min-height:100vh}footer{padding:13px 4%;border-top:1px solid var(--line);background:#262632}footer button{font-size:13px}
+/* Aplica estilos a «h1». font-size escala los caracteres con clamp(26px,3.7vw,39px). letter-spacing ajusta la */
+/* separación entre letras con -1.3px. font-weight define el grosor de las letras con 600. */
 h1{font-size:clamp(26px,3.7vw,39px);letter-spacing:-1.3px;font-weight:600;line-height:1.1}h2{font-size:19px;font-weight:600;letter-spacing:-.4px}.title{margin-bottom:24px}.title p{font-size:14px;margin-top:7px}
+/* Aplica estilos a «.tiles». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. gap separa los elementos contiguos */
+/* con 16px. */
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* Aplica estilos a «.tile». position establece cómo se posiciona el elemento con relative. background define */
+/* el fondo con var(- -d). text-align alinea el contenido de texto con left. */
 .tile{position:relative;background:var(--d);text-align:left;justify-content:flex-start;min-height:clamp(145px,24vh,217px);border-radius:22px;padding:clamp(17px,3vw,35px);gap:clamp(18px,2.5vw,32px);box-shadow:0 6px 15px #190d2617;overflow:hidden}
+/* Aplica estilos a «.tile:hover». background define el fondo con #504d68. tile ajusta tile con */
+/* first-child{background:linear-gradient(13… color fija el color del texto y de los iconos que lo heredan con */
+/* #242039. */
 .tile:hover{background:#504d68}.tile:first-child{background:linear-gradient(130deg,#a99bf3,#9381e4);color:#242039;border-color:#bcafff}.tile:first-child:hover{background:#b2a3ff}
+/* Aplica estilos a «.tile .art». width determina el ancho con clamp(78px,10vw,128px). height determina el alto */
+/* con auto. flex controla cuánto puede crecer o encogerse con none. */
 .tile .art{width:clamp(78px,10vw,128px);height:auto;flex:none;color:#c7bcff;stroke-width:2.5}.tile:first-child .art{color:#2d2848}
+/* Aplica estilos a «.tile b». font-size escala los caracteres con clamp(21px,2.7vw,31px). font-weight define */
+/* el grosor de las letras con 600. letter-spacing ajusta la separación entre letras con -1px. */
 .tile b{font-size:clamp(21px,2.7vw,31px);font-weight:600;letter-spacing:-1px;display:block;margin:0 0 6px}.tile small{font-size:14px;display:block;font-weight:400}.tile:first-child small{color:#332c51}
+/* Aplica estilos a «.combo». position establece cómo se posiciona el elemento con absolute. top ajusta top con */
+/* 14px. right ajusta right con 16px. */
 .combo{position:absolute;top:14px;right:16px;font:600 12px "Segoe UI",sans-serif;letter-spacing:.5px;border-radius:7px;padding:5px 9px;background:#24243052;color:var(--yellow)}.tile:first-child .combo{color:#2c2547;background:#ffffff35}
+/* Aplica estilos a «kbd». display elige cómo distribuir u ocultar el elemento con inline-block. border-radius */
+/* redondea las esquinas con 7px. padding separa el contenido del borde interior con 4px 8px. */
 kbd{display:inline-block;border-radius:7px;padding:4px 8px;background:#272736;color:var(--yellow);font:600 13px "Segoe UI",sans-serif}
+/* Aplica estilos a «.panel». background define el fondo con #393948. border dibuja o elimina el contorno con */
+/* 1px solid var(- -line). border-radius redondea las esquinas con 20px. */
 .panel{background:#393948;border:1px solid var(--line);border-radius:20px;padding:21px}
+/* Aplica estilos a «.grid». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con 1.6fr 1fr. gap separa los elementos */
+/* contiguos con 18px. */
 .grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}.stack{display:grid;gap:14px;align-content:start}
+/* Aplica estilos a «label». display elige cómo distribuir u ocultar el elemento con grid. gap separa los */
+/* elementos contiguos con 9px. font-size escala los caracteres con 14px. */
 label{display:grid;gap:9px;font-size:14px}input[type=range]{display:block;width:100%;accent-color:var(--lav);margin:0;cursor:pointer}input[type=checkbox]{accent-color:var(--lav);width:18px;height:18px}select,input[type=text],textarea{min-width:0;width:100%;background:#2c2c3b;border:1px solid #ffffff32;padding:10px 12px;border-radius:10px;resize:vertical}textarea{line-height:1.45;caret-color:var(--yellow)}textarea:focus{outline:2px solid var(--lav)}
+/* Aplica estilos a «#editor». font-size escala los caracteres con clamp(22px,3.6vw,38px). min-height fija la */
+/* altura mínima con 195px. display elige cómo distribuir u ocultar el elemento con block. */
 #editor{font-size:clamp(22px,3.6vw,38px);min-height:195px;display:block;padding:18px;margin-bottom:16px;background:#252532;letter-spacing:-.7px}.readout{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.readout strong{font-size:72px;color:var(--yellow);font-weight:500}.readout p{font-size:14px}
+/* Aplica estilos a «.notice». color fija el color del texto y de los iconos que lo heredan con #e3dbff. */
+/* font-size escala los caracteres con 13px. line-height espacia las líneas de texto con 1.55. */
 .notice{color:#e3dbff;font-size:13px;line-height:1.55;margin-top:14px}
+/* Aplica estilos a «.keydeck». background define el fondo con #272734. padding separa el contenido del borde */
+/* interior con 12px. border-radius redondea las esquinas con 19px. */
 .keydeck{background:#272734;padding:12px;border-radius:19px;display:grid;grid-template-columns:1fr;gap:6px;max-width:680px;margin:auto;width:100%}.qwerty{display:grid;gap:5px;min-width:0}.keyrow{display:flex;gap:5px}.keydeck button{min-width:0;flex:1;padding:0;height:clamp(37px,6.7vh,55px);border-radius:8px;background:#515165;box-shadow:0 2px #19191f;font-size:clamp(12px,1.65vw,19px);font-weight:500}
+/* Aplica estilos a «.keydeck button:hover». background define el fondo con var(- -lav). color fija el color */
+/* del texto y de los iconos que lo heredan con #242039. background define el fondo con #3c3c50. */
 .keydeck button:hover{background:var(--lav);color:#242039}.keydeck button.special{background:#3c3c50;color:#e5e1ff;font-size:13px}.keydeck button.special:hover{background:#68687d}.keydeck button.on{background:var(--lav);color:#18172a}.keydeck button[data-key="F11"]{color:var(--yellow)}.preview{min-height:75px;font-size:22px;margin-bottom:12px}
+/* Aplica estilos a «.media». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con 83px 1fr 83px. gap separa los elementos */
+/* contiguos con 18px. */
 .media{display:grid;grid-template-columns:83px 1fr 83px;gap:18px;min-height:320px}
+/* Aplica estilos a «.meter». background define el fondo con #414152. border-radius redondea las esquinas con */
+/* 22px. display elige cómo distribuir u ocultar el elemento con flex. */
 .meter{background:#414152;border-radius:22px;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:17px 6px;border:1px solid var(--line)}.meter svg{height:25px;width:25px}.meter b{font-size:19px;font-weight:600}.meter.hot{border-color:var(--lav)}
+/* Aplica estilos a «.rail». height determina el alto con 100%. flex controla cuánto puede crecer o encogerse */
+/* con 1. width determina el ancho con 32px. */
 .rail{height:100%;flex:1;width:32px;min-height:90px;background:#272734;border-radius:18px;overflow:hidden;position:relative;cursor:ns-resize;touch-action:none}.rail i{position:absolute;bottom:0;width:100%;background:var(--lav);border-radius:16px}.rail i:before{content:"";width:16px;height:4px;position:absolute;top:6px;left:8px;border-radius:5px;background:#fff8}#brightness .rail i{background:var(--yellow)}
+/* Aplica estilos a «.center». display elige cómo distribuir u ocultar el elemento con flex. flex-direction */
+/* elige el eje del contenedor con column. align-items alinea los hijos en el eje transversal con center. */
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px}.center p{max-width:40ch}.center .art{max-width:100px;width:80px;color:var(--lav);stroke-width:2.5}.transport button{border-radius:50%;width:51px;height:51px}.transport .primary{width:63px;height:63px}
+/* Aplica estilos a «.zones». display elige cómo distribuir u ocultar el elemento con flex. gap separa los */
+/* elementos contiguos con 14px. width determina el ancho con 100%. */
 .zones{display:flex;gap:14px;width:100%;height:120px}.zones button{flex:1;flex-direction:column;color:#d3caff;font-size:16px}.zones svg{width:42px;height:42px}
+/* Aplica estilos a «.camera». aspect-ratio ajusta aspect-ratio con 4/3. position establece cómo se posiciona */
+/* el elemento con relative. background-color ajusta background-color con #242432. */
 .camera{aspect-ratio:4/3;position:relative;background-color:#242432;background-image:radial-gradient(#ffffff26 1px,transparent 1px);background-size:17px 17px;border-radius:16px;overflow:hidden;touch-action:none;cursor:crosshair}
+/* Aplica estilos a «#rect». position establece cómo se posiciona el elemento con absolute. border dibuja o */
+/* elimina el contorno con 2px solid var(- -lav). border-radius redondea las esquinas con 6px. */
 #rect{position:absolute;border:2px solid var(--lav);border-radius:6px;background:#a995ff15;cursor:grab}#rect:after,#rect:before{content:"";position:absolute;background:#b7a6ff4a;pointer-events:none}#rect:after{width:100%;height:1px;top:50%}#rect:before{top:0;height:100%;width:1px;left:50%}#grip{position:absolute;bottom:-7px;right:-7px;width:17px;height:17px;padding:0;border-radius:4px;cursor:nwse-resize;background:var(--lav);border:2px solid white}#finger{position:absolute;width:14px;height:14px;background:var(--yellow);box-shadow:0 0 0 5px #fddd3740;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+/* Aplica estilos a «.screen». height determina el alto con 86px. aspect-ratio ajusta aspect-ratio con 16/9. */
+/* background define el fondo con linear-gradient(140deg,#9481df,#4c446b). */
 .screen{height:86px;aspect-ratio:16/9;background:linear-gradient(140deg,#9481df,#4c446b);border:3px solid #68687D;border-radius:9px;position:relative;overflow:hidden}.screen svg{width:19px;height:19px;position:absolute;fill:#222;stroke:#fff}
+/* Aplica estilos a «dialog». background define el fondo con #363646. padding separa el contenido del borde */
+/* interior con 22px. color fija el color del texto y de los iconos que lo heredan con inherit. */
 dialog{background:#363646;padding:22px;color:inherit;border:1px solid #ffffff25;border-radius:20px;width:min(510px,94vw);max-height:90vh;box-shadow:0 12px 40px #150e2855}dialog::backdrop{background:#171622b8;backdrop-filter:blur(4px)}dialog h2{font-size:21px}dialog .stack{margin-top:17px}dialog canvas{width:100%;height:285px;background:#242430;touch-action:none;border-radius:10px}
+/* Aplica estilos a «#message,#ctrl». position establece cómo se posiciona el elemento con fixed. bottom ajusta */
+/* bottom con 76px. left ajusta left con 50%. */
 #message,#ctrl{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#191922;color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:14px 19px;font-size:14px;z-index:3;width:max-content;max-width:95vw;box-shadow:0 10px 30px #15152266}#ctrl{bottom:auto;top:10px;color:var(--yellow)}
+/* Aplica estilos a «[hidden]». display elige cómo distribuir u ocultar el elemento con none!important. */
 [hidden]{display:none!important}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:810px). */
 @media(max-width:810px){.brand{font-size:16px}.topstatus{display:none}.tile{padding:18px;gap:14px}.tile .art{width:68px}.tile small{font-size:12px}.grid{grid-template-columns:1.3fr 1fr}.media{grid-template-columns:67px 1fr 67px}.panel{padding:15px}.keydeck{gap:5px;padding:6px}.keydeck button.special{font-size:11px}.keyrow,.qwerty{gap:3px}.title p{font-size:13px}main{padding:24px 18px}.row{gap:7px}footer .sub{display:none}}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:590px). */
 @media(max-height:590px){main{padding-top:15px}.title{margin-bottom:14px}.tile{min-height:132px}.tile .art{width:78px}header{padding:10px 20px}footer{padding:9px 20px}}
+/* Aplica estilos a «main:has(.camera),main:has(.keydeck)». padding-top ajusta padding-top con 20px. */
+/* padding-bottom ajusta padding-bottom con 10px. */
 main:has(.camera),main:has(.keydeck){padding-top:20px;padding-bottom:10px}
+/* Aplica estilos a «main:has(.camera) .title,main:has(.keydeck) .title». margin-bottom ajusta margin-bottom */
+/* con 16px. */
 main:has(.camera) .title,main:has(.keydeck) .title{margin-bottom:16px}
+/* Aplica estilos a «main:has(.camera) .grid>.stack». gap separa los elementos contiguos con 9px. */
 main:has(.camera) .grid>.stack{gap:9px}
+/* Aplica estilos a «main:has(.camera) .grid>.panel». display elige cómo distribuir u ocultar el elemento con */
+/* grid. grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. gap separa los elementos */
+/* contiguos con 17px 14px. */
 main:has(.camera) .grid>.panel{display:grid;grid-template-columns:1fr 1fr;gap:17px 14px;padding:15px}
+/* Aplica estilos a «main:has(.camera) .grid>.panel>:is(.between,label.row,select,button)». grid-column indica */
+/* qué columnas ocupa con 1/-1. */
 main:has(.camera) .grid>.panel>:is(.between,label.row,select,button){grid-column:1/-1}
+/* Aplica estilos a «main:has(.camera) .screen». height determina el alto con 62px. */
 main:has(.camera) .screen{height:62px}
+/* Aplica estilos a «main:has(.camera) .camera». width determina el ancho con 100%. justify-self ajusta */
+/* justify-self con center. max-width limita el ancho con min(100%,64vh). */
 main:has(.camera) .camera{width:100%;justify-self:center;max-width:min(100%,64vh)}
+/* Aplica estilos a «main:has(.camera) .grid». grid-template-columns reparte las columnas de la cuadrícula con */
+/* 1.38fr 1fr. */
 main:has(.camera) .grid{grid-template-columns:1.38fr 1fr}
+/* Aplica estilos a «main:has(.camera) label». font-size escala los caracteres con 13px. */
 main:has(.camera) label{font-size:13px}
+/* Aplica estilos a «main:has(.camera) .notice,main:has(.keydeck) .notice». margin-top ajusta margin-top con */
+/* 7px. font-size escala los caracteres con 12px. */
 main:has(.camera) .notice,main:has(.keydeck) .notice{margin-top:7px;font-size:12px}
+/* Aplica estilos a «main:has(.keydeck) .preview». height determina el alto con 57px. min-height fija la altura */
+/* mínima con 52px. font-size escala los caracteres con 18px. */
 main:has(.keydeck) .preview{height:57px;min-height:52px;font-size:18px;margin-bottom:7px;resize:none}
+/* Aplica estilos a «main:has(.keydeck) .keydeck button». height determina el alto con clamp(33px,6.4vh,54px). */
 main:has(.keydeck) .keydeck button{height:clamp(33px,6.4vh,54px)}
+/* Aplica estilos a «main:has(.keydeck) .keydeck». padding separa el contenido del borde interior con 9px. gap */
+/* separa los elementos contiguos con 7px. */
 main:has(.keydeck) .keydeck{padding:9px;gap:7px}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:720px). */
 @media(max-height:720px){main:has(.keydeck) .title h1,main:has(.camera) .title h1{font-size:28px}main:has(.camera) .grid>.panel{gap:10px}main:has(.camera) .screen{height:51px}main:has(.camera) .camera{max-width:min(100%,62vh)}}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:760px). */
 @media(max-width:760px){main:has(.camera) .grid{grid-template-columns:1fr 1fr}main:has(.camera) label{font-size:12px}.grid>.panel .between{gap:2px}}
+/* Aplica estilos a «textarea::placeholder,input::placeholder». color fija el color del texto y de los iconos */
+/* que lo heredan con #b8b5c9. */
 textarea::placeholder,input::placeholder{color:#b8b5c9}
+/* Aplica estilos a «.handstate». display elige cómo distribuir u ocultar el elemento con flex. flex-wrap */
+/* determina si los elementos pueden saltar de línea con wrap. align-items alinea los hijos en el eje */
+/* transversal con center. */
 .handstate{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 22px;font-size:13px;margin-top:12px;color:#dfd9ff}
+/* Aplica estilos a «.handstate span:first-child». color fija el color del texto y de los iconos que lo heredan */
+/* con var(- -yellow). */
 .handstate span:first-child{color:var(--yellow)}
+/* Aplica estilos a «#detail:empty». display elige cómo distribuir u ocultar el elemento con none. */
 #detail:empty{display:none}
+/* Aplica estilos a «#feedback». font-weight define el grosor de las letras con 600. color fija el color del */
+/* texto y de los iconos que lo heredan con var(- -yellow). */
 #feedback{font-weight:600;color:var(--yellow)}
+/* Aplica estilos a «#ctrl». white-space controla espacios y saltos de línea con normal. text-align alinea el */
+/* contenido de texto con center. */
 #ctrl{white-space:normal;text-align:center}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:720px). */
 @media(max-height:720px){main{padding-top:20px;padding-bottom:12px}.title{margin-bottom:15px}.tile{min-height:21vh}}
 
+/* Aplica estilos a «#cameraPreview». width determina el ancho con 100%. height determina el alto con 100%. */
+/* position establece cómo se posiciona el elemento con absolute. */
 #cameraPreview{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+/* Aplica estilos a «main:has(.camera) .grid>.mousePanel». display elige cómo distribuir u ocultar el elemento */
+/* con flex. flex-direction elige el eje del contenedor con column. gap separa los elementos contiguos con */
+/* 12px. */
 main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
+/* Aplica estilos a «#mouseSettings,.clickTest». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. gap separa los elementos contiguos */
+/* con 12px. */
 #mouseSettings,.clickTest{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Aplica estilos a «#mouseSettings>:is(label.row,select,button),.clickTest>:not(section)». grid-column indica */
+/* qué columnas ocupa con 1/-1. */
 #mouseSettings>:is(label.row,select,button),.clickTest>:not(section){grid-column:1/-1}
+/* Aplica estilos a «.clickTest». gap separa los elementos contiguos con 12px 8px. */
 .clickTest{gap:12px 8px}
+/* Aplica estilos a «.clickTest p,.meterClick span». font-size escala los caracteres con 13px. color fija el */
+/* color del texto y de los iconos que lo heredan con #d4d3e6. */
 .clickTest p,.meterClick span{font-size:13px;color:#d4d3e6}
+/* Aplica estilos a «.clickTest h2». font-size escala los caracteres con 18px. */
 .clickTest h2{font-size:18px}
+/* Aplica estilos a «.meterClick». border dibuja o elimina el contorno con 1px solid #727285. background define */
+/* el fondo con #2b2b3a. padding separa el contenido del borde interior con 12px 10px. */
 .meterClick{border:1px solid #727285;background:#2b2b3a;padding:12px 10px;border-radius:12px;min-width:0}
+/* Aplica estilos a «.meterClick.last». border-color ajusta border-color con var(- -lav). background define el */
+/* fondo con #494462. */
 .meterClick.last{border-color:var(--lav);background:#494462}
+/* Aplica estilos a «.meterClick b». font-size escala los caracteres con 14px. font-size escala los caracteres */
+/* con 24px. font-variant-numeric ajusta font-variant-numeric con tabular-nums. */
 .meterClick b{font-size:14px}.meterClick strong{font-size:24px;font-variant-numeric:tabular-nums}
+/* Aplica estilos a «.meterClick.left .between». color fija el color del texto y de los iconos que lo heredan */
+/* con #fddd37. color fija el color del texto y de los iconos que lo heredan con #a7c7f6. */
 .meterClick.left .between{color:#fddd37}.meterClick.right .between{color:#a7c7f6}
+/* Aplica estilos a «.meterClick .between». gap separa los elementos contiguos con 4px. flex-wrap determina si */
+/* los elementos pueden saltar de línea con wrap. margin-bottom ajusta margin-bottom con 5px. */
 .meterClick .between{gap:4px;flex-wrap:wrap;margin-bottom:5px}
+/* Aplica estilos a «#eventLog». font-size escala los caracteres con 15px. font-weight define el grosor de las */
+/* letras con 600. text-align alinea el contenido de texto con center. */
 #eventLog{font-size:15px;font-weight:600;text-align:center;background:#282836;padding:11px;border-radius:10px}
+/* Aplica estilos a «[data-act=test_mouse]». flex-shrink ajusta flex-shrink con 0. */
 [data-act=test_mouse]{flex-shrink:0}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:800px). */
 @media(max-width:800px){.mousePanel .meterClick .between{flex-direction:column;align-items:start}}
 
 /* Monitor de cámara compartido por los cuatro modos */
+/* Aplica estilos a «[data-act=monitor][aria-pressed=true]». border-color ajusta border-color con var(- -lav). */
+/* background define el fondo con #4a426c. color fija el color del texto y de los iconos que lo heredan con */
+/* white. */
 [data-act=monitor][aria-pressed=true]{border-color:var(--lav);background:#4a426c;color:white}
+/* Aplica estilos a «#livePanel». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con 1.47fr 1fr. align-items alinea los hijos en */
+/* el eje transversal con center. */
 #livePanel{display:grid;grid-template-columns:1.47fr 1fr;align-items:center;gap:clamp(14px,2vw,30px);width:min(100%,1160px);margin:auto;padding:18px clamp(18px,3.6vw,42px)}
+/* Aplica estilos a «.liveLeft,.liveSide». min-width impone un ancho mínimo con 0. */
 .liveLeft,.liveSide{min-width:0}
+/* Aplica estilos a «.liveLeft». max-width limita el ancho con min(100%,calc((100vh - 232px)*1.3333)). width */
+/* determina el ancho con 100%. justify-self ajusta justify-self con center. */
 .liveLeft{max-width:min(100%,calc((100vh - 232px)*1.3333));width:100%;justify-self:center}
+/* Aplica estilos a «#liveFrame». width determina el ancho con 100%. position establece cómo se posiciona el */
+/* elemento con relative. isolation ajusta isolation con isolate. */
 #liveFrame{width:100%;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:#1f1f2b;box-shadow:0 0 0 1px #ffffff1f;display:grid;place-items:center}
+/* Aplica estilos a «#liveVideo». position establece cómo se posiciona el elemento con absolute. inset fija */
+/* distancias al contenedor con 0. width determina el ancho con 100%. */
 #liveVideo{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+/* Aplica estilos a «#liveBadge». position establece cómo se posiciona el elemento con absolute. left ajusta */
+/* left con 12px. top ajusta top con 12px. */
 #liveBadge{position:absolute;left:12px;top:12px;border-radius:7px;background:#191926dd;padding:6px 10px;font-size:13px;font-weight:600}
+/* Aplica estilos a «#liveWaiting». padding separa el contenido del borde interior con 20px. text-align alinea */
+/* el contenido de texto con center. */
 #liveWaiting{padding:20px;text-align:center}
+/* Aplica estilos a «#liveArea,#livePoint». position establece cómo se posiciona el elemento con absolute. */
+/* pointer-events decide si el puntero puede interactuar con esta capa con none. */
 #liveArea,#livePoint{position:absolute;pointer-events:none}
+/* Aplica estilos a «#liveArea». border dibuja o elimina el contorno con 2px dashed #eeeaff9e. border-radius */
+/* redondea las esquinas con 6px. */
 #liveArea{border:2px dashed #eeeaff9e;border-radius:6px}
+/* Aplica estilos a «#livePoint». height determina el alto con 13px. width determina el ancho con 13px. */
+/* transform traslada, gira o escala el elemento con translate(-50%,-50%). */
 #livePoint{height:13px;width:13px;transform:translate(-50%,-50%);background:var(--yellow);border:2px solid #272734;box-shadow:0 0 0 3px #fddd3777;border-radius:50%}
+/* Aplica estilos a «.liveHands». display elige cómo distribuir u ocultar el elemento con flex. justify-content */
+/* distribuye el espacio entre los elementos con space-between. gap separa los elementos contiguos con 6px. */
 .liveHands{display:flex;justify-content:space-between;gap:6px;margin-top:13px;flex-wrap:wrap;font-size:14px;font-weight:600}
+/* Aplica estilos a «#liveLeft». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -yellow). color fija el color del texto y de los iconos que lo heredan con #a7c7f6. */
 #liveLeft{color:var(--yellow)}#liveRight{color:#a7c7f6}
+/* Aplica estilos a «.liveSide». display elige cómo distribuir u ocultar el elemento con grid. gap separa los */
+/* elementos contiguos con 14px. */
 .liveSide{display:grid;gap:14px}
+/* Aplica estilos a «#liveMode». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -yellow). font-weight define el grosor de las letras con 650. */
 #liveMode{color:var(--yellow);font-weight:650}
+/* Aplica estilos a «.liveChoices». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con repeat(2,minmax(0,1fr)). gap separa los */
+/* elementos contiguos con 8px. */
 .liveChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* Aplica estilos a «.liveChoice». background define el fondo con #414152. display elige cómo distribuir u */
+/* ocultar el elemento con grid. grid-template-columns reparte las columnas de la cuadrícula con 24px 1fr. */
 .liveChoice{background:#414152;display:grid;grid-template-columns:24px 1fr;gap:3px 7px;justify-items:start;padding:10px 12px;font-size:15px;font-weight:600}
+/* Aplica estilos a «.liveChoice svg». grid-row ajusta grid-row con 1/3. color fija el color del texto y de los */
+/* iconos que lo heredan con #d7cfff. width determina el ancho con 23px. */
 .liveChoice svg{grid-row:1/3;color:#d7cfff;width:23px;height:23px}
+/* Aplica estilos a «.liveChoice kbd». padding separa el contenido del borde interior con 2px 6px. font-size */
+/* escala los caracteres con 11px. */
 .liveChoice kbd{padding:2px 6px;font-size:11px}
+/* Aplica estilos a «.liveChoice[aria-pressed=true]». background define el fondo con var(- -lav). color fija el */
+/* color del texto y de los iconos que lo heredan con #1d1836. */
 .liveChoice[aria-pressed=true]{background:var(--lav);color:#1d1836}
+/* Aplica estilos a «.liveChoice[aria-pressed=true] svg». color fija el color del texto y de los iconos que lo */
+/* heredan con inherit. */
 .liveChoice[aria-pressed=true] svg{color:inherit}
+/* Aplica estilos a «.liveSignal,#liveReadout». background define el fondo con #393948. border dibuja o elimina */
+/* el contorno con 1px solid var(- -line). border-radius redondea las esquinas con 14px. */
 .liveSignal,#liveReadout{background:#393948;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;min-width:0}
+/* Aplica estilos a «.liveSignal strong,#liveAction». font-size escala los caracteres con 16px. font-weight */
+/* define el grosor de las letras con 600. */
 .liveSignal strong,#liveAction{font-size:16px;font-weight:600}
+/* Aplica estilos a «#livePct,#liveAction». color fija el color del texto y de los iconos que lo heredan con */
+/* var(- -yellow). */
 #livePct,#liveAction{color:var(--yellow)}
+/* Aplica estilos a «#liveProgress». width determina el ancho con 100%. height determina el alto con 6px. */
+/* border dibuja o elimina el contorno con 0. */
 #liveProgress{width:100%;height:6px;border:0;appearance:none;border-radius:8px;overflow:hidden}
+/* Aplica estilos a «#liveProgress::-webkit-progress-bar». background define el fondo con #20202e. */
 #liveProgress::-webkit-progress-bar{background:#20202e}
+/* Aplica estilos a «#liveProgress::-webkit-progress-value». background define el fondo con var(- -lav). */
 #liveProgress::-webkit-progress-value{background:var(--lav)}
+/* Aplica estilos a «#liveLast,#liveDetail». font-size escala los caracteres con 13px. color fija el color del */
+/* texto y de los iconos que lo heredan con #dedbef. overflow-wrap ajusta overflow-wrap con anywhere. */
 #liveLast,#liveDetail{font-size:13px;color:#dedbef;overflow-wrap:anywhere}
+/* Aplica estilos a «#liveDetail». white-space controla espacios y saltos de línea con pre-wrap. max-height */
+/* limita el alto con 40px. overflow controla el contenido que rebasa la caja con auto. */
 #liveDetail{white-space:pre-wrap;max-height:40px;overflow:auto}
+/* Aplica estilos a «#liveTransport button,[data-act=liveTyping]». padding separa el contenido del borde */
+/* interior con 7px 10px. font-size escala los caracteres con 13px. */
 #liveTransport button,[data-act=liveTyping]{padding:7px 10px;font-size:13px}
+/* Aplica estilos a «.monitoring main:has(.keydeck)». padding-top ajusta padding-top con 0. */
 .monitoring main:has(.keydeck){padding-top:0}
+/* Aplica estilos a «.monitoring main .title,.monitoring #hands». display elige cómo distribuir u ocultar el */
+/* elemento con none. */
 .monitoring main .title,.monitoring #hands{display:none}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:900px). */
 @media(max-width:900px){header{padding-inline:18px}header button{padding-inline:10px}.liveChoice{padding:9px;gap:3px;font-size:14px}.liveChoice svg{width:19px}#livePanel{grid-template-columns:1.22fr 1fr;padding-inline:19px}.liveHands{font-size:12px}.liveSignal strong,#liveAction{font-size:14px}}
@@ -126,15 +334,36 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 @media(max-height:620px){.liveSide{gap:9px}.liveSignal,#liveReadout{padding:10px}.liveChoice{padding-block:7px}#livePanel{padding-block:10px}.liveLeft{max-width:min(100%,calc((100vh - 186px)*1.3333))}}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:750px). */
 @media(max-width:750px){.liveChoice{grid-template-columns:1fr}.liveChoice svg{display:none}header .row{gap:5px}header button{padding-inline:8px}#livePanel{grid-template-columns:1.15fr 1fr;padding-inline:15px}.liveHands{justify-content:center}#liveTransport button{padding:6px}}
+/* Aplica estilos a «.monitoring:has(.keydeck) #livePanel». grid-template-columns reparte las columnas de la */
+/* cuadrícula con 1fr 1.48fr. padding-block ajusta padding-block con 10px. gap separa los elementos contiguos */
+/* con 16px. */
 .monitoring:has(.keydeck) #livePanel{grid-template-columns:1fr 1.48fr;padding-block:10px;gap:16px}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveLeft». max-width limita el ancho con */
+/* min(100%,max(220px,calc((100vh - 435px)*1… */
 .monitoring:has(.keydeck) .liveLeft{max-width:min(100%,max(220px,calc((100vh - 435px)*1.33)))}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveSide». gap separa los elementos contiguos con 8px. */
 .monitoring:has(.keydeck) .liveSide{gap:8px}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveChoices». grid-template-columns reparte las columnas de la */
+/* cuadrícula con repeat(4,minmax(0,1fr)). gap separa los elementos contiguos con 5px. */
 .monitoring:has(.keydeck) .liveChoices{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveChoice». grid-template-columns reparte las columnas de la */
+/* cuadrícula con 1fr. justify-items ajusta justify-items con center. padding separa el contenido del borde */
+/* interior con 6px 1px. */
 .monitoring:has(.keydeck) .liveChoice{grid-template-columns:1fr;justify-items:center;padding:6px 1px;font-size:13px}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveChoice svg,.monitoring:has(.keydeck) #la…». display elige */
+/* cómo distribuir u ocultar el elemento con none. */
 .monitoring:has(.keydeck) .liveChoice svg,.monitoring:has(.keydeck) #lastkey{display:none}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveSignal,.monitoring:has(.keydeck) #liveRe…». padding separa */
+/* el contenido del borde interior con 8px 12px. gap separa los elementos contiguos con 5px. */
 .monitoring:has(.keydeck) .liveSignal,.monitoring:has(.keydeck) #liveReadout{padding:8px 12px;gap:5px}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveHands». font-size escala los caracteres con 12px. */
+/* margin-top ajusta margin-top con 6px. */
 .monitoring:has(.keydeck) .liveHands{font-size:12px;margin-top:6px}
+/* Aplica estilos a «.monitoring main:has(.keydeck) .preview». height determina el alto con 38px. min-height */
+/* fija la altura mínima con 38px. padding separa el contenido del borde interior con 6px 12px. */
 .monitoring main:has(.keydeck) .preview{height:38px;min-height:38px;padding:6px 12px;display:block;max-width:680px;margin:0 auto 4px}
+/* Aplica estilos a «.monitoring main:has(.keydeck) .keydeck button». height determina el alto con */
+/* clamp(30px,5vh,42px). */
 .monitoring main:has(.keydeck) .keydeck button{height:clamp(30px,5vh,42px)}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:800px). */
 @media(max-width:800px){.monitoring:has(.keydeck) .liveChoice{font-size:11px}}
@@ -143,19 +372,41 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:850px). */
 @media(max-width:850px){footer,footer .row{flex-wrap:wrap;gap:4px}}
 
+/* Aplica estilos a «.mouseModes». display elige cómo distribuir u ocultar el elemento con grid. */
+/* grid-template-columns reparte las columnas de la cuadrícula con repeat(3,minmax(0,1fr)). gap separa los */
+/* elementos contiguos con 4px. */
 .mouseModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#272735}
+/* Aplica estilos a «.mouseModes button». font-size escala los caracteres con 13px. padding separa el contenido */
+/* del borde interior con 9px 3px. gap separa los elementos contiguos con 4px. */
 .mouseModes button{font-size:13px;padding:9px 3px;gap:4px;transition:none;background:transparent;color:#e8e5ff;border-radius:10px}
+/* Aplica estilos a «.mouseModes button[aria-pressed=false]:hover». background define el fondo con #515165. */
 .mouseModes button[aria-pressed=false]:hover{background:#515165}
+/* Aplica estilos a «.mouseModes [aria-pressed=true]». background define el fondo con var(- -lav). color fija */
+/* el color del texto y de los iconos que lo heredan con #1f1936. font-weight define el grosor de las letras */
+/* con 700. */
 .mouseModes [aria-pressed=true]{background:var(--lav);color:#1f1936;font-weight:700}
+/* Aplica estilos a «.mouseModes button svg». width determina el ancho con 17px. height determina el alto con */
+/* 17px. */
 .mouseModes button svg{width:17px;height:17px}
+/* Aplica estilos a «#backendHint». color fija el color del texto y de los iconos que lo heredan con #e3defd. */
+/* font-size escala los caracteres con 13px. line-height espacia las líneas de texto con 1.4. */
 #backendHint{color:#e3defd;font-size:13px;line-height:1.4}
+/* Aplica estilos a «#clickState». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -yellow). font-size escala los caracteres con 14px. */
 #clickState{color:var(--yellow);font-size:14px}
+/* Aplica estilos a «#mouseSettings label:has(input:disabled)». opacity regula la transparencia del conjunto */
+/* con .54. */
 #mouseSettings label:has(input:disabled){opacity:.54}
+/* Aplica estilos a «.mousePanel:has(#clickTest:not([hidden])) .between:has(.screen)». display elige cómo */
+/* distribuir u ocultar el elemento con none. */
 .mousePanel:has(#clickTest:not([hidden])) .between:has(.screen){display:none}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:650px). */
 @media(max-height:650px){
+ /* Aplica estilos a «.monitoring:has(.mouseModes) .liveSide». gap separa los elementos contiguos con 8px. */
  .monitoring:has(.mouseModes) .liveSide{gap:8px}
+ /* Aplica estilos a «.liveSide .mouseModes button». padding-block ajusta padding-block con 6px. */
  .liveSide .mouseModes button{padding-block:6px}
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:920px). */
 @media(max-width:920px){.mouseModes button svg{display:none}}
@@ -163,83 +414,188 @@ main:has(.camera) .grid>.mousePanel{display:flex;flex-direction:column;gap:12px}
 @media(max-width:700px){.mouseModes button{font-size:12px;padding-inline:0}}
 
 /* El teclado de Windows usa el ancho completo del área de trabajo. */
+/* Aplica estilos a «main:has(.keydeck) .keydeck». max-width limita el ancho con none. */
 main:has(.keydeck) .keydeck{max-width:none}
+/* Aplica estilos a «#app:not(.monitoring) main:has(.keydeck) .keydeck button». height determina el alto con */
+/* clamp(36px,8vh,84px). font-size escala los caracteres con clamp(16px,2vw,26px). */
 #app:not(.monitoring) main:has(.keydeck) .keydeck button{height:clamp(36px,8vh,84px);font-size:clamp(16px,2vw,26px)}
+/* Aplica estilos a «#app:not(.monitoring) main:has(.keydeck) button.special». font-size escala los caracteres */
+/* con clamp(13px,1.6vw,20px). */
 #app:not(.monitoring) main:has(.keydeck) button.special{font-size:clamp(13px,1.6vw,20px)}
+/* Aplica estilos a «#liveThirds». position establece cómo se posiciona el elemento con absolute. inset fija */
+/* distancias al contenedor con 0. display elige cómo distribuir u ocultar el elemento con grid. */
 #liveThirds{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);pointer-events:none;z-index:2}
+/* Aplica estilos a «#liveThirds span». display elige cómo distribuir u ocultar el elemento con grid. */
+/* place-content ajusta place-content con center. color fija el color del texto y de los iconos que lo heredan */
+/* con #fff8dc. */
 #liveThirds span{display:grid;place-content:center;color:#fff8dc;font-weight:700;font-size:16px;background:#24243018;text-shadow:0 1px 5px #000}
+/* Aplica estilos a «#liveThirds span+span». border-left ajusta border-left con 1px dashed #fddd3780. */
 #liveThirds span+span{border-left:1px dashed #fddd3780}
+/* Aplica estilos a «#liveThirds[data-nav$="_left"] span:first-child,#liveThirds[data-nav$="…». background */
+/* define el fondo con #9c8bee66. color fija el color del texto y de los iconos que lo heredan con #fddd37. */
 #liveThirds[data-nav$="_left"] span:first-child,#liveThirds[data-nav$="_right"] span:last-child{background:#9c8bee66;color:#fddd37}
+/* Aplica estilos a «.zones .zoneCenter». flex controla cuánto puede crecer o encogerse con 1. display elige */
+/* cómo distribuir u ocultar el elemento con grid. place-content ajusta place-content con center. */
 .zones .zoneCenter{flex:1;display:grid;place-content:center;border:1px dashed #9c8bee66;border-radius:12px;color:#c4c2d6;font-size:14px}
+/* Aplica estilos a «.zones[data-nav$="_left"] [data-act="media:arrow_left"],.zones[data-nav…». background */
+/* define el fondo con #9c8bee. color fija el color del texto y de los iconos que lo heredan con #201d34. */
 .zones[data-nav$="_left"] [data-act="media:arrow_left"],.zones[data-nav$="_right"] [data-act="media:arrow_right"],.meter[data-nav$="_left"] [data-act="media:arrow_left"],.meter[data-nav$="_right"] [data-act="media:arrow_right"]{background:#9c8bee;color:#201d34}
 
+/* Aplica estilos a «.lockMedia». gap separa los elementos contiguos con 10px. margin separa el elemento de sus */
+/* vecinos con 12px 0. */
 .lockMedia{gap:10px;margin:12px 0}
+/* Aplica estilos a «.lockMedia label». font-size escala los caracteres con 14px. */
 .lockMedia label{font-size:14px}
+/* Aplica estilos a «.lockGuide». background define el fondo con #414152. border-left ajusta border-left con */
+/* 3px solid #9c8bee. border-radius redondea las esquinas con 8px. */
 .lockGuide{background:#414152;border-left:3px solid #9c8bee;border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.45}
+/* Aplica estilos a «.lockGuide p+p». margin-top ajusta margin-top con 8px. */
 .lockGuide p+p{margin-top:8px}
+/* Aplica estilos a «.lockGuide b,#signinStatus». color fija el color del texto y de los iconos que lo heredan */
+/* con #fddd37. */
 .lockGuide b,#signinStatus{color:#fddd37}
+/* Aplica estilos a «#signinStatus:empty». display elige cómo distribuir u ocultar el elemento con none. */
 #signinStatus:empty{display:none}
+/* Aplica estilos a «.meter.hot». box-shadow define la sombra con inset 0 0 0 2px var(- -lav). */
 .meter.hot{box-shadow:inset 0 0 0 2px var(--lav)}
+/* Aplica estilos a «#brightness.hot». border-color ajusta border-color con var(- -yellow). box-shadow define */
+/* la sombra con inset 0 0 0 2px var(- -yellow). */
 #brightness.hot{border-color:var(--yellow);box-shadow:inset 0 0 0 2px var(--yellow)}
+/* Aplica estilos a «#hardware:empty». display elige cómo distribuir u ocultar el elemento con none. */
 #hardware:empty{display:none}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:760px). */
 @media(max-height:760px){
+ /* Aplica estilos a «main:has(.media)». padding-top ajusta padding-top con 14px. padding-bottom ajusta */
+ /* padding-bottom con 8px. */
  main:has(.media){padding-top:14px;padding-bottom:8px}
+ /* Aplica estilos a «main:has(.media) h1». font-size escala los caracteres con 28px. */
  main:has(.media) h1{font-size:28px}
+ /* Aplica estilos a «main:has(.media) .title». margin-bottom ajusta margin-bottom con 12px. */
  main:has(.media) .title{margin-bottom:12px}
+ /* Aplica estilos a «.media». min-height fija la altura mínima con clamp(218px,38vh,282px). */
  .media{min-height:clamp(218px,38vh,282px)}
+ /* Aplica estilos a «.media .center». padding separa el contenido del borde interior con 12px. gap separa los */
+ /* elementos contiguos con 12px. */
  .media .center{padding:12px;gap:12px}
+ /* Aplica estilos a «.media .center .art». height determina el alto con 60px. */
  .media .center .art{height:60px}
+ /* Aplica estilos a «.media .zones». height determina el alto con 84px. */
  .media .zones{height:84px}
+ /* Aplica estilos a «main:has(.media) :is(.handstate,.notice)». margin-top ajusta margin-top con 7px. */
  main:has(.media) :is(.handstate,.notice){margin-top:7px}
+ /* Aplica estilos a «.lockMedia». margin separa el elemento de sus vecinos con 8px 0. */
  .lockMedia{margin:8px 0}
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mediaModes,.keyboardPrefs». display elige cómo distribuir u ocultar el elemento con flex. */
+/* align-items alinea los hijos en el eje transversal con center. gap separa los elementos contiguos con 6px. */
 .mediaModes,.keyboardPrefs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* Aplica estilos a «.mediaModes». background define el fondo con #272734. padding separa el contenido del */
+/* borde interior con 4px. border-radius redondea las esquinas con 15px. */
 .mediaModes{background:#272734;padding:4px;border-radius:15px}
+/* Aplica estilos a «.mediaModes button». padding separa el contenido del borde interior con 9px 14px. */
+/* font-weight define el grosor de las letras con 600. font-size escala los caracteres con 14px. */
 .mediaModes button{padding:9px 14px;font-weight:600;font-size:14px;border:0;background:transparent;color:#d7d5ed}
+/* Aplica estilos a «.mediaModes button:hover». background define el fondo con #515169. */
 .mediaModes button:hover{background:#515169}
+/* Aplica estilos a «.mediaModes button[aria-pressed=true]». background define el fondo con var(- -lav). color */
+/* fija el color del texto y de los iconos que lo heredan con #201d34. */
 .mediaModes button[aria-pressed=true]{background:var(--lav);color:#201d34}
+/* Aplica estilos a «.sourcePanel». width determina el ancho con min(100%,420px). display elige cómo distribuir */
+/* u ocultar el elemento con grid. gap separa los elementos contiguos con 9px. */
 .sourcePanel{width:min(100%,420px);display:grid;gap:9px}
+/* Aplica estilos a «.sourcePanel .seek». justify-content distribuye el espacio entre los elementos con center. */
 .sourcePanel .seek{justify-content:center}
+/* Aplica estilos a «.sourcePanel .seek button». padding separa el contenido del borde interior con 5px 14px. */
+/* color fija el color del texto y de los iconos que lo heredan con var(- -yellow). */
 .sourcePanel .seek button{padding:5px 14px;color:var(--yellow)}
+/* Aplica estilos a «.keyboardPrefs». justify-content distribuye el espacio entre los elementos con */
+/* space-between. margin separa el elemento de sus vecinos con 0 auto 14px. max-width limita el ancho con */
+/* 840px. */
 .keyboardPrefs{justify-content:space-between;margin:0 auto 14px;max-width:840px}
+/* Aplica estilos a «.keyboardPrefs .mouseModes». width determina el ancho con min(390px,100%). */
 .keyboardPrefs .mouseModes{width:min(390px,100%)}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:850px). */
 @media(max-width:850px){main:has(.media) .title{flex-wrap:wrap}.mediaModes button{padding:8px 10px}}
 
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:720px). */
 @media(max-height:720px){
+  /* Aplica estilos a «.keyboardPrefs». margin-bottom ajusta margin-bottom con 6px. */
   .keyboardPrefs{margin-bottom:6px}
+  /* Aplica estilos a «main:has(.keyboardPrefs) .preview». height determina el alto con 52px. */
   main:has(.keyboardPrefs) .preview{height:52px}
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 
+/* Aplica estilos a «.brandMark». display elige cómo distribuir u ocultar el elemento con inline-block. width */
+/* determina el ancho con 2.25em. height determina el alto con 2.25em. */
 .brandMark{display:inline-block;width:2.25em;height:2.25em;flex:none;background:url("Logo.png") center/contain no-repeat}
+/* Aplica estilos a «.meterClick.pressed». border-color ajusta border-color con var(- -yellow). box-shadow */
+/* define la sombra con inset 0 0 0 1px var(- -yellow). background define el fondo con #56506d. */
 .meterClick.pressed{border-color:var(--yellow);box-shadow:inset 0 0 0 1px var(--yellow);background:#56506d}
 
+/* Aplica estilos a «.pairCard». display elige cómo distribuir u ocultar el elemento con grid. gap separa los */
+/* elementos contiguos con 4px. padding separa el contenido del borde interior con 14px 18px. */
 .pairCard{display:grid;gap:4px;padding:14px 18px;border-radius:16px;background:#242435;border:1px solid #ffffff28}
+/* Aplica estilos a «.pairCard b». font-size escala los caracteres con 19px. font-variant-numeric ajusta */
+/* font-variant-numeric con tabular-nums. overflow-wrap ajusta overflow-wrap con anywhere. */
 .pairCard b{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Aplica estilos a «.pairCard small». font-size escala los caracteres con 14px. */
 .pairCard small{font-size:14px}
+/* Aplica estilos a «.pairCard #pairCode». color fija el color del texto y de los iconos que lo heredan con */
+/* #fddd37. font-size escala los caracteres con clamp(17px,3.6vw,23px). letter-spacing ajusta la separación */
+/* entre letras con .045em. */
 .pairCard #pairCode{color:#fddd37;font-size:clamp(17px,3.6vw,23px);letter-spacing:.045em}
+/* Aplica estilos a «.pairCard #ipList». margin-bottom ajusta margin-bottom con 6px. */
 .pairCard #ipList{margin-bottom:6px}
+/* Aplica estilos a «.pairCard #pairInfo». color fija el color del texto y de los iconos que lo heredan con */
+/* #e1dbfa. font-size escala los caracteres con 13px. margin-top ajusta margin-top con 6px. */
 .pairCard #pairInfo{color:#e1dbfa;font-size:13px;margin-top:6px}
+/* Aplica estilos a «dialog details summary». cursor indica el tipo de interacción bajo el puntero con pointer. */
+/* padding separa el contenido del borde interior con 6px 0. */
 dialog details summary{cursor:pointer;padding:6px 0}
+/* Aplica estilos a «dialog details .stack». margin-top ajusta margin-top con 9px. */
 dialog details .stack{margin-top:9px}
 
+/* Aplica estilos a «.pairCard #pairInfo». font-size escala los caracteres con 17px. line-height espacia las */
+/* líneas de texto con 1.4. */
 .pairCard #pairInfo{font-size:17px;line-height:1.4}
+/* Aplica estilos a «.pairCard #pairCode». font-size escala los caracteres con 40px. letter-spacing ajusta la */
+/* separación entre letras con .2em. text-align alinea el contenido de texto con center. */
 .pairCard #pairCode{font-size:40px;letter-spacing:.2em;text-align:center}
+/* Aplica estilos a «#pairAnswer:not([hidden])». display elige cómo distribuir u ocultar el elemento con flex. */
+/* gap separa los elementos contiguos con 12px. align-items alinea los hijos en el eje transversal con center. */
 #pairAnswer:not([hidden]){display:flex;gap:12px;align-items:center;margin-top:10px}
+/* Aplica estilos a «#phoneDigits». width determina el ancho con 8em. font-size escala los caracteres con 24px. */
+/* letter-spacing ajusta la separación entre letras con .2em. */
 #phoneDigits{width:8em;font-size:24px;letter-spacing:.2em;text-align:center}
+/* Aplica estilos a «#pairOptions .stack». margin separa el elemento de sus vecinos con 0. */
 #pairOptions .stack{margin:0}
 
+/* Aplica estilos a «.tiles>.tile:last-child:nth-child(3),.liveChoices>.liveChoice:last-chil…». grid-column */
+/* indica qué columnas ocupa con 1/-1. */
 .tiles>.tile:last-child:nth-child(3),.liveChoices>.liveChoice:last-child:nth-child(3){grid-column:1/-1}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveChoices:has(>:last-child:nth-child(3))». */
+/* grid-template-columns reparte las columnas de la cuadrícula con repeat(3,minmax(0,1fr)). */
 .monitoring:has(.keydeck) .liveChoices:has(>:last-child:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Aplica estilos a «.monitoring:has(.keydeck) .liveChoices>.liveChoice:last-child:nth-child…». grid-column */
+/* indica qué columnas ocupa con auto. */
 .monitoring:has(.keydeck) .liveChoices>.liveChoice:last-child:nth-child(3){grid-column:auto}
 
 /* La ayuda vive fuera del árbol que se actualiza con la cámara. */
+/* Aplica estilos a «header .helpBtn». color fija el color del texto y de los iconos que lo heredan con */
+/* #d8ceff. background define el fondo con #9c8bee1c. border-color ajusta border-color con #9c8bee65. */
 header .helpBtn{color:#d8ceff;background:#9c8bee1c;border-color:#9c8bee65}
+/* Aplica estilos a «header .hideBtn». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -yellow). */
 header .hideBtn{color:var(--yellow)}
+/* Aplica estilos a «#gestureGuide». padding separa el contenido del borde interior con 0. width determina el */
+/* ancho con min(1160px,100vw). max-width limita el ancho con 100vw. */
 #gestureGuide{padding:0;width:min(1160px,100vw);max-width:100vw;max-height:100dvh;border:0;border-radius:0;overscroll-behavior:contain}
+/* Aplica estilos a «#gestureGuide::backdrop». background define el fondo con #141320ba. */
 #gestureGuide::backdrop{background:#141320ba}
+/* Aplica estilos a «body:has(#gestureGuide[open])». overflow controla el contenido que rebasa la caja con */
+/* hidden. */
 body:has(#gestureGuide[open]){overflow:hidden}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:1050px). */
 @media(max-width:1050px){header{padding-inline:16px}header button{padding-inline:10px}header .row{gap:6px}}
@@ -248,9 +604,21 @@ body:has(#gestureGuide[open]){overflow:hidden}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:786px). */
 @media(max-width:786px){header .brand{font-size:14px}header button{padding-inline:8px;font-size:13px}header #monitorText{display:none}header .brand .brandMark{display:none}}
 
+/* Aplica estilos a «#updateBanner». background define el fondo con #3b3755. border-bottom ajusta border-bottom */
+/* con 1px solid #9c8bee60. padding separa el contenido del borde interior con 11px 4%. */
 #updateBanner{background:#3b3755;border-bottom:1px solid #9c8bee60;padding:11px 4%}
+/* Aplica estilos a «.updateRow». display elige cómo distribuir u ocultar el elemento con flex. align-items */
+/* alinea los hijos en el eje transversal con center. justify-content distribuye el espacio entre los elementos */
+/* con space-between. */
 .updateRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+/* Aplica estilos a «.updateRow p». font-size escala los caracteres con 13px. color fija el color del texto y */
+/* de los iconos que lo heredan con #dedaf2. */
 .updateRow p{font-size:13px;color:#dedaf2}
+/* Aplica estilos a «.updateRow b». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -yellow). */
 .updateRow b{color:var(--yellow)}
+/* Aplica estilos a «.updateRow .row». flex-wrap determina si los elementos pueden saltar de línea con wrap. */
 .updateRow .row{flex-wrap:wrap}
+/* Aplica estilos a «#updatesSettings». padding separa el contenido del borde interior con 13px. background */
+/* define el fondo con #292838. border-radius redondea las esquinas con 14px. */
 #updatesSettings{padding:13px;background:#292838;border-radius:14px}

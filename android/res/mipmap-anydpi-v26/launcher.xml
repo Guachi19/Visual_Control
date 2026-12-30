@@ -1,4 +1,8 @@
+<!-- Define el elemento adaptive-icon con «http://schemas.android.com/apk/res/android». -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Define el elemento background. -->
     <background android:drawable="@color/base"/>
+    <!-- Define el elemento foreground. -->
     <foreground android:drawable="@drawable/logo"/>
+<!-- Termina el elemento «adaptive-icon». -->
 </adaptive-icon>

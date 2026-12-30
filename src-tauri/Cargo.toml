@@ -1,16 +1,29 @@
+# Abre una colección o sección de configuración.
 [package]
+# Configura la entrada «name».
 name = "visual-control"
+# Configura la entrada «version».
 version = "0.1.1"
+# Configura la entrada «edition».
 edition = "2021"
+# Configura la entrada «build».
 build = "build.rs"
 
+# Abre una colección o sección de configuración.
 [build-dependencies]
+# Configura la entrada «tauri-build».
 tauri-build = { version = "2", features = [] }
 
+# Abre una colección o sección de configuración.
 [dependencies]
+# Configura la entrada «tauri».
 tauri = { version = "2.10", features = [] }
+# Configura la entrada «serde_json».
 serde_json = "1"
 
+# Abre una colección o sección de configuración.
 [features]
+# Configura la entrada «default».
 default = ["custom-protocol"]
+# Configura la entrada «custom-protocol».
 custom-protocol = ["tauri/custom-protocol"]

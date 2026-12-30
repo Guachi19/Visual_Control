@@ -1,2 +1,4 @@
+<!-- L1 · Define el elemento inset con «http://schemas.android.com/apk/res/android». -->
+<!-- L2 · Completa los atributos del recurso gráfico que Android usará como icono. -->
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/brand" android:inset="18%"/>

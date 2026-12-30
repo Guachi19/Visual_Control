@@ -1,66 +1,164 @@
-/* Estilos de las ventanas flotantes que siguen visibles al ocultar el panel principal. */
 /* Capas sin foco. Las dimensiones físicas se deciden con el área útil de Windows. */
+/* Aplica estilos a «html:not([data-role=main]),html:not([data-role=main]) :is(body,#app)». */
 html:not([data-role=main]),html:not([data-role=main]) :is(body,#app){
+  /* overflow controla el contenido que rebasa la caja con hidden. background define el fondo con transparent. */
+  /* height determina el alto con 100vh. min-height fija la altura mínima con 0. */
   overflow:hidden;background:transparent;height:100vh;min-height:0;user-select:none
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating». */
 .floating{
+  /* - -glass guarda un valor de diseño reutilizable con linear-gradient(125deg,#464259e8,#292838d… */
   --glass:linear-gradient(125deg,#464259e8,#292838d9 64%,#353044df);
+  /* - -edge guarda un valor de diseño reutilizable con 1px solid #e7e2ff45. */
   --edge:1px solid #e7e2ff45;
+  /* - -shine guarda un valor de diseño reutilizable con inset 0 1px 0 #ffffff1a. */
   --shine:inset 0 1px 0 #ffffff1a;
+  /* - -gold guarda un valor de diseño reutilizable con #ffe362. */
   --gold:#ffe362;
+  /* text-shadow ajusta text-shadow con 0 1px 3px #16132775. */
   text-shadow:0 1px 3px #16132775
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating button». touch-action ajusta touch-action con manipulation. border dibuja o */
+/* elimina el contorno con var(- -edge). box-shadow define la sombra con var(- -shine). */
 .floating button{touch-action:manipulation;border:var(--edge);box-shadow:var(--shine)}
+/* Aplica estilos a «.floating button:active». transform traslada, gira o escala el elemento con none. */
 .floating button:active{transform:none}
+/* Aplica estilos a «.floating button:is(:focus-visible,:hover)». background define el fondo con #bcaeff. color */
+/* fija el color del texto y de los iconos que lo heredan con #242036. text-shadow ajusta text-shadow con none. */
 .floating button:is(:focus-visible,:hover){background:#bcaeff;color:#242036;text-shadow:none}
+/* Aplica estilos a «.floating button:active». background define el fondo con var(- -gold). color fija el color */
+/* del texto y de los iconos que lo heredan con #26243a. */
 .floating button:active{background:var(--gold);color:#26243a}
+/* Aplica estilos a «.floating .brandMark». height determina el alto con 1.75em. width determina el ancho con */
+/* 1.75em. */
 .floating .brandMark{height:1.75em;width:1.75em}
 
 /* Teclado y pestaña de acceso */
+/* Aplica estilos a «html[data-role=keyboard] #app[data-folded=false]». */
 html[data-role=keyboard] #app[data-folded=false]{
+  /* background define el fondo con var(- -glass). border dibuja o elimina el contorno con var(- -edge). */
+  /* border-radius redondea las esquinas con clamp(14px,2vw,32px). */
   background:var(--glass);border:var(--edge);border-radius:clamp(14px,2vw,32px);
+  /* box-shadow define la sombra con var(- -shine). padding separa el contenido del borde interior con 2.1vh */
+  /* 1.1vw 3vh. gap separa los elementos contiguos con 2vh. */
   box-shadow:var(--shine);padding:2.1vh 1.1vw 3vh;gap:2vh
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pullTab». */
 .pullTab{
+  /* display elige cómo distribuir u ocultar el elemento con flex. flex controla cuánto puede crecer o */
+  /* encogerse con 1. align-items alinea los hijos en el eje transversal con center. justify-content distribuye */
+  /* el espacio entre los elementos con center. */
   display:flex;flex:1;align-items:center;justify-content:center;gap:13px;
+  /* background define el fondo con var(- -glass). border-radius redondea las esquinas con 23px 23px 0 0. */
   background:var(--glass);border-radius:23px 23px 0 0;
+  /* font-size escala los caracteres con 19px. letter-spacing ajusta la separación entre letras con .2px. */
+  /* cursor indica el tipo de interacción bajo el puntero con grab. position establece cómo se posiciona el */
+  /* elemento con relative. */
   font-size:19px;letter-spacing:.2px;cursor:grab;position:relative;padding:11px 5px 4px
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pullTab:before». */
 .pullTab:before{
+  /* content ajusta content con "". height determina el alto con 4px. width determina el ancho con 42px. */
+  /* border-radius redondea las esquinas con 4px. */
   content:"";height:4px;width:42px;border-radius:4px;background:#dfd6ffa6;
+  /* position establece cómo se posiciona el elemento con absolute. top ajusta top con 9px. */
   position:absolute;top:9px
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating .pullTab». touch-action ajusta touch-action con none. */
 .floating .pullTab{touch-action:none}
+/* Aplica estilos a «.pullTab svg». height determina el alto con 26px. width determina el ancho con 26px. color */
+/* fija el color del texto y de los iconos que lo heredan con var(- -gold). */
 .pullTab svg{height:26px;width:26px;color:var(--gold)}
+/* Aplica estilos a «.pullTab svg:last-child». transform traslada, gira o escala el elemento con */
+/* rotate(-90deg). height determina el alto con 22px. width determina el ancho con 22px. */
 .pullTab svg:last-child{transform:rotate(-90deg);height:22px;width:22px}
+/* Aplica estilos a «.pullTab:hover svg». color fija el color del texto y de los iconos que lo heredan con */
+/* #2e274d. */
 .pullTab:hover svg{color:#2e274d}
+/* Aplica estilos a «.floatbar». min-height fija la altura mínima con 0. height determina el alto con 15vh. gap */
+/* separa los elementos contiguos con 1vw. */
 .floatbar{min-height:0;height:15vh;gap:1vw;padding:0 .25vw}
+/* Aplica estilos a «.floatbar .keyboardBrand». font-size escala los caracteres con clamp(16px,1.48vw,29px). */
+/* gap separa los elementos contiguos con .7vw. */
 .floatbar .keyboardBrand{font-size:clamp(16px,1.48vw,29px);gap:.7vw}
+/* Aplica estilos a «.keyboardBrand svg». width determina el ancho con 1.5em. height determina el alto con */
+/* 1.5em. color fija el color del texto y de los iconos que lo heredan con #d9cfff. */
 .keyboardBrand svg{width:1.5em;height:1.5em;color:#d9cfff}
+/* Aplica estilos a «#cursorMode». font-size escala los caracteres con .82em. color fija el color del texto y */
+/* de los iconos que lo heredan con var(- -gold). padding-left ajusta padding-left con .9vw. */
 #cursorMode{font-size:.82em;color:var(--gold);padding-left:.9vw;border-left:var(--edge)}
+/* Aplica estilos a «#keyboardNote». font-size escala los caracteres con clamp(13px,1.02vw,20px). color fija el */
+/* color del texto y de los iconos que lo heredan con #edeaf9. text-align alinea el contenido de texto con */
+/* center. */
 #keyboardNote{font-size:clamp(13px,1.02vw,20px);color:#edeaf9;text-align:center}
+/* Aplica estilos a «.floatbar button». height determina el alto con clamp(36px,14vh,82px). border-radius */
+/* redondea las esquinas con clamp(10px,3vh,20px). padding separa el contenido del borde interior con 0 1.25vw. */
 .floatbar button{height:clamp(36px,14vh,82px);border-radius:clamp(10px,3vh,20px);padding:0 1.25vw;font-size:clamp(14px,1.21vw,24px)}
+/* Aplica estilos a «.floatbar button svg». width determina el ancho con 1.35em. height determina el alto con */
+/* 1.35em. */
 .floatbar button svg{width:1.35em;height:1.35em}
+/* Aplica estilos a «.floatbar button.primary». background define el fondo con #c2b2ff. color fija el color del */
+/* texto y de los iconos que lo heredan con #212034. */
 .floatbar button.primary{background:#c2b2ff;color:#212034}
+/* Aplica estilos a «.floating .keydeck». */
 .floating .keydeck{
+  /* display elige cómo distribuir u ocultar el elemento con grid. grid-template-rows dimensiona las filas de */
+  /* la cuadrícula con minmax(0,1fr). flex controla cuánto puede crecer o encogerse con 1. */
   display:grid;grid-template-rows:minmax(0,1fr);flex:1;
+  /* min-height fija la altura mínima con 0. margin separa el elemento de sus vecinos con 0. max-width limita */
+  /* el ancho con none. padding separa el contenido del borde interior con 0. */
   min-height:0;margin:0;max-width:none;padding:0;background:none
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating .qwerty». grid-template-rows dimensiona las filas de la cuadrícula con */
+/* repeat(4,minmax(0,1fr)). */
 .floating .qwerty{grid-template-rows:repeat(4,minmax(0,1fr))}
+/* Aplica estilos a «.floating :is(.qwerty,.keyrow)». gap separa los elementos contiguos con */
+/* clamp(4px,.56vw,14px). */
 .floating :is(.qwerty,.keyrow){gap:clamp(4px,.56vw,14px)}
+/* Aplica estilos a «.floating .keydeck button». */
 .floating .keydeck button{
+  /* height determina el alto con auto. font-size escala los caracteres con clamp(18px,min(2.3vw,9.2vh),48px). */
+  /* font-weight define el grosor de las letras con 600. */
   height:auto;font-size:clamp(18px,min(2.3vw,9.2vh),48px);font-weight:600;
+  /* border-radius redondea las esquinas con clamp(9px,3.7vh,24px). */
   border-radius:clamp(9px,3.7vh,24px);
+  /* background define el fondo con linear-gradient(160deg,#8b88aaad,#67677f9… */
   background:linear-gradient(160deg,#8b88aaad,#67677f9e);
+  /* border dibuja o elimina el contorno con 1px solid #f1eaff4d. */
   border:1px solid #f1eaff4d;
+  /* box-shadow define la sombra con var(- -shine),0 2px 2px #18162739. color fija el color del texto y de los */
+  /* iconos que lo heredan con white. */
   box-shadow:var(--shine),0 2px 2px #18162739;color:white;
+  /* text-shadow ajusta text-shadow con 0 1px 4px #17152dbc. transition suaviza cambios entre estados visuales */
+  /* con background-color .1s,border-color .1s. */
   text-shadow:0 1px 4px #17152dbc;transition:background-color .1s,border-color .1s
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating .keydeck button.special». font-size escala los caracteres con */
+/* clamp(14px,min(1.7vw,6.9vh),34px). background define el fondo con #46435fba. */
 .floating .keydeck button.special{font-size:clamp(14px,min(1.7vw,6.9vh),34px);background:#46435fba}
+/* Aplica estilos a «.floating .keydeck button[data-key=Enter]». background define el fondo con #b4a3faed. */
+/* color fija el color del texto y de los iconos que lo heredan con #211935. text-shadow ajusta text-shadow con */
+/* none. */
 .floating .keydeck button[data-key=Enter]{background:#b4a3faed;color:#211935;text-shadow:none}
+/* Aplica estilos a «.floating .keydeck button[data-key=Backspace]». font-size escala los caracteres con */
+/* clamp(20px,2.3vw,46px). */
 .floating .keydeck button[data-key=Backspace]{font-size:clamp(20px,2.3vw,46px)}
+/* Aplica estilos a «.floating .keydeck button[data-key=F11]». color fija el color del texto y de los iconos */
+/* que lo heredan con var(- -gold). */
 .floating .keydeck button[data-key=F11]{color:var(--gold)}
+/* Aplica estilos a «.floating .keydeck button:is(:hover,.on)». background define el fondo con #d0c4ff. color */
+/* fija el color del texto y de los iconos que lo heredan con #201934. border-color ajusta border-color con */
+/* #e8dfff. */
 .floating .keydeck button:is(:hover,.on){background:#d0c4ff;color:#201934;border-color:#e8dfff;text-shadow:none}
+/* Aplica estilos a «.floating .keydeck button:active». background define el fondo con var(- -gold). color fija */
+/* el color del texto y de los iconos que lo heredan con #211d32. */
 .floating .keydeck button:active{background:var(--gold);color:#211d32}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:1100px). */
 @media(max-width:1100px){#keyboardNote{display:none}}
@@ -68,82 +166,200 @@ html[data-role=keyboard] #app[data-folded=false]{
 @media(max-width:700px){.keyboardBrand b,.floatbar button svg,#cursorMode{display:none}.floatbar .row{gap:5px}}
 
 /* Los laterales conservan toda la superficie de la pista como control. */
+/* Aplica estilos a «.floating .meter». */
 .floating .meter{
+  /* - -tint guarda un valor de diseño reutilizable con #b4a3ff. display elige cómo distribuir u ocultar el */
+  /* elemento con flex. flex controla cuánto puede crecer o encogerse con 1. min-height fija la altura mínima */
+  /* con 0. */
   --tint:#b4a3ff;display:flex;flex:1;min-height:0;
+  /* border-radius redondea las esquinas con 26px. gap separa los elementos contiguos con clamp(5px,2vh,12px). */
+  /* padding separa el contenido del borde interior con clamp(8px,3vh,17px) 8px. */
   border-radius:26px;gap:clamp(5px,2vh,12px);padding:clamp(8px,3vh,17px) 8px;
+  /* border dibuja o elimina el contorno con var(- -edge). background define el fondo con var(- -glass). */
+  /* box-shadow define la sombra con var(- -shine). */
   border:var(--edge);background:var(--glass);box-shadow:var(--shine)
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating #brightness». - -tint guarda un valor de diseño reutilizable con var(- -gold). */
+/* border-radius redondea las esquinas con 0 26px 26px 0. */
 .floating #brightness{--tint:var(--gold);border-radius:0 26px 26px 0}
+/* Aplica estilos a «.floating #volume». border-radius redondea las esquinas con 26px 0 0 26px. */
 .floating #volume{border-radius:26px 0 0 26px}
+/* Aplica estilos a «.floating .meter.hot». border-color ajusta border-color con var(- -tint). box-shadow */
+/* define la sombra con inset 0 0 0 2px var(- -tint). */
 .floating .meter.hot{border-color:var(--tint);box-shadow:inset 0 0 0 2px var(--tint)}
+/* Aplica estilos a «.floating .meter>svg». width determina el ancho con 30px. height determina el alto con */
+/* 30px. color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
 .floating .meter>svg{width:30px;height:30px;color:var(--tint);flex:none}
+/* Aplica estilos a «.floating .meter b». font-size escala los caracteres con clamp(20px,5vh,27px). line-height */
+/* espacia las líneas de texto con 1.1. font-variant-numeric ajusta font-variant-numeric con tabular-nums. */
 .floating .meter b{font-size:clamp(20px,5vh,27px);line-height:1.1;font-variant-numeric:tabular-nums}
+/* Aplica estilos a «.floating .meter small». font-size escala los caracteres con 15px. font-weight define el */
+/* grosor de las letras con 550. color fija el color del texto y de los iconos que lo heredan con #faf8ff. */
 .floating .meter small{font-size:15px;font-weight:550;color:#faf8ff}
+/* Aplica estilos a «.floating .meter .rail». */
 .floating .meter .rail{
+  /* width determina el ancho con min(82%,82px). border-radius redondea las esquinas con 28px. min-height fija */
+  /* la altura mínima con 54px. */
   width:min(82%,82px);border-radius:28px;min-height:54px;
+  /* background define el fondo con #17162694. border dibuja o elimina el contorno con 1px solid #ece7ff29. */
   background:#17162694;border:1px solid #ece7ff29;
+  /* box-shadow define la sombra con inset 0 3px 7px #100d2233. */
   box-shadow:inset 0 3px 7px #100d2233
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating :is(#brightness,#volume) .rail i». background define el fondo con */
+/* linear-gradient(#ffffff30,#ffffff00),var(… border-radius redondea las esquinas con 19px 19px 0 0. */
 .floating :is(#brightness,#volume) .rail i{background:linear-gradient(#ffffff30,#ffffff00),var(--tint);border-radius:19px 19px 0 0}
+/* Aplica estilos a «.floating .rail i:before». top ajusta top con 7px. left ajusta left con 25%. width */
+/* determina el ancho con 50%. */
 .floating .rail i:before{top:7px;left:25%;width:50%;height:5px;background:#36334f88}
+/* Aplica estilos a «.floating .rail:after». */
 .floating .rail:after{
+  /* content ajusta content con "". position establece cómo se posiciona el elemento con absolute. inset fija */
+  /* distancias al contenedor con 0 6px 0 auto. width determina el ancho con 7px. */
   content:"";position:absolute;inset:0 6px 0 auto;width:7px;
+  /* background define el fondo con repeating-linear-gradient(transparent 0 c… */
   background:repeating-linear-gradient(transparent 0 calc(25% - 2px),#fffc calc(25% - 2px) 25%);
+  /* pointer-events decide si el puntero puede interactuar con esta capa con none. */
   pointer-events:none
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floating .rail:is(:hover,:focus-visible)». border-color ajusta border-color con #fff. */
+/* box-shadow define la sombra con 0 0 0 3px #ffffff36. */
 .floating .rail:is(:hover,:focus-visible){border-color:#fff;box-shadow:0 0 0 3px #ffffff36}
+/* Aplica estilos a «.floating .meter button». width determina el ancho con min(90%,86px). height determina el */
+/* alto con clamp(40px,11.7vh,61px). flex controla cuánto puede crecer o encogerse con none. */
 .floating .meter button{width:min(90%,86px);height:clamp(40px,11.7vh,61px);flex:none;padding:0;border-radius:18px;font-size:21px}
+/* Aplica estilos a «.floating .meter button svg». width determina el ancho con 27px. height determina el alto */
+/* con 27px. */
 .floating .meter button svg{width:27px;height:27px}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-height:330px). */
 @media(max-height:330px){
+  /* Aplica estilos a «.floating .meter». gap separa los elementos contiguos con 4px. padding-block ajusta */
+  /* padding-block con 6px. */
   .floating .meter{gap:4px;padding-block:6px}
+  /* Aplica estilos a «.floating .meter>svg». width determina el ancho con 21px. height determina el alto con */
+  /* 21px. */
   .floating .meter>svg{width:21px;height:21px}
+  /* Aplica estilos a «.floating .meter button». height determina el alto con 36px. */
   .floating .meter button{height:36px}
+  /* Aplica estilos a «.floating .meter .brandMark». width determina el ancho con 30px. height determina el */
+  /* alto con 30px. */
   .floating .meter .brandMark{width:30px;height:30px}
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 
 /* Franja de tercios. Windows deja pasar los clics al escritorio. */
+/* Aplica estilos a «html[data-role=navigation] #app». */
 html[data-role=navigation] #app{
+  /* display elige cómo distribuir u ocultar el elemento con grid. grid-template-rows dimensiona las filas de */
+  /* la cuadrícula con minmax(0,1fr) clamp(34px,28vh,45px). */
   display:grid;grid-template-rows:minmax(0,1fr) clamp(34px,28vh,45px);
+  /* pointer-events decide si el puntero puede interactuar con esta capa con none. color fija el color del */
+  /* texto y de los iconos que lo heredan con white. border-radius redondea las esquinas con 20px. */
   pointer-events:none;color:white;border-radius:20px;
+  /* box-shadow define la sombra con var(- -shine). border dibuja o elimina el contorno con var(- -edge). */
+  /* background define el fondo con #22203468. */
   box-shadow:var(--shine);border:var(--edge);background:#22203468
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#navStrip». position establece cómo se posiciona el elemento con relative. min-height fija */
+/* la altura mínima con 0. background define el fondo con linear-gradient(100deg,#51467447,#211f344… */
 #navStrip{position:relative;min-height:0;background:linear-gradient(100deg,#51467447,#211f344d,#51467447)}
+/* Aplica estilos a «.navZones». position establece cómo se posiciona el elemento con absolute. inset fija */
+/* distancias al contenedor con 0. display elige cómo distribuir u ocultar el elemento con grid. */
 .navZones{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Aplica estilos a «.navZones span». */
 .navZones span{
+  /* position establece cómo se posiciona el elemento con relative. display elige cómo distribuir u ocultar el */
+  /* elemento con grid. place-content ajusta place-content con center. */
   position:relative;display:grid;place-content:center;
+  /* color fija el color del texto y de los iconos que lo heredan con #faf9ff. font-size escala los caracteres */
+  /* con clamp(14px,1.15vw,21px). font-weight define el grosor de las letras con 650. */
   color:#faf9ff;font-size:clamp(14px,1.15vw,21px);font-weight:650;
+  /* letter-spacing ajusta la separación entre letras con .08em. transition suaviza cambios entre estados */
+  /* visuales con background-color .12s. text-shadow ajusta text-shadow con 0 1px 4px #161028. */
   letter-spacing:.08em;transition:background-color .12s;text-shadow:0 1px 4px #161028
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.navZones span+span:before». */
 .navZones span+span:before{
+  /* content ajusta content con "". position establece cómo se posiciona el elemento con absolute. left ajusta */
+  /* left con -1px. top ajusta top con 6%. */
   content:"";position:absolute;left:-1px;top:6%;bottom:6%;width:2px;
+  /* background define el fondo con repeating-linear-gradient(#ffdf66 0 9px,t… */
   background:repeating-linear-gradient(#ffdf66 0 9px,transparent 9px 14px)
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* span ajusta span con first-child,#navStrip[data-nav$="_right"]… */
 #navStrip[data-nav$="_left"] span:first-child,#navStrip[data-nav$="_right"] span:last-child,
+/* navStrip ajusta navStrip con is([data-nav=prev],[data-nav=rewind]) spa… */
 #navStrip:is([data-nav=prev],[data-nav=rewind]) span:first-child,
+/* navStrip ajusta navStrip con is([data-nav=next],[data-nav=forward]) sp… */
 #navStrip:is([data-nav=next],[data-nav=forward]) span:last-child,
+/* Aplica estilos a «#navStrip[data-nav=play] span:nth-child(2)». background define el fondo con #9c8bee87. */
+/* color fija el color del texto y de los iconos que lo heredan con var(- -gold). */
 #navStrip[data-nav=play] span:nth-child(2){background:#9c8bee87;color:var(--gold)}
+/* Aplica estilos a «.navDot». */
 .navDot{
+  /* position establece cómo se posiciona el elemento con absolute. display elige cómo distribuir u ocultar el */
+  /* elemento con grid. place-content ajusta place-content con center. width determina el ancho con */
+  /* clamp(28px,22vh,36px). */
   position:absolute;display:grid;place-content:center;width:clamp(28px,22vh,36px);aspect-ratio:1;
+  /* transform traslada, gira o escala el elemento con translate(-50%,-50%). background define el fondo con */
+  /* var(- -gold). color fija el color del texto y de los iconos que lo heredan con #241e38. text-shadow ajusta */
+  /* text-shadow con none. */
   transform:translate(-50%,-50%);background:var(--gold);color:#241e38;text-shadow:none;
+  /* font agrupa propiedades de la tipografía con bold 16px system-ui. border-radius redondea las esquinas con */
+  /* 50%. box-shadow define la sombra con 0 0 0 3px #211e37a6. */
   font:bold 16px system-ui;border-radius:50%;box-shadow:0 0 0 3px #211e37a6
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#navRight». background define el fondo con #bbd4ff. */
 #navRight{background:#bbd4ff}
+/* Aplica estilos a «.navDot.armed». outline ajusta outline con 3px solid #9dffce. outline-offset ajusta */
+/* outline-offset con 4px. */
 .navDot.armed{outline:3px solid #9dffce;outline-offset:4px}
+/* Aplica estilos a «#navStatus». */
 #navStatus{
+  /* display elige cómo distribuir u ocultar el elemento con flex. gap separa los elementos contiguos con */
+  /* 1.4vw. align-items alinea los hijos en el eje transversal con center. white-space controla espacios y */
+  /* saltos de línea con nowrap. */
   display:flex;gap:1.4vw;align-items:center;white-space:nowrap;
+  /* padding separa el contenido del borde interior con 0 1.4vw. overflow controla el contenido que rebasa la */
+  /* caja con hidden. background define el fondo con #282639df. line-height espacia las líneas de texto con */
+  /* 1.15. */
   padding:0 1.4vw;overflow:hidden;background:#282639df;line-height:1.15;
+  /* font-size escala los caracteres con clamp(13px,1.05vw,18px). border-top ajusta border-top con 1px solid */
+  /* #ffffff35. */
   font-size:clamp(13px,1.05vw,18px);border-top:1px solid #ffffff35
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#navMode». color fija el color del texto y de los iconos que lo heredan con #e0d7ff. */
+/* font-weight define el grosor de las letras con 650. */
 #navMode{color:#e0d7ff;font-weight:650}
+/* Aplica estilos a «#navL,#navResult». color fija el color del texto y de los iconos que lo heredan con var(- */
+/* -gold). */
 #navL,#navResult{color:var(--gold)}
+/* Aplica estilos a «#navR». color fija el color del texto y de los iconos que lo heredan con #bbd4ff. */
 #navR{color:#bbd4ff}
+/* Aplica estilos a «#navResult[data-result=cambio]». color fija el color del texto y de los iconos que lo */
+/* heredan con #a8ffc9. */
 #navResult[data-result=cambio]{color:#a8ffc9}
+/* Aplica estilos a «#navResult[data-result=rechazado]». color fija el color del texto y de los iconos que lo */
+/* heredan con #ffb5b5. */
 #navResult[data-result=rechazado]{color:#ffb5b5}
+/* Aplica estilos a «#navTarget,#navResult». min-width impone un ancho mínimo con 0. overflow controla el */
+/* contenido que rebasa la caja con hidden. text-overflow ajusta text-overflow con ellipsis. */
 #navTarget,#navResult{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* Aplica estilos a «#navTarget». color fija el color del texto y de los iconos que lo heredan con #f1efff. */
+/* flex controla cuánto puede crecer o encogerse con 1. */
 #navTarget{color:#f1efff;flex:1}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:1050px). */
 @media(max-width:1050px){#navStatus{gap:10px;font-size:12px}#navTarget{display:none}}
 /* Ajusta la disposición únicamente cuando se cumple @media(max-width:780px). */
 @media(max-width:780px){#navL,#navR{display:none}.navZones span{font-size:12px}}
+/* Aplica estilos a «.floatcmd». height determina el alto con 100vh. justify-content distribuye el espacio */
+/* entre los elementos con space-evenly. background define el fondo con var(- -glass). */
 .floatcmd{height:100vh;justify-content:space-evenly;background:var(--glass);font-size:15px}

@@ -1,17 +1,32 @@
+<!-- Identifica el paquete Android y sus versiones pública e interna con -->
+<!-- «http://schemas.android.com/apk/res/android». -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="co.visualcontrol.mobile" android:versionCode="3" android:versionName="0.1.1">
- <!-- El identificador y la versión pertenecen al paquete. El nivel mínimo del SDK determina qué -->
- <!-- dispositivos pueden instalarlo. -->
+ <!-- El identificador y la versión pertenecen al paquete. El nivel mínimo del SDK determina qué dispositivos -->
+ <!-- pueden instalarlo. -->
  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+ <!-- Declara el permiso INTERNET para abrir conexiones de red. -->
  <uses-permission android:name="android.permission.INTERNET"/>
+ <!-- Declara el permiso ACCESS_NETWORK_STATE para consultar el estado de la red. -->
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <!-- Declara el permiso CAMERA para obtener los fotogramas del teléfono. -->
  <uses-permission android:name="android.permission.CAMERA"/>
+ <!-- Declara el permiso BLUETOOTH para usar Bluetooth hasta Android 11. -->
  <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+ <!-- Declara el permiso BLUETOOTH_CONNECT para comunicarse con un dispositivo Bluetooth asociado. -->
  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+ <!-- Especifica una capacidad requerida u opcional del teléfono con «android.hardware.camera.front». -->
  <uses-feature android:name="android.hardware.camera.front" android:required="true"/>
+ <!-- Especifica una capacidad requerida u opcional del teléfono con «android.hardware.camera». -->
  <uses-feature android:name="android.hardware.camera" android:required="false"/>
+ <!-- Configura icono, tema y política de copia de la app. -->
  <application android:label="Visual Control" android:icon="@mipmap/launcher" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+  <!-- Registra la pantalla principal y su orientación con «.Main». -->
   <activity android:name=".Main" android:screenOrientation="landscape" android:exported="true" android:windowSoftInputMode="adjustResize">
+   <!-- Permite que el lanzador de Android abra esta actividad con «android.intent.action.MAIN». -->
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  <!-- Termina el elemento «activity». -->
   </activity>
+ <!-- Termina el elemento «application». -->
  </application>
+<!-- Termina el elemento «manifest». -->
 </manifest>

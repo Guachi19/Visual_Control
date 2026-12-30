@@ -1,1402 +1,2784 @@
 /* Estilos del tutorial de señas. El anfitrión excluye la guía de las ventanas auxiliares. */
 * {
+  /* box-sizing determina si el tamaño incluye bordes y relleno con border-box. */
   box-sizing: border-box;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «:host». */
 :host {
+  /* display elige cómo distribuir u ocultar el elemento con block. */
   display: block;
+  /* - -lav guarda un valor de diseño reutilizable con #9c8bee. */
   --lav: #9c8bee;
+  /* - -sun guarda un valor de diseño reutilizable con #fddd37. */
   --sun: #fddd37;
+  /* - -fg guarda un valor de diseño reutilizable con #faf9ff. */
   --fg: #faf9ff;
+  /* - -gray guarda un valor de diseño reutilizable con #c4c2d6. */
   --gray: #c4c2d6;
+  /* - -line guarda un valor de diseño reutilizable con #ffffff1a. */
   --line: #ffffff1a;
+  /* - -tint guarda un valor de diseño reutilizable con #bcaeff. */
   --tint: #bcaeff;
+  /* - -dk guarda un valor de diseño reutilizable con #242430. */
   --dk: #242430;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -fg). */
   color: var(--fg);
+  /* Continúa el selector o los valores de la regla de estilo :host. */
   font:
+    /* Continúa el selector o los valores de la regla de estilo :host. */
     15px 'Segoe UI',
+    /* Continúa el selector o los valores de la regla de estilo :host. */
     system-ui,
+    /* Continúa el selector o los valores de la regla de estilo :host. */
     sans-serif;
+  /* background define el fondo con #1c1b27. */
   background: #1c1b27;
+  /* color-scheme ajusta color-scheme con dark. */
   color-scheme: dark;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#app». */
 #app {
+  /* width determina el ancho con min(100%, 1160px). */
   width: min(100%, 1160px);
+  /* min-height fija la altura mínima con min(100vh, 760px). */
   min-height: min(100vh, 760px);
+  /* background define el fondo con #292936. */
   background: #292936;
+  /* box-shadow define la sombra con 0 12px 60px #15142155. */
   box-shadow: 0 12px 60px #15142155;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «button». */
 button {
+  /* display elige cómo distribuir u ocultar el elemento con inline-flex. */
   display: inline-flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* border dibuja o elimina el contorno con 1px solid transparent. */
   border: 1px solid transparent;
+  /* border-radius redondea las esquinas con 12px. */
   border-radius: 12px;
+  /* padding separa el contenido del borde interior con 12px 17px. */
   padding: 12px 17px;
+  /* gap separa los elementos contiguos con 10px. */
   gap: 10px;
+  /* background define el fondo con transparent. */
   background: transparent;
+  /* color fija el color del texto y de los iconos que lo heredan con inherit. */
   color: inherit;
+  /* font agrupa propiedades de la tipografía con inherit. */
   font: inherit;
+  /* font-weight define el grosor de las letras con 650. */
   font-weight: 650;
+  /* cursor indica el tipo de interacción bajo el puntero con pointer. */
   cursor: pointer;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «button:hover». */
 button:hover {
+  /* background define el fondo con #ffffff13. */
   background: #ffffff13;
+  /* border-color ajusta border-color con #ffffff28. */
   border-color: #ffffff28;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «button:focus-visible». */
 button:focus-visible {
+  /* outline ajusta outline con 3px solid var(- -sun). */
   outline: 3px solid var(--sun);
+  /* outline-offset ajusta outline-offset con 2px. */
   outline-offset: 2px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «button:active». */
 button:active {
+  /* transform traslada, gira o escala el elemento con translateY(1px). */
   transform: translateY(1px);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «button:disabled». */
 button:disabled {
+  /* opacity regula la transparencia del conjunto con 0.35. */
   opacity: 0.35;
+  /* pointer-events decide si el puntero puede interactuar con esta capa con none. */
   pointer-events: none;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «svg». */
 svg {
+  /* width determina el ancho con 22px. */
   width: 22px;
+  /* height determina el alto con 22px. */
   height: 22px;
+  /* fill colorea el interior de una figura con none. */
   fill: none;
+  /* stroke dibuja el contorno vectorial con currentColor. */
   stroke: currentColor;
+  /* stroke-width ajusta stroke-width con 1.7. */
   stroke-width: 1.7;
+  /* stroke-linecap ajusta stroke-linecap con round. */
   stroke-linecap: round;
+  /* stroke-linejoin ajusta stroke-linejoin con round. */
   stroke-linejoin: round;
+  /* flex controla cuánto puede crecer o encogerse con none. */
   flex: none;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 h1,
+/* Continúa el selector o los valores de la regla de estilo . */
 h2,
+/* Continúa el selector o los valores de la regla de estilo . */
 h3,
+/* Aplica estilos a «p». */
 p {
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «p». */
 p {
+  /* line-height espacia las líneas de texto con 1.52. */
   line-height: 1.52;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -gray). */
   color: var(--gray);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «strong». */
 strong {
+  /* color fija el color del texto y de los iconos que lo heredan con #fff. */
   color: #fff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 header,
+/* Continúa el selector o los valores de la regla de estilo . */
 .brand,
+/* Continúa el selector o los valores de la regla de estilo . */
 .flex,
+/* Continúa el selector o los valores de la regla de estilo . */
 footer,
+/* Continúa el selector o los valores de la regla de estilo . */
 .tools,
+/* Aplica estilos a «.tbar». */
 .tbar {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 12px. */
   gap: 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «header». */
 header {
+  /* height determina el alto con 72px. */
   height: 72px;
+  /* padding separa el contenido del borde interior con 0 30px 0 24px. */
   padding: 0 30px 0 24px;
+  /* border-bottom ajusta border-bottom con 1px solid var(- -line). */
   border-bottom: 1px solid var(--line);
+  /* background define el fondo con #252532. */
   background: #252532;
+  /* justify-content distribuye el espacio entre los elementos con space-between. */
   justify-content: space-between;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.brand». */
 .brand {
+  /* font-size escala los caracteres con 20px. */
   font-size: 20px;
+  /* letter-spacing ajusta la separación entre letras con -0.75px. */
   letter-spacing: -0.75px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.brand img». */
 .brand img {
+  /* width determina el ancho con 42px. */
   width: 42px;
+  /* height determina el alto con 42px. */
   height: 42px;
+  /* object-fit ajusta la imagen dentro del marco con contain. */
   object-fit: contain;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.brand span». */
 .brand span {
+  /* font-size escala los caracteres con 15px. */
   font-size: 15px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -gray). */
   color: var(--gray);
+  /* letter-spacing ajusta la separación entre letras con -0.2px. */
   letter-spacing: -0.2px;
+  /* font-weight define el grosor de las letras con 400. */
   font-weight: 400;
+  /* padding separa el contenido del borde interior con 3px 0 3px 21px. */
   padding: 3px 0 3px 21px;
+  /* margin-left ajusta margin-left con 10px. */
   margin-left: 10px;
+  /* border-left ajusta border-left con 1px solid #ffffff39. */
   border-left: 1px solid #ffffff39;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tools». */
 .tools {
+  /* color fija el color del texto y de los iconos que lo heredan con #cccade. */
   color: #cccade;
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* gap separa los elementos contiguos con 18px. */
   gap: 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tools button». */
 .tools button {
+  /* border dibuja o elimina el contorno con 1px solid var(- -line). */
   border: 1px solid var(--line);
+  /* color fija el color del texto y de los iconos que lo heredan con #e7e5fa. */
   color: #e7e5fa;
+  /* padding separa el contenido del borde interior con 8px 15px. */
   padding: 8px 15px;
+  /* gap separa los elementos contiguos con 7px. */
   gap: 7px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tools svg». */
 .tools svg {
+  /* width determina el ancho con 17px. */
   width: 17px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.main». */
 .main {
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* grid-template-columns reparte las columnas de la cuadrícula con 242px minmax(0, 1fr). */
   grid-template-columns: 242px minmax(0, 1fr);
+  /* min-height fija la altura mínima con min(688px, calc(100dvh - 72px)). */
   min-height: min(688px, calc(100dvh - 72px));
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «aside». */
 aside {
+  /* padding separa el contenido del borde interior con 29px 15px 19px. */
   padding: 29px 15px 19px;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* gap separa los elementos contiguos con 5px. */
   gap: 5px;
+  /* background define el fondo con #252532. */
   background: #252532;
+  /* border-right ajusta border-right con 1px solid var(- -line). */
   border-right: 1px solid var(--line);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.small». */
 .small {
+  /* font-size escala los caracteres con 11px. */
   font-size: 11px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* letter-spacing ajusta la separación entre letras con 1.65px. */
   letter-spacing: 1.65px;
+  /* text-transform ajusta text-transform con uppercase. */
   text-transform: uppercase;
+  /* color fija el color del texto y de los iconos que lo heredan con #aaa7c1. */
   color: #aaa7c1;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «aside .small». */
 aside .small {
+  /* margin separa el elemento de sus vecinos con 0 15px 13px. */
   margin: 0 15px 13px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mode». */
 .mode {
+  /* justify-content distribuye el espacio entre los elementos con start. */
   justify-content: start;
+  /* padding separa el contenido del borde interior con 12px 15px. */
   padding: 12px 15px;
+  /* gap separa los elementos contiguos con 13px. */
   gap: 13px;
+  /* font-size escala los caracteres con 16px. */
   font-size: 16px;
+  /* width determina el ancho con 100%. */
   width: 100%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mode svg:first-child». */
 .mode svg:first-child {
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
   color: var(--tint);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mode svg:last-child». */
 .mode svg:last-child {
+  /* margin-left ajusta margin-left con auto. */
   margin-left: auto;
+  /* width determina el ancho con 16px. */
   width: 16px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mode.current». */
 .mode.current {
+  /* background define el fondo con #9c8bee26. */
   background: #9c8bee26;
+  /* color fija el color del texto y de los iconos que lo heredan con #d5ccff. */
   color: #d5ccff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mode.current svg:last-child». */
 .mode.current svg:last-child {
+  /* transform traslada, gira o escala el elemento con rotate(90deg). */
   transform: rotate(90deg);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub». */
 .sub {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* padding separa el contenido del borde interior con 4px 0. */
   padding: 4px 0;
+  /* margin separa el elemento de sus vecinos con 1px 0 7px 26px. */
   margin: 1px 0 7px 26px;
+  /* border-left ajusta border-left con 1px solid #505065. */
   border-left: 1px solid #505065;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub button». */
 .sub button {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* justify-content distribuye el espacio entre los elementos con start. */
   justify-content: start;
+  /* text-align alinea el contenido de texto con left. */
   text-align: left;
+  /* color fija el color del texto y de los iconos que lo heredan con #c4c2d6. */
   color: #c4c2d6;
+  /* font-weight define el grosor de las letras con 400. */
   font-weight: 400;
+  /* padding separa el contenido del borde interior con 10px 8px 10px 26px. */
   padding: 10px 8px 10px 26px;
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub .sel». */
 .sub .sel {
+  /* color fija el color del texto y de los iconos que lo heredan con #fff. */
   color: #fff;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub .sel:before». */
 .sub .sel:before {
+  /* content ajusta content con ''. */
   content: '';
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* left ajusta left con -5.5px. */
   left: -5.5px;
+  /* width determina el ancho con 8px. */
   width: 8px;
+  /* height determina el alto con 8px. */
   height: 8px;
+  /* border-radius redondea las esquinas con 50%. */
   border-radius: 50%;
+  /* background define el fondo con var(- -sun). */
   background: var(--sun);
+  /* box-shadow define la sombra con 0 0 0 5px #252532. */
   box-shadow: 0 0 0 5px #252532;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sideEnd». */
 .sideEnd {
+  /* margin-top ajusta margin-top con auto. */
   margin-top: auto;
+  /* padding separa el contenido del borde interior con 16px 12px 0. */
   padding: 16px 12px 0;
+  /* border-top ajusta border-top con 1px solid var(- -line). */
   border-top: 1px solid var(--line);
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* line-height espacia las líneas de texto con 1.6. */
   line-height: 1.6;
+  /* color fija el color del texto y de los iconos que lo heredan con #aaa7c1. */
   color: #aaa7c1;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sideEnd .flex». */
 .sideEnd .flex {
+  /* color fija el color del texto y de los iconos que lo heredan con #d6d4e8. */
   color: #d6d4e8;
+  /* margin-bottom ajusta margin-bottom con 4px. */
   margin-bottom: 4px;
+  /* gap separa los elementos contiguos con 9px. */
   gap: 9px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sideEnd svg». */
 .sideEnd svg {
+  /* width determina el ancho con 18px. */
   width: 18px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
   color: var(--tint);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «article». */
 article {
+  /* padding separa el contenido del borde interior con 30px 36px 24px. */
   padding: 30px 36px 24px;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* background define el fondo con linear-gradient(146deg, #38374a 0%, #2b2a… */
   background: linear-gradient(146deg, #38374a 0%, #2b2a39 61%);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.top». */
 .top {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con space-between. */
   justify-content: space-between;
+  /* margin-bottom ajusta margin-bottom con 13px. */
   margin-bottom: 13px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.path». */
 .path {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
   color: var(--tint);
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* gap separa los elementos contiguos con 8px. */
   gap: 8px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.path svg». */
 .path svg {
+  /* width determina el ancho con 15px. */
   width: 15px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.path span». */
 .path span {
+  /* color fija el color del texto y de los iconos que lo heredan con #ceccdc. */
   color: #ceccdc;
+  /* font-weight define el grosor de las letras con 400. */
   font-weight: 400;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.step». */
 .step {
+  /* color fija el color del texto y de los iconos que lo heredan con #bdbacd. */
   color: #bdbacd;
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 9px. */
   gap: 9px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.step i». */
 .step i {
+  /* height determina el alto con 5px. */
   height: 5px;
+  /* width determina el ancho con 21px. */
   width: 21px;
+  /* background define el fondo con #59596b. */
   background: #59596b;
+  /* border-radius redondea las esquinas con 10px. */
   border-radius: 10px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.step i.done». */
 .step i.done {
+  /* background define el fondo con #b7a5ff. */
   background: #b7a5ff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.step div». */
 .step div {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* gap separa los elementos contiguos con 4px. */
   gap: 4px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «h1». */
 h1 {
+  /* font-size escala los caracteres con clamp(28px, 3.1vw, 36px). */
   font-size: clamp(28px, 3.1vw, 36px);
+  /* letter-spacing ajusta la separación entre letras con -1.45px. */
   letter-spacing: -1.45px;
+  /* line-height espacia las líneas de texto con 1.2. */
   line-height: 1.2;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «article > p». */
 article > p {
+  /* font-size escala los caracteres con 16px. */
   font-size: 16px;
+  /* margin separa el elemento de sus vecinos con 8px 0 21px. */
   margin: 8px 0 21px;
+  /* color fija el color del texto y de los iconos que lo heredan con #d2d0e1. */
   color: #d2d0e1;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.stage». */
 .stage {
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* border dibuja o elimina el contorno con 1px solid #ffffff21. */
   border: 1px solid #ffffff21;
+  /* border-radius redondea las esquinas con 21px. */
   border-radius: 21px;
+  /* overflow controla el contenido que rebasa la caja con hidden. */
   overflow: hidden;
+  /* Continúa el selector o los valores de la regla de estilo .stage. */
   background:
+    /* Continúa el selector o los valores de la regla de estilo .stage. */
     radial-gradient(#c7baff17 0.95px, transparent 1.05px) 0 0/17px 17px,
+    /* Continúa el selector o los valores de la regla de estilo .stage. */
     radial-gradient(ellipse at 50% 10%, #343246, #21212f 90%);
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con stretch. */
   align-items: stretch;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* flex controla cuánto puede crecer o encogerse con 1. */
   flex: 1;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* min-height fija la altura mínima con 323px. */
   min-height: 323px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pair». */
 .pair {
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. */
   grid-template-columns: 1fr 1fr;
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* gap separa los elementos contiguos con 0. */
   gap: 0;
+  /* align-items alinea los hijos en el eje transversal con start. */
   align-items: start;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pair:after». */
 .pair:after {
+  /* content ajusta content con ''. */
   content: '';
+  /* height determina el alto con 73%. */
   height: 73%;
+  /* width determina el ancho con 1px. */
   width: 1px;
+  /* top ajusta top con 14%. */
   top: 14%;
+  /* background define el fondo con linear-gradient(transparent, #ffffff38, t… */
   background: linear-gradient(transparent, #ffffff38, transparent);
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* left ajusta left con 50%. */
   left: 50%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pose». */
 .pose {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* text-align alinea el contenido de texto con center. */
   text-align: center;
+  /* padding separa el contenido del borde interior con 16px 20px 20px. */
   padding: 16px 20px 20px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pose label». */
 .pose label {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 11px. */
   gap: 11px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* font-size escala los caracteres con 17px. */
   font-size: 17px;
+  /* letter-spacing ajusta la separación entre letras con -0.35px. */
   letter-spacing: -0.35px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.letter». */
 .letter {
+  /* display elige cómo distribuir u ocultar el elemento con inline-grid. */
   display: inline-grid;
+  /* place-items ajusta place-items con center. */
   place-items: center;
+  /* background define el fondo con var(- -sun). */
   background: var(--sun);
+  /* height determina el alto con 30px. */
   height: 30px;
+  /* min-width impone un ancho mínimo con 30px. */
   min-width: 30px;
+  /* border-radius redondea las esquinas con 9px. */
   border-radius: 9px;
+  /* color fija el color del texto y de los iconos que lo heredan con #272531. */
   color: #272531;
+  /* font-size escala los caracteres con 18px. */
   font-size: 18px;
+  /* box-shadow define la sombra con 0 2px 0 #921f1766. */
   box-shadow: 0 2px 0 #921f1766;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.pose p». */
 .pose p {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* max-width limita el ancho con 306px. */
   max-width: 306px;
+  /* line-height espacia las líneas de texto con 1.45. */
   line-height: 1.45;
+  /* margin-top ajusta margin-top con 7px. */
   margin-top: 7px;
+  /* min-height fija la altura mínima con 41px. */
   min-height: 41px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.hand». */
 .hand {
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* height determina el alto con 208px. */
   height: 208px;
+  /* stroke dibuja el contorno vectorial con none. */
   stroke: none;
+  /* overflow controla el contenido que rebasa la caja con visible. */
   overflow: visible;
+  /* filter ajusta filter con drop-shadow(0px 8px 16px #14102284). */
   filter: drop-shadow(0px 8px 16px #14102284);
+  /* margin separa el elemento de sus vecinos con 6px auto 12px. */
   margin: 6px auto 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mid». */
 .mid {
+  /* background define el fondo con #414152. */
   background: #414152;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* border-radius redondea las esquinas con 50%. */
   border-radius: 50%;
+  /* width determina el ancho con 47px. */
   width: 47px;
+  /* height determina el alto con 47px. */
   height: 47px;
+  /* border dibuja o elimina el contorno con 1px solid #ffffff2b. */
   border: 1px solid #ffffff2b;
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* left ajusta left con 50%. */
   left: 50%;
+  /* top ajusta top con 41%. */
   top: 41%;
+  /* transform traslada, gira o escala el elemento con translate(-50%, -50%). */
   transform: translate(-50%, -50%);
+  /* z-index controla qué capa se dibuja delante con 2. */
   z-index: 2;
+  /* font-size escala los caracteres con 27px. */
   font-size: 27px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mid svg». */
 .mid svg {
+  /* width determina el ancho con 24px. */
   width: 24px;
+  /* height determina el alto con 24px. */
   height: 24px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.note». */
 .note {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 15px. */
   gap: 15px;
+  /* margin separa el elemento de sus vecinos con 17px 0 22px. */
   margin: 17px 0 22px;
+  /* background define el fondo con #9c8bee13. */
   background: #9c8bee13;
+  /* border dibuja o elimina el contorno con 1px solid #ad9aff3a. */
   border: 1px solid #ad9aff3a;
+  /* border-radius redondea las esquinas con 14px. */
   border-radius: 14px;
+  /* padding separa el contenido del borde interior con 14px 18px. */
   padding: 14px 18px;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* color fija el color del texto y de los iconos que lo heredan con #e5e1f5. */
   color: #e5e1f5;
+  /* line-height espacia las líneas de texto con 1.52. */
   line-height: 1.52;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.note svg». */
 .note svg {
+  /* color fija el color del texto y de los iconos que lo heredan con #c3b4ff. */
   color: #c3b4ff;
+  /* width determina el ancho con 23px. */
   width: 23px;
+  /* height determina el alto con 23px. */
   height: 23px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 .note b,
+/* Aplica estilos a «.gold». */
 .gold {
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «footer». */
 footer {
+  /* justify-content distribuye el espacio entre los elementos con space-between. */
   justify-content: space-between;
+  /* margin-top ajusta margin-top con auto. */
   margin-top: auto;
+  /* gap separa los elementos contiguos con 9px. */
   gap: 9px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 footer button,
+/* Aplica estilos a «.border». */
 .border {
+  /* border dibuja o elimina el contorno con 1px solid #ffffff25. */
   border: 1px solid #ffffff25;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 footer .primary,
+/* Aplica estilos a «.primary». */
 .primary {
+  /* background define el fondo con var(- -lav). */
   background: var(--lav);
+  /* color fija el color del texto y de los iconos que lo heredan con #1d1833. */
   color: #1d1833;
+  /* border-color ajusta border-color con var(- -lav). */
   border-color: var(--lav);
+  /* min-width impone un ancho mínimo con 150px. */
   min-width: 150px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.primary:hover». */
 .primary:hover {
+  /* background define el fondo con #b6a8ff. */
   background: #b6a8ff;
+  /* color fija el color del texto y de los iconos que lo heredan con #1d1833. */
   color: #1d1833;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.quiet». */
 .quiet {
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* color fija el color del texto y de los iconos que lo heredan con #c8c5da. */
   color: #c8c5da;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «footer .flex». */
 footer .flex {
+  /* gap separa los elementos contiguos con 8px. */
   gap: 8px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.kbd». */
 .kbd {
+  /* display elige cómo distribuir u ocultar el elemento con inline-block. */
   display: inline-block;
+  /* background define el fondo con #414152. */
   background: #414152;
+  /* border dibuja o elimina el contorno con 1px solid #ffffff26. */
   border: 1px solid #ffffff26;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* border-radius redondea las esquinas con 6px. */
   border-radius: 6px;
+  /* padding separa el contenido del borde interior con 3px 8px. */
   padding: 3px 8px;
+  /* font-size escala los caracteres con 12px. */
   font-size: 12px;
+  /* color fija el color del texto y de los iconos que lo heredan con #e9e6ff. */
   color: #e9e6ff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tabs». */
 .tabs {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* margin separa el elemento de sus vecinos con 15px auto. */
   margin: 15px auto;
+  /* gap separa los elementos contiguos con 4px. */
   gap: 4px;
+  /* border-radius redondea las esquinas con 13px. */
   border-radius: 13px;
+  /* background define el fondo con #181824b8. */
   background: #181824b8;
+  /* padding separa el contenido del borde interior con 4px. */
   padding: 4px;
+  /* max-width limita el ancho con calc(100% - 20px). */
   max-width: calc(100% - 20px);
+  /* flex-wrap determina si los elementos pueden saltar de línea con wrap. */
   flex-wrap: wrap;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tabs button». */
 .tabs button {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* padding separa el contenido del borde interior con 9px 15px. */
   padding: 9px 15px;
+  /* color fija el color del texto y de los iconos que lo heredan con #d3cfe3. */
   color: #d3cfe3;
+  /* border-radius redondea las esquinas con 10px. */
   border-radius: 10px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tabs .active». */
 .tabs .active {
+  /* background define el fondo con #514a73. */
   background: #514a73;
+  /* color fija el color del texto y de los iconos que lo heredan con #fff. */
   color: #fff;
+  /* box-shadow define la sombra con 0 1px 5px #0003. */
   box-shadow: 0 1px 5px #0003;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.tabs svg». */
 .tabs svg {
+  /* width determina el ancho con 17px. */
   width: 17px;
+  /* height determina el alto con 17px. */
   height: 17px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
-/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: */
-/* 801px). */
+/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: 801px). */
 @media (max-height: 730px) and (min-width: 801px) {
+  /* Aplica estilos a «.main». */
   .main {
+    /* min-height fija la altura mínima con calc(100vh - 60px). */
     min-height: calc(100vh - 60px);
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «header». */
   header {
+    /* height determina el alto con 60px. */
     height: 60px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «article». */
   article {
+    /* padding separa el contenido del borde interior con 21px 25px 18px. */
     padding: 21px 25px 18px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.hand». */
   .hand {
+    /* height determina el alto con 167px. */
     height: 167px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose». */
   .pose {
+    /* padding separa el contenido del borde interior con 12px 16px. */
     padding: 12px 16px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.stage». */
   .stage {
+    /* min-height fija la altura mínima con 285px. */
     min-height: 285px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.note». */
   .note {
+    /* margin separa el elemento de sus vecinos con 12px 0. */
     margin: 12px 0;
+    /* padding separa el contenido del borde interior con 11px 14px. */
     padding: 11px 14px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «article > p». */
   article > p {
+    /* margin separa el elemento de sus vecinos con 6px 0 13px. */
     margin: 6px 0 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «aside». */
   aside {
+    /* padding-top ajusta padding-top con 21px. */
     padding-top: 21px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.main». */
   .main {
+    /* grid-template-columns reparte las columnas de la cuadrícula con 218px minmax(0, 1fr). */
     grid-template-columns: 218px minmax(0, 1fr);
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.tabs». */
   .tabs {
+    /* margin separa el elemento de sus vecinos con 10px auto. */
     margin: 10px auto;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media (max-width: 800px). */
 @media (max-width: 800px) {
+  /* Aplica estilos a «.main». */
   .main {
+    /* display elige cómo distribuir u ocultar el elemento con block. */
     display: block;
+    /* min-height fija la altura mínima con auto. */
     min-height: auto;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «header». */
   header {
+    /* height determina el alto con 61px. */
     height: 61px;
+    /* padding separa el contenido del borde interior con 0 14px. */
     padding: 0 14px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.brand». */
   .brand {
+    /* font-size escala los caracteres con 17px. */
     font-size: 17px;
+    /* gap separa los elementos contiguos con 7px. */
     gap: 7px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.brand img». */
   .brand img {
+    /* width determina el ancho con 32px. */
     width: 32px;
+    /* height determina el alto con 32px. */
     height: 32px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .brand span,
+  /* Continúa el selector o los valores de la regla de estilo . */
   .tools > span,
+  /* Continúa el selector o los valores de la regla de estilo . */
   .sideEnd,
+  /* Continúa el selector o los valores de la regla de estilo . */
   aside .small,
+  /* Continúa el selector o los valores de la regla de estilo . */
   .sub,
+  /* Aplica estilos a «.mode svg:last-child». */
   .mode svg:last-child {
+    /* display elige cómo distribuir u ocultar el elemento con none. */
     display: none;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «aside». */
   aside {
+    /* flex-flow ajusta flex-flow con row. */
     flex-flow: row;
+    /* overflow controla el contenido que rebasa la caja con auto. */
     overflow: auto;
+    /* padding separa el contenido del borde interior con 6px 10px. */
     padding: 6px 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mode». */
   .mode {
+    /* width determina el ancho con auto. */
     width: auto;
+    /* font-size escala los caracteres con 14px. */
     font-size: 14px;
+    /* gap separa los elementos contiguos con 6px. */
     gap: 6px;
+    /* padding separa el contenido del borde interior con 10px. */
     padding: 10px;
+    /* flex-shrink ajusta flex-shrink con 0. */
     flex-shrink: 0;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «article». */
   article {
+    /* padding separa el contenido del borde interior con 20px 16px. */
     padding: 20px 16px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.stage». */
   .stage {
+    /* min-height fija la altura mínima con 285px. */
     min-height: 285px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose». */
   .pose {
+    /* padding separa el contenido del borde interior con 12px 10px. */
     padding: 12px 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.hand». */
   .hand {
+    /* height determina el alto con 155px. */
     height: 155px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose p». */
   .pose p {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose label». */
   .pose label {
+    /* font-size escala los caracteres con 15px. */
     font-size: 15px;
+    /* gap separa los elementos contiguos con 6px. */
     gap: 6px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mid». */
   .mid {
+    /* width determina el ancho con 32px. */
     width: 32px;
+    /* height determina el alto con 32px. */
     height: 32px;
+    /* font-size escala los caracteres con 22px. */
     font-size: 22px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .step div,
+  /* Aplica estilos a «footer .quiet». */
   footer .quiet {
+    /* display elige cómo distribuir u ocultar el elemento con none. */
     display: none;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.note». */
   .note {
+    /* font-size escala los caracteres con 14px. */
     font-size: 14px;
+    /* padding separa el contenido del borde interior con 11px. */
     padding: 11px;
+    /* gap separa los elementos contiguos con 10px. */
     gap: 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.tabs button». */
   .tabs button {
+    /* padding separa el contenido del borde interior con 9px. */
     padding: 9px;
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «footer button». */
   footer button {
+    /* padding separa el contenido del borde interior con 11px. */
     padding: 11px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «article > p». */
   article > p {
+    /* font-size escala los caracteres con 15px. */
     font-size: 15px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.letter». */
   .letter {
+    /* height determina el alto con 23px. */
     height: 23px;
+    /* min-width impone un ancho mínimo con 23px. */
     min-width: 23px;
+    /* font-size escala los caracteres con 15px. */
     font-size: 15px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.path». */
   .path {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mode svg». */
   .mode svg {
+    /* width determina el ancho con 18px. */
     width: 18px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.detail .hand». */
 .detail .hand {
+  /* height determina el alto con 155px. */
   height: 155px;
+  /* margin separa el elemento de sus vecinos con 0 auto 10px. */
   margin: 0 auto 10px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.detail .mid». */
 .detail .mid {
+  /* top ajusta top con 37%. */
   top: 37%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.detail .pose». */
 .detail .pose {
+  /* padding-top ajusta padding-top con 2px. */
   padding-top: 2px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.detail .pose label». */
 .detail .pose label {
+  /* color fija el color del texto y de los iconos que lo heredan con #f3f0ff. */
   color: #f3f0ff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.detail .pose p». */
 .detail .pose p {
+  /* min-height fija la altura mínima con 0. */
   min-height: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 .cycle,
+/* Continúa el selector o los valores de la regla de estilo . */
 .democtrl,
+/* Aplica estilos a «.testbtn». */
 .testbtn {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* gap separa los elementos contiguos con 12px. */
   gap: 12px;
+  /* margin separa el elemento de sus vecinos con 12px 0 18px. */
   margin: 12px 0 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 .cycle button,
+/* Continúa el selector o los valores de la regla de estilo . */
 .democtrl button,
+/* Aplica estilos a «.testbtn button». */
 .testbtn button {
+  /* padding separa el contenido del borde interior con 8px 13px. */
   padding: 8px 13px;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.cycle button». */
 .cycle button {
+  /* color fija el color del texto y de los iconos que lo heredan con #c2bfd6. */
   color: #c2bfd6;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.cycle button.current». */
 .cycle button.current {
+  /* background define el fondo con #fddd3719. */
   background: #fddd3719;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+  /* border-color ajusta border-color con #fddd3755. */
   border-color: #fddd3755;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.cycle > svg». */
 .cycle > svg {
+  /* color fija el color del texto y de los iconos que lo heredan con #8a869e. */
   color: #8a869e;
+  /* width determina el ancho con 18px. */
   width: 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.testbtn». */
 .testbtn {
+  /* margin separa el elemento de sus vecinos con 0 0 14px. */
   margin: 0 0 14px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.inside». */
 .inside {
+  /* text-align alinea el contenido de texto con center. */
   text-align: center;
+  /* padding separa el contenido del borde interior con 0 16px. */
   padding: 0 16px;
+  /* font-size escala los caracteres con 15px. */
   font-size: 15px;
+  /* color fija el color del texto y de los iconos que lo heredan con #ece9fa. */
   color: #ece9fa;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.inside.tiny». */
 .inside.tiny {
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* color fija el color del texto y de los iconos que lo heredan con #bfbcd3. */
   color: #bfbcd3;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.inside.guide». */
 .inside.guide {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* color fija el color del texto y de los iconos que lo heredan con #ede9ff. */
   color: #ede9ff;
+  /* margin separa el elemento de sus vecinos con 12px auto 18px. */
   margin: 12px auto 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.levelbox». */
 .levelbox {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con stretch. */
   align-items: stretch;
+  /* gap separa los elementos contiguos con 24px. */
   gap: 24px;
+  /* margin separa el elemento de sus vecinos con 5px 27px. */
   margin: 5px 27px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 .levelbox.reverse,
+/* Aplica estilos a «.reverse .split». */
 .reverse .split {
+  /* flex-direction elige el eje del contenedor con row-reverse. */
   flex-direction: row-reverse;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.rail». */
 .rail {
+  /* border-radius redondea las esquinas con 16px. */
   border-radius: 16px;
+  /* background define el fondo con #48475e. */
   background: #48475e;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 9px. */
   gap: 9px;
+  /* padding separa el contenido del borde interior con 13px 16px. */
   padding: 13px 16px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.rail div». */
 .rail div {
+  /* min-height fija la altura mínima con 85px. */
   min-height: 85px;
+  /* flex controla cuánto puede crecer o encogerse con 1. */
   flex: 1;
+  /* width determina el ancho con 20px. */
   width: 20px;
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* background define el fondo con var(- -dk). */
   background: var(--dk);
+  /* overflow controla el contenido que rebasa la caja con hidden. */
   overflow: hidden;
+  /* border-radius redondea las esquinas con 18px. */
   border-radius: 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.rail i». */
 .rail i {
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* bottom ajusta bottom con 0. */
   bottom: 0;
+  /* background define el fondo con currentColor. */
   background: currentColor;
+  /* left ajusta left con 0. */
   left: 0;
+  /* border-radius redondea las esquinas con 15px. */
   border-radius: 15px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.reverse .rail». */
 .reverse .rail {
+  /* color fija el color del texto y de los iconos que lo heredan con #c4b7ff. */
   color: #c4b7ff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.split». */
 .split {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex controla cuánto puede crecer o encogerse con 1. */
   flex: 1;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* gap separa los elementos contiguos con 12px. */
   gap: 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.split .pose». */
 .split .pose {
+  /* width determina el ancho con 44%. */
   width: 44%;
+  /* padding separa el contenido del borde interior con 0. */
   padding: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.split .hand». */
 .split .hand {
+  /* height determina el alto con 198px. */
   height: 198px;
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.instructions». */
 .instructions {
+  /* flex controla cuánto puede crecer o encogerse con 1. */
   flex: 1;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.instructions h3». */
 .instructions h3 {
+  /* font-size escala los caracteres con 15px. */
   font-size: 15px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
   color: var(--tint);
+  /* margin-bottom ajusta margin-bottom con 2px. */
   margin-bottom: 2px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.instructions p». */
 .instructions p {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* line-height espacia las líneas de texto con 1.4. */
   line-height: 1.4;
+  /* color fija el color del texto y de los iconos que lo heredan con #e8e5f8. */
   color: #e8e5f8;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.instructions p + h3». */
 .instructions p + h3 {
+  /* margin-top ajusta margin-top con 11px. */
   margin-top: 11px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.democtrl». */
 .democtrl {
+  /* flex-wrap determina si los elementos pueden saltar de línea con wrap. */
   flex-wrap: wrap;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* padding separa el contenido del borde interior con 0 8px. */
   padding: 0 8px;
+  /* margin separa el elemento de sus vecinos con 17px 0. */
   margin: 17px 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.democtrl input». */
 .democtrl input {
+  /* accent-color ajusta accent-color con var(- -sun). */
   accent-color: var(--sun);
+  /* width determina el ancho con 27%. */
   width: 27%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.democtrl span». */
 .democtrl span {
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+  /* width determina el ancho con 97px. */
   width: 97px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.thirds». */
 .thirds {
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* grid-template-columns reparte las columnas de la cuadrícula con repeat(3, 1fr). */
   grid-template-columns: repeat(3, 1fr);
+  /* margin separa el elemento de sus vecinos con 18px 24px 12px. */
   margin: 18px 24px 12px;
+  /* background define el fondo con #41415275. */
   background: #41415275;
+  /* border dibuja o elimina el contorno con 1px solid #ffffff24. */
   border: 1px solid #ffffff24;
+  /* border-radius redondea las esquinas con 14px. */
   border-radius: 14px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.zone». */
 .zone {
+  /* height determina el alto con 160px. */
   height: 160px;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con column. */
   flex-direction: column;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con flex-end. */
   justify-content: flex-end;
+  /* gap separa los elementos contiguos con 22px. */
   gap: 22px;
+  /* padding separa el contenido del borde interior con 10px 3px 13px. */
   padding: 10px 3px 13px;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* color fija el color del texto y de los iconos que lo heredan con #f3eeff. */
   color: #f3eeff;
+  /* text-align alinea el contenido de texto con center. */
   text-align: center;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.zone > svg». */
 .zone > svg {
+  /* width determina el ancho con 42px. */
   width: 42px;
+  /* height determina el alto con 42px. */
   height: 42px;
+  /* color fija el color del texto y de los iconos que lo heredan con #b7a8fc. */
   color: #b7a8fc;
+  /* margin-bottom ajusta margin-bottom con 6px. */
   margin-bottom: 6px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.zone:nth-child(2)». */
 .zone:nth-child(2) {
+  /* border-left ajusta border-left con 1px dashed #ffffff66. */
   border-left: 1px dashed #ffffff66;
+  /* border-right ajusta border-right con 1px dashed #ffffff66. */
   border-right: 1px dashed #ffffff66;
+  /* background define el fondo con #bba9ff10. */
   background: #bba9ff10;
+  /* color fija el color del texto y de los iconos que lo heredan con #b9fdd6. */
   color: #b9fdd6;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.marker». */
 .marker {
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* top ajusta top con 8px. */
   top: 8px;
+  /* height determina el alto con 113px. */
   height: 113px;
+  /* width determina el ancho con 95px. */
   width: 95px;
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* place-items ajusta place-items con center. */
   place-items: center;
+  /* transition suaviza cambios entre estados visuales con transform 0.47s ease-in-out. */
   transition: transform 0.47s ease-in-out;
+  /* pointer-events decide si el puntero puede interactuar con esta capa con none. */
   pointer-events: none;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.marker i». */
 .marker i {
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* bottom ajusta bottom con 15%. */
   bottom: 15%;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* font-weight define el grosor de las letras con 700. */
   font-weight: 700;
+  /* font-style ajusta font-style con normal. */
   font-style: normal;
+  /* color fija el color del texto y de los iconos que lo heredan con #292636. */
   color: #292636;
+  /* background define el fondo con #fddd37. */
   background: #fddd37;
+  /* width determina el ancho con 31px. */
   width: 31px;
+  /* height determina el alto con 31px. */
   height: 31px;
+  /* line-height espacia las líneas de texto con 31px. */
   line-height: 31px;
+  /* border-radius redondea las esquinas con 50%. */
   border-radius: 50%;
+  /* Continúa el selector o los valores de la regla de estilo .marker i. */
   box-shadow:
+    /* Continúa el selector o los valores de la regla de estilo .marker i. */
     0 0 0 3px #242430,
+    /* Continúa el selector o los valores de la regla de estilo .marker i. */
     0 0 0 6px #80ecb2;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.r .marker i». */
 .r .marker i {
+  /* background define el fondo con #8ed9fa. */
   background: #8ed9fa;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.marker.away i». */
 .marker.away i {
+  /* box-shadow define la sombra con 0 0 0 3px #242430. */
   box-shadow: 0 0 0 3px #242430;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.marker .hand». */
 .marker .hand {
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+  /* width determina el ancho con 116px. */
   width: 116px;
+  /* height determina el alto con 105px. */
   height: 105px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.holdV». */
 .holdV {
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* top ajusta top con 4px. */
   top: 4px;
+  /* right ajusta right con 8px. */
   right: 8px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+  /* font-size escala los caracteres con 11px. */
   font-size: 11px;
+  /* text-align alinea el contenido de texto con center. */
   text-align: center;
+  /* pointer-events decide si el puntero puede interactuar con esta capa con none. */
   pointer-events: none;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.holdV .hand». */
 .holdV .hand {
+  /* width determina el ancho con 45px. */
   width: 45px;
+  /* height determina el alto con 50px. */
   height: 50px;
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapDemo». */
 .mapDemo {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* gap separa los elementos contiguos con 19px. */
   gap: 19px;
+  /* text-align alinea el contenido de texto con center. */
   text-align: center;
+  /* margin separa el elemento de sus vecinos con 10px 12px 17px. */
   margin: 10px 12px 17px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapDemo > div». */
 .mapDemo > div {
+  /* width determina el ancho con 38%. */
   width: 38%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapFrame». */
 .mapFrame {
+  /* margin-top ajusta margin-top con 9px. */
   margin-top: 9px;
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* border-radius redondea las esquinas con 13px. */
   border-radius: 13px;
+  /* border dibuja o elimina el contorno con 2px dashed #b7a7ff8a. */
   border: 2px dashed #b7a7ff8a;
+  /* height determina el alto con 150px. */
   height: 150px;
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* overflow controla el contenido que rebasa la caja con hidden. */
   overflow: hidden;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con flex-end. */
   justify-content: flex-end;
+  /* background define el fondo con #af9ffa0a. */
   background: #af9ffa0a;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapFrame .hand». */
 .mapFrame .hand {
+  /* height determina el alto con 110px. */
   height: 110px;
+  /* width determina el ancho con 55%. */
   width: 55%;
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.monitor». */
 .monitor {
+  /* border dibuja o elimina el contorno con 2px solid #9089b7. */
   border: 2px solid #9089b7;
+  /* background define el fondo con #41415299. */
   background: #41415299;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.monitor svg». */
 .monitor svg {
+  /* width determina el ancho con 37px. */
   width: 37px;
+  /* height determina el alto con 37px. */
   height: 37px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+  /* fill colorea el interior de una figura con #444152. */
   fill: #444152;
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* left ajusta left con 65%. */
   left: 65%;
+  /* top ajusta top con 30%. */
   top: 30%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.monitor.m0 svg». */
 .monitor.m0 svg {
+  /* left ajusta left con 20%. */
   left: 20%;
+  /* top ajusta top con 60%. */
   top: 60%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.monitor .line». */
 .monitor .line {
+  /* width determina el ancho con 90%. */
   width: 90%;
+  /* height determina el alto con 90%. */
   height: 90%;
+  /* fill colorea el interior de una figura con none. */
   fill: none;
+  /* top ajusta top con 5%. */
   top: 5%;
+  /* left ajusta left con 1%. */
   left: 1%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.m2 svg:last-child». */
 .m2 svg:last-child {
+  /* top ajusta top con 24%. */
   top: 24%;
+  /* left ajusta left con 70%. */
   left: 70%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapDemo + p». */
 .mapDemo + p {
+  /* margin-bottom ajusta margin-bottom con 17px. */
   margin-bottom: 17px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.deck». */
 .deck {
+  /* padding separa el contenido del borde interior con 16px 21px. */
   padding: 16px 21px;
+  /* max-width limita el ancho con 760px. */
   max-width: 760px;
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* margin separa el elemento de sus vecinos con auto. */
   margin: auto;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.preview». */
 .preview {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con space-between. */
   justify-content: space-between;
+  /* border-radius redondea las esquinas con 12px. */
   border-radius: 12px;
+  /* background define el fondo con #191922. */
   background: #191922;
+  /* border dibuja o elimina el contorno con 1px solid #776aaf. */
   border: 1px solid #776aaf;
+  /* padding separa el contenido del borde interior con 7px 10px 7px 17px. */
   padding: 7px 10px 7px 17px;
+  /* gap separa los elementos contiguos con 12px. */
   gap: 12px;
+  /* margin-bottom ajusta margin-bottom con 14px. */
   margin-bottom: 14px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.preview button». */
 .preview button {
+  /* font-size escala los caracteres con 13px. */
   font-size: 13px;
+  /* color fija el color del texto y de los iconos que lo heredan con #c5b8ff. */
   color: #c5b8ff;
+  /* padding separa el contenido del borde interior con 8px. */
   padding: 8px;
+  /* white-space controla espacios y saltos de línea con nowrap. */
   white-space: nowrap;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#sample». */
 #sample {
+  /* white-space controla espacios y saltos de línea con pre-wrap. */
   white-space: pre-wrap;
+  /* overflow-wrap ajusta overflow-wrap con anywhere. */
   overflow-wrap: anywhere;
+  /* max-height limita el alto con 48px. */
   max-height: 48px;
+  /* overflow controla el contenido que rebasa la caja con auto. */
   overflow: auto;
+  /* line-height espacia las líneas de texto con 24px. */
   line-height: 24px;
+  /* font-size escala los caracteres con 18px. */
   font-size: 18px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* sample ajusta sample con after,. */
 #sample:after,
+/* Aplica estilos a «.editline:after». */
 .editline:after {
+  /* content ajusta content con ''. */
   content: '';
+  /* display elige cómo distribuir u ocultar el elemento con inline-block. */
   display: inline-block;
+  /* width determina el ancho con 2px. */
   width: 2px;
+  /* height determina el alto con 19px. */
   height: 19px;
+  /* background define el fondo con var(- -sun). */
   background: var(--sun);
+  /* vertical-align ajusta vertical-align con middle. */
   vertical-align: middle;
+  /* margin-left ajusta margin-left con 1px. */
   margin-left: 1px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.row». */
 .row {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* gap separa los elementos contiguos con 6px. */
   gap: 6px;
+  /* margin-bottom ajusta margin-bottom con 6px. */
   margin-bottom: 6px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.row button». */
 .row button {
+  /* flex controla cuánto puede crecer o encogerse con 1. */
   flex: 1;
+  /* min-width impone un ancho mínimo con 0. */
   min-width: 0;
+  /* padding separa el contenido del borde interior con 11px 0. */
   padding: 11px 0;
+  /* background define el fondo con #53536a. */
   background: #53536a;
+  /* font-size escala los caracteres con 16px. */
   font-size: 16px;
+  /* border dibuja o elimina el contorno con 1px solid var(- -line). */
   border: 1px solid var(--line);
+  /* border-radius redondea las esquinas con 9px. */
   border-radius: 9px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.row .special». */
 .row .special {
+  /* flex controla cuánto puede crecer o encogerse con 1.6. */
   flex: 1.6;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* background define el fondo con #414152. */
   background: #414152;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.row .space». */
 .row .space {
+  /* flex controla cuánto puede crecer o encogerse con 4.5. */
   flex: 4.5;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* button ajusta button con hover,. */
 .row button:hover,
+/* Aplica estilos a «.row button.active». */
 .row button.active {
+  /* color fija el color del texto y de los iconos que lo heredan con #211c35. */
   color: #211c35;
+  /* background define el fondo con #b2a4ff. */
   background: #b2a4ff;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.deck .inside». */
 .deck .inside {
+  /* margin-top ajusta margin-top con 13px. */
   margin-top: 13px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.desktop». */
 .desktop {
+  /* width determina el ancho con 78%. */
   width: 78%;
+  /* height determina el alto con 216px. */
   height: 216px;
+  /* background define el fondo con #38374b. */
   background: #38374b;
+  /* margin separa el elemento de sus vecinos con 0 auto. */
   margin: 0 auto;
+  /* border-radius redondea las esquinas con 12px. */
   border-radius: 12px;
+  /* border dibuja o elimina el contorno con 2px solid #87819b. */
   border: 2px solid #87819b;
+  /* position establece cómo se posiciona el elemento con relative. */
   position: relative;
+  /* overflow controla el contenido que rebasa la caja con hidden. */
   overflow: hidden;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.editline». */
 .editline {
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* top ajusta top con 15%. */
   top: 15%;
+  /* left ajusta left con 9%. */
   left: 9%;
+  /* color fija el color del texto y de los iconos que lo heredan con #d7d4e9. */
   color: #d7d4e9;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.f1 .editline». */
 .f1 .editline {
+  /* top ajusta top con 73%. */
   top: 73%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floatkeys». */
 .floatkeys {
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* height determina el alto con 49%. */
   height: 49%;
+  /* background define el fondo con #9890d666. */
   background: #9890d666;
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* grid-template-columns reparte las columnas de la cuadrícula con repeat(10, 1fr). */
   grid-template-columns: repeat(10, 1fr);
+  /* gap separa los elementos contiguos con 4px. */
   gap: 4px;
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* bottom ajusta bottom con 0. */
   bottom: 0;
+  /* padding separa el contenido del borde interior con 12px. */
   padding: 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floatkeys i». */
 .floatkeys i {
+  /* background define el fondo con #d4cdf877. */
   background: #d4cdf877;
+  /* border-radius redondea las esquinas con 5px. */
   border-radius: 5px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.floatkeys i:nth-child(26)». */
 .floatkeys i:nth-child(26) {
+  /* grid-column indica qué columnas ocupa con span 2. */
   grid-column: span 2;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.f1 .floatkeys». */
 .f1 .floatkeys {
+  /* top ajusta top con 0. */
   top: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.handle». */
 .handle {
+  /* position establece cómo se posiciona el elemento con absolute. */
   position: absolute;
+  /* bottom ajusta bottom con 0. */
   bottom: 0;
+  /* padding separa el contenido del borde interior con 6px 26px. */
   padding: 6px 26px;
+  /* background define el fondo con #b8aafa88. */
   background: #b8aafa88;
+  /* left ajusta left con 50%. */
   left: 50%;
+  /* transform traslada, gira o escala el elemento con translateX(-50%). */
   transform: translateX(-50%);
+  /* border-radius redondea las esquinas con 14px 14px 0 0. */
   border-radius: 14px 14px 0 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.shorts». */
 .shorts {
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* gap separa los elementos contiguos con 6px. */
   gap: 6px;
+  /* padding separa el contenido del borde interior con 14px 6%. */
   padding: 14px 6%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.shorts button». */
 .shorts button {
+  /* justify-content distribuye el espacio entre los elementos con flex-start. */
   justify-content: flex-start;
+  /* background define el fondo con #41415290. */
   background: #41415290;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.shorts button:hover». */
 .shorts button:hover {
+  /* background define el fondo con #68687d. */
   background: #68687d;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.shorts .kbd». */
 .shorts .kbd {
+  /* margin-left ajusta margin-left con auto. */
   margin-left: auto;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.keypair b». */
 .keypair b {
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+  /* margin separa el elemento de sus vecinos con 0 5px. */
   margin: 0 5px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home». */
 .home {
+  /* padding separa el contenido del borde interior con 4%. */
   padding: 4%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home p». */
 .home p {
+  /* margin separa el elemento de sus vecinos con 10px 0. */
   margin: 10px 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section». */
 .home section {
+  /* display elige cómo distribuir u ocultar el elemento con grid. */
   display: grid;
+  /* gap separa los elementos contiguos con 18px. */
   gap: 18px;
+  /* grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. */
   grid-template-columns: 1fr 1fr;
+  /* margin separa el elemento de sus vecinos con 25px auto. */
   margin: 25px auto;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section div». */
 .home section div {
+  /* border-radius redondea las esquinas con 15px. */
   border-radius: 15px;
+  /* background define el fondo con #353446. */
   background: #353446;
+  /* border dibuja o elimina el contorno con 1px solid var(- -line). */
   border: 1px solid var(--line);
+  /* padding separa el contenido del borde interior con 16px. */
   padding: 16px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home h2». */
 .home h2 {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* gap separa los elementos contiguos con 10px. */
   gap: 10px;
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -tint). */
   color: var(--tint);
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* font-size escala los caracteres con 19px. */
   font-size: 19px;
+  /* padding separa el contenido del borde interior con 5px 12px. */
   padding: 5px 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section button». */
 .home section button {
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* justify-content distribuye el espacio entre los elementos con space-between. */
   justify-content: space-between;
+  /* padding separa el contenido del borde interior con 9px 12px. */
   padding: 9px 12px;
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section button svg». */
 .home section button svg {
+  /* width determina el ancho con 16px. */
   width: 16px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
-/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: */
-/* 801px). */
+/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: 801px). */
 @media (max-height: 730px) and (min-width: 801px) {
+  /* Aplica estilos a «.detail .pose». */
   .detail .pose {
+    /* padding-bottom ajusta padding-bottom con 9px. */
     padding-bottom: 9px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.detail .hand». */
   .detail .hand {
+    /* height determina el alto con 130px. */
     height: 130px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.detail .marker .hand». */
   .detail .marker .hand {
+    /* height determina el alto con 100px. */
     height: 100px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.detail .holdV .hand». */
   .detail .holdV .hand {
+    /* height determina el alto con 45px. */
     height: 45px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .cycle,
+  /* Aplica estilos a «.democtrl». */
   .democtrl {
+    /* margin separa el elemento de sus vecinos con 7px 0. */
     margin: 7px 0;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.split .hand». */
   .split .hand {
+    /* height determina el alto con 180px. */
     height: 180px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.detail .inside.guide». */
   .detail .inside.guide {
+    /* margin separa el elemento de sus vecinos con 6px 0 12px. */
     margin: 6px 0 12px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.thirds». */
   .thirds {
+    /* margin separa el elemento de sus vecinos con 10px 19px. */
     margin: 10px 19px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.row button». */
   .row button {
+    /* padding separa el contenido del borde interior con 9px 0. */
     padding: 9px 0;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapFrame .hand». */
   .mapFrame .hand {
+    /* height determina el alto con 110px. */
     height: 110px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media (max-width: 680px). */
 @media (max-width: 680px) {
+  /* Aplica estilos a «.cycle». */
   .cycle {
+    /* gap separa los elementos contiguos con 4px. */
     gap: 4px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.cycle button». */
   .cycle button {
+    /* font-size escala los caracteres con 12px. */
     font-size: 12px;
+    /* gap separa los elementos contiguos con 3px. */
     gap: 3px;
+    /* padding separa el contenido del borde interior con 7px. */
     padding: 7px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.cycle svg». */
   .cycle svg {
+    /* display elige cómo distribuir u ocultar el elemento con none. */
     display: none;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .levelbox,
+  /* Aplica estilos a «.split». */
   .split {
+    /* gap separa los elementos contiguos con 9px. */
     gap: 9px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.levelbox». */
   .levelbox {
+    /* margin separa el elemento de sus vecinos con 4px 10px. */
     margin: 4px 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.split». */
   .split {
+    /* flex-direction elige el eje del contenedor con column !important. */
     flex-direction: column !important;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.split .pose». */
   .split .pose {
+    /* width determina el ancho con 100%. */
     width: 100%;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.split .hand». */
   .split .hand {
+    /* height determina el alto con 115px. */
     height: 115px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.rail». */
   .rail {
+    /* padding separa el contenido del borde interior con 10px. */
     padding: 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.instructions p». */
   .instructions p {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.democtrl». */
   .democtrl {
+    /* gap separa los elementos contiguos con 6px. */
     gap: 6px;
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.democtrl input». */
   .democtrl input {
+    /* width determina el ancho con 48%. */
     width: 48%;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.thirds». */
   .thirds {
+    /* margin separa el elemento de sus vecinos con 13px 6px. */
     margin: 13px 6px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.zone». */
   .zone {
+    /* font-size escala los caracteres con 12px. */
     font-size: 12px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.holdV». */
   .holdV {
+    /* right ajusta right con 0. */
     right: 0;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.holdV .hand». */
   .holdV .hand {
+    /* height determina el alto con 32px. */
     height: 32px;
+    /* width determina el ancho con 32px. */
     width: 32px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.marker .hand». */
   .marker .hand {
+    /* width determina el ancho con 92px. */
     width: 92px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.deck». */
   .deck {
+    /* padding separa el contenido del borde interior con 12px 6px. */
     padding: 12px 6px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.row». */
   .row {
+    /* gap separa los elementos contiguos con 3px. */
     gap: 3px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.row button». */
   .row button {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+    /* border-radius redondea las esquinas con 6px. */
     border-radius: 6px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.row .special». */
   .row .special {
+    /* font-size escala los caracteres con 11px. */
     font-size: 11px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.shorts .kbd». */
   .shorts .kbd {
+    /* display elige cómo distribuir u ocultar el elemento con none. */
     display: none;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.shorts». */
   .shorts {
+    /* padding separa el contenido del borde interior con 6px. */
     padding: 6px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.shorts button». */
   .shorts button {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home section». */
   .home section {
+    /* grid-template-columns reparte las columnas de la cuadrícula con 1fr. */
     grid-template-columns: 1fr;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose label». */
   .pose label {
+    /* font-size escala los caracteres con 14px. */
     font-size: 14px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.detail .pose p». */
   .detail .pose p {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.tabs». */
   .tabs {
+    /* gap separa los elementos contiguos con 0. */
     gap: 0;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.tabs button». */
   .tabs button {
+    /* font-size escala los caracteres con 12px. */
     font-size: 12px;
+    /* padding separa el contenido del borde interior con 7px. */
     padding: 7px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapDemo». */
   .mapDemo {
+    /* gap separa los elementos contiguos con 8px. */
     gap: 8px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapFrame». */
   .mapFrame {
+    /* height determina el alto con 105px. */
     height: 105px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapFrame .hand». */
   .mapFrame .hand {
+    /* height determina el alto con 80px. */
     height: 80px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapDemo .small». */
   .mapDemo .small {
+    /* font-size escala los caracteres con 9px. */
     font-size: 9px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mapDemo .monitor svg:last-child». */
   .mapDemo .monitor svg:last-child {
+    /* width determina el ancho con 23px. */
     width: 23px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mark». */
 .mark {
+  /* display elige cómo distribuir u ocultar el elemento con block. */
   display: block;
+  /* width determina el ancho con 37px. */
   width: 37px;
+  /* height determina el alto con 37px. */
   height: 37px;
+  /* Usa la imagen de Logo.png como fondo de este elemento. */
   background: url("Logo.png") center/contain no-repeat;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Continúa el selector o los valores de la regla de estilo . */
 .tools button.gold,
+/* Aplica estilos a «.hiddenHelp». */
 .hiddenHelp {
+  /* color fija el color del texto y de los iconos que lo heredan con var(- -sun). */
   color: var(--sun);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.hiddenHelp». */
 .hiddenHelp {
+  /* font-size escala los caracteres con 14px. */
   font-size: 14px;
+  /* justify-content distribuye el espacio entre los elementos con flex-start. */
   justify-content: flex-start;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.visual». */
 .visual {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+  /* justify-content distribuye el espacio entre los elementos con center. */
   justify-content: center;
+  /* width determina el ancho con 100%. */
   width: 100%;
+  /* gap separa los elementos contiguos con 6px. */
   gap: 6px;
+  /* margin separa el elemento de sus vecinos con 8px 0 13px. */
   margin: 8px 0 13px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.visual .hand». */
 .visual .hand {
+  /* width determina el ancho con 42%. */
   width: 42%;
+  /* max-width limita el ancho con 165px. */
   max-width: 165px;
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+  /* height determina el alto con 156px. */
   height: 156px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.visual .hand:only-child». */
 .visual .hand:only-child {
+  /* width determina el ancho con 82%. */
   width: 82%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.photo». */
 .photo {
+  /* width determina el ancho con 52%. */
   width: 52%;
+  /* aspect-ratio ajusta aspect-ratio con 1. */
   aspect-ratio: 1;
+  /* max-width limita el ancho con 180px. */
   max-width: 180px;
+  /* display elige cómo distribuir u ocultar el elemento con block. */
   display: block;
+  /* border-radius redondea las esquinas con 18px. */
   border-radius: 18px;
+  /* background define el fondo con center / cover. */
   background: center / cover;
+  /* box-shadow define la sombra con 0 0 0 1px #ffffff25. */
   box-shadow: 0 0 0 1px #ffffff25;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.reflected». */
 .reflected {
+  /* transform traslada, gira o escala el elemento con scaleX(-1). */
   transform: scaleX(-1);
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.split #gap». */
 .split #gap {
+  /* display elige cómo distribuir u ocultar el elemento con flex. */
   display: flex;
+  /* flex-direction elige el eje del contenedor con row. */
   flex-direction: row;
+  /* align-items alinea los hijos en el eje transversal con center. */
   align-items: center;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#gap .photo». */
 #gap .photo {
+  /* width determina el ancho con 42%. */
   width: 42%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «#gap .hand». */
 #gap .hand {
+  /* width determina el ancho con 58%. */
   width: 58%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home .art». */
 .home .art {
+  /* height determina el alto con 36px. */
   height: 36px;
+  /* width determina el ancho con 40px. */
   width: 40px;
+  /* stroke-width ajusta stroke-width con 3.8. */
   stroke-width: 3.8;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section». */
 .home section {
+  /* margin separa el elemento de sus vecinos con 12px auto. */
   margin: 12px auto;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section div». */
 .home section div {
+  /* padding separa el contenido del borde interior con 8px 13px. */
   padding: 8px 13px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home section button». */
 .home section button {
+  /* padding separa el contenido del borde interior con 6px 12px. */
   padding: 6px 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home». */
 .home {
+  /* padding separa el contenido del borde interior con 2% 5%. */
   padding: 2% 5%;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home h2». */
 .home h2 {
+  /* margin-bottom ajusta margin-bottom con 4px. */
   margin-bottom: 4px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.home > p:last-child». */
 .home > p:last-child {
+  /* font-size escala los caracteres con 12px. */
   font-size: 12px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.mapDemo svg.hand». */
 .mapDemo svg.hand {
+  /* width determina el ancho con 55%. */
   width: 55%;
+  /* margin separa el elemento de sus vecinos con 0. */
   margin: 0;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub button». */
 .sub button {
+  /* padding-left ajusta padding-left con 16px. */
   padding-left: 16px;
+  /* padding-right ajusta padding-right con 3px. */
   padding-right: 3px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.sub». */
 .sub {
+  /* margin-left ajusta margin-left con 19px. */
   margin-left: 19px;
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media (max-width: 920px). */
 @media (max-width: 920px) {
+  /* Aplica estilos a «.tools». */
   .tools {
+    /* gap separa los elementos contiguos con 4px. */
     gap: 4px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.main». */
   .main {
+    /* grid-template-columns reparte las columnas de la cuadrícula con 193px minmax(0, 1fr). */
     grid-template-columns: 193px minmax(0, 1fr);
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «article». */
   article {
+    /* padding separa el contenido del borde interior con 17px 18px. */
     padding: 17px 18px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.visual .hand». */
   .visual .hand {
+    /* height determina el alto con 127px. */
     height: 127px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.pose». */
   .pose {
+    /* padding-inline ajusta padding-inline con 12px. */
     padding-inline: 12px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.sideEnd». */
   .sideEnd {
+    /* padding-top ajusta padding-top con 10px. */
     padding-top: 10px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .mode,
+  /* Aplica estilos a «.sub button». */
   .sub button {
+    /* padding-block ajusta padding-block con 8px. */
     padding-block: 8px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home section». */
   .home section {
+    /* gap separa los elementos contiguos con 8px. */
     gap: 8px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media (max-width: 800px). */
 @media (max-width: 800px) {
+  /* Aplica estilos a «.main». */
   .main {
+    /* display elige cómo distribuir u ocultar el elemento con block. */
     display: block;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «aside». */
   aside {
+    /* flex-wrap determina si los elementos pueden saltar de línea con wrap. */
     flex-wrap: wrap;
+    /* padding separa el contenido del borde interior con 5px. */
     padding: 5px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Continúa el selector o los valores de la regla de estilo . */
   .mode,
+  /* Aplica estilos a «.hiddenHelp». */
   .hiddenHelp {
+    /* padding separa el contenido del borde interior con 7px. */
     padding: 7px;
+    /* gap separa los elementos contiguos con 6px. */
     gap: 6px;
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home section». */
   .home section {
+    /* grid-template-columns reparte las columnas de la cuadrícula con 1fr 1fr. */
     grid-template-columns: 1fr 1fr;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.tools button». */
   .tools button {
+    /* padding separa el contenido del borde interior con 8px 9px. */
     padding: 8px 9px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.hand». */
   .hand {
+    /* height determina el alto con 130px. */
     height: 130px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.hiddenHelp». */
   .hiddenHelp {
+    /* white-space controla espacios y saltos de línea con nowrap. */
     white-space: nowrap;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.stage». */
   .stage {
+    /* min-height fija la altura mínima con 251px. */
     min-height: 251px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.step div». */
   .step div {
+    /* display elige cómo distribuir u ocultar el elemento con none. */
     display: none;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
 /* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px). */
 @media (max-height: 730px) {
+  /* Aplica estilos a «.visual». */
   .visual {
+    /* margin separa el elemento de sus vecinos con 4px 0 8px. */
     margin: 4px 0 8px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.visual .hand». */
   .visual .hand {
+    /* height determina el alto con 139px. */
     height: 139px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.photo». */
   .photo {
+    /* max-width limita el ancho con 153px. */
     max-width: 153px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home section». */
   .home section {
+    /* gap separa los elementos contiguos con 11px. */
     gap: 11px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home section button». */
   .home section button {
+    /* padding-block ajusta padding-block con 5px. */
     padding-block: 5px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.sideEnd». */
   .sideEnd {
+    /* font-size escala los caracteres con 12px. */
     font-size: 12px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.mode». */
   .mode {
+    /* padding separa el contenido del borde interior con 10px 12px. */
     padding: 10px 12px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home > p». */
   .home > p {
+    /* font-size escala los caracteres con 13px. */
     font-size: 13px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+  /* Aplica estilos a «.home h1». */
   .home h1 {
+    /* font-size escala los caracteres con 26px. */
     font-size: 26px;
+  /* Termina la regla de estilo iniciada en el bloque anterior. */
   }
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-m». */
 .ref-m {
+  /* Usa la imagen de guide/m.jpg como fondo de este elemento. */
   background-image: url("guide/m.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-d». */
 .ref-d {
+  /* Usa la imagen de guide/d.jpg como fondo de este elemento. */
   background-image: url("guide/d.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-v». */
 .ref-v {
+  /* Usa la imagen de guide/v.jpg como fondo de este elemento. */
   background-image: url("guide/v.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-t». */
 .ref-t {
+  /* Usa la imagen de guide/t.jpg como fondo de este elemento. */
   background-image: url("guide/t.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-p». */
 .ref-p {
+  /* Usa la imagen de guide/p.jpg como fondo de este elemento. */
   background-image: url("guide/p.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-palm». */
 .ref-palm {
+  /* Usa la imagen de guide/palm.jpg como fondo de este elemento. */
   background-image: url("guide/palm.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-fist». */
 .ref-fist {
+  /* Usa la imagen de guide/fist.jpg como fondo de este elemento. */
   background-image: url("guide/fist.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }
+/* Aplica estilos a «.ref-level». */
 .ref-level {
+  /* Usa la imagen de guide/level.jpg como fondo de este elemento. */
   background-image: url("guide/level.jpg");
+/* Termina la regla de estilo iniciada en el bloque anterior. */
 }

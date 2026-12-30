@@ -1,42 +1,84 @@
+# Instala absl-py con la versión exacta 2.5.1.
 absl-py==2.5.1
+# Instala attrs con la versión exacta 26.1.0.
 attrs==26.1.0
+# Instala bottle con la versión exacta 0.13.5.
 bottle==0.13.5
+# Instala cffi con la versión exacta 2.1.1.
 cffi==2.1.1
+# Instala clr-loader con la versión exacta 0.3.1.
 clr-loader==0.3.1
+# Instala comtypes con la versión exacta 1.5.1.
 comtypes==1.5.1
+# Instala contourpy con la versión exacta 1.3.3.
 contourpy==1.3.3
+# Instala cryptography con la versión exacta 51.0.1.
 cryptography==51.0.1
+# Instala cycler con la versión exacta 0.12.1.
 cycler==0.12.1
+# Instala flatbuffers con la versión exacta 26.12.11.
 flatbuffers==26.12.11
+# Instala fonttools con la versión exacta 4.69.1.
 fonttools==4.69.1
+# Instala kiwisolver con la versión exacta 1.5.1.
 kiwisolver==1.5.1
+# Instala matplotlib con la versión exacta 3.11.2.
 matplotlib==3.11.2
+# Instala mediapipe con la versión exacta 0.10.21.
 mediapipe==0.10.21
+# Instala numpy con la versión exacta 1.26.4.
 numpy==1.26.4
+# Instala opencv-contrib-python con la versión exacta 4.11.0.86.
 opencv-contrib-python==4.11.0.86
+# Instala packaging con la versión exacta 26.4.
 packaging==26.4
+# Instala pillow con la versión exacta 13.0.0.
 pillow==13.0.0
+# Instala protobuf con la versión exacta 4.25.9.
 protobuf==4.25.9
+# Instala proxy-tools con la versión exacta 0.1.0.
 proxy-tools==0.1.0
+# Instala psutil con la versión exacta 7.2.2.
 psutil==7.2.2
+# Instala pycaw con la versión exacta 20260927.
 pycaw==20260927
+# Instala pycparser con la versión exacta 3.12.
 pycparser==3.12
+# Instala pyparsing con la versión exacta 3.3.4.
 pyparsing==3.3.4
+# Instala pypiwin32 con la versión exacta 223.
 pypiwin32==223
+# Instala pyserial con la versión exacta 3.5.
 pyserial==3.5
+# Instala python-dateutil con la versión exacta 4.0.0.
 python-dateutil==4.0.0
+# Instala pythonnet con la versión exacta 3.2.1.
 pythonnet==3.2.1
+# Instala pywebview con la versión exacta 6.2.1.
 pywebview==6.2.1
+# Instala pywin32 con la versión exacta 312.
 pywin32==312
+# Instala screen-brightness-control con la versión exacta 0.27.2.
 screen-brightness-control==0.27.2
+# Instala sentencepiece con la versión exacta 0.2.3.
 sentencepiece==0.2.3
+# Instala sounddevice con la versión exacta 0.5.6.
 sounddevice==0.5.6
+# Instala typing-extensions con la versión exacta 4.16.0.
 typing-extensions==4.16.0
+# Instala tzdata con la versión exacta 2026.6.
 tzdata==2026.6
+# Instala winrt-runtime con la versión exacta 4.2.1.
 winrt-runtime==4.2.1
+# Instala winrt-windows-foundation con la versión exacta 4!10.0.28000.3231.
 winrt-windows-foundation==4!10.0.28000.3231
+# Instala winrt-windows-foundation-collections con la versión exacta 4!10.0.28000.3231.
 winrt-windows-foundation-collections==4!10.0.28000.3231
+# Instala winrt-windows-media con la versión exacta 4!10.0.28000.3231.
 winrt-windows-media==4!10.0.28000.3231
+# Instala winrt-windows-media-control con la versión exacta 4!10.0.28000.3231.
 winrt-windows-media-control==4!10.0.28000.3231
+# Instala winrt-windows-storage-streams con la versión exacta 4!10.0.28000.3231.
 winrt-windows-storage-streams==4!10.0.28000.3231
+# Instala wmi con la versión exacta 1.5.1.
 wmi==1.5.1

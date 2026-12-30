@@ -1,2 +1,4 @@
+# Carga también las dependencias de requirements-runtime.txt.
 -r requirements-runtime.txt
+# Instala pyinstaller respetando >=6.11,<7.
 pyinstaller>=6.11,<7

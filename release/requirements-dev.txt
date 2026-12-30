@@ -1,2 +1,4 @@
+# Carga también las dependencias de requirements-runtime.txt.
 -r requirements-runtime.txt
+# Instala pywebview respetando >=6,<7.
 pywebview>=6,<7

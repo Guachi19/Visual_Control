@@ -1,5 +1,7 @@
+# Documentación original de __init__.py.
 """Interfaz de escritorio y contratos de integración de Visual Control."""
 
+# Importa Path desde pathlib.
 from pathlib import Path
 
 # La versión del programa se reutiliza al nombrar los artefactos de Windows.
