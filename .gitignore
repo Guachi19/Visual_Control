@@ -1,17 +1,32 @@
+# Evita que Git añada por defecto «.venv/» y su contenido.
 .venv/
+# Evita que Git añada por defecto «__pycache__/» y su contenido.
 __pycache__/
+# Evita que Git añada por defecto «*.py[cod]».
 *.py[cod]
+# Evita que Git añada por defecto «.pytest_cache/» y su contenido.
 .pytest_cache/
+# Evita que Git añada por defecto «.coverage».
 .coverage
+# Evita que Git añada por defecto «build/» y su contenido.
 build/
+# Evita que Git añada por defecto «dist/» y su contenido.
 dist/
+# Evita que Git añada por defecto «*.egg-info/» y su contenido.
 *.egg-info/
 
 # Datasets externos y salidas de entrenamiento locales (no publicar imágenes)
+# Evita que Git añada por defecto «LSC70/» y su contenido.
 LSC70/
+# Evita que Git añada por defecto «LSC70AN/» y su contenido.
 LSC70AN/
+# Evita que Git añada por defecto «LSC70ANH/» y su contenido.
 LSC70ANH/
+# Evita que Git añada por defecto «LSC70W/» y su contenido.
 LSC70W/
+# Evita que Git añada por defecto «training/datasets/raw/» y su contenido.
 training/datasets/raw/
+# Evita que Git añada por defecto «training/datasets/processed/» y su contenido.
 training/datasets/processed/
+# Evita que Git añada por defecto «training/runs/» y su contenido.
 training/runs/
