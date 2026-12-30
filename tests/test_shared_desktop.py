@@ -12,6 +12,7 @@ from application.live_gestures import hand_slots
 from tests.test_mouse_diagnostics import detection
 
 
+# Crea una muestra de cámara con posturas controladas.
 def frame(lp='palm',rp='palm',lx=.5,rx=.5,pinch=False):
     sample=detection(lp,rp)
     for slot,x in zip(hand_slots(),(lx,rx)):
@@ -24,21 +25,26 @@ def frame(lp='palm',rp='palm',lx=.5,rx=.5,pinch=False):
     return sample
 
 
+# Agrupa los casos que comprueban shared desktop.
 class DesktopTests(TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.engine=Engine(None)
         self.cfg=dict(DEFAULTS,hidden=True)
         self.mode='multimedia'
         self.now=0
 
+    # Avanza la simulación con una entrada controlada y recoge su efecto.
     def step(self,dt=.21,**opts):
         events=self.engine.step(frame(**opts),self.now,(1920,1080),self.cfg,self.mode)[1]
         self.now+=dt
         return events
 
+    # Simula mantener el contacto durante varios fotogramas.
     def hold(self,**opts):
         return self.step(**opts)+self.step(**opts)
 
+    # Comprueba el siguiente comportamiento. Un cambio por contacto con pérdida breve.
     def test_one_switch_per_contact_even_with_short_dropout(self):
         self.mode='mouse'
         self.assertEqual(self.hold(pinch=True),[('enter_media',)])
@@ -52,6 +58,7 @@ class DesktopTests(TestCase):
             self.assertEqual(self.hold(pinch=True),[])
         self.assertEqual(self.step()[0][0],'move')
 
+    # Comprueba el siguiente comportamiento. V y puño sin cambio accidental.
     def test_v_and_fist_cannot_trigger_the_switch(self):
         self.engine.media.select('arrows')
         for shape in ('v','fist'):
@@ -60,6 +67,7 @@ class DesktopTests(TestCase):
         self.assertEqual(self.hold(rp='v',pinch=True),[])
         self.assertEqual(self.hold(rp='v',pinch=True,lx=.85),[('navigate','app_right')])
 
+    # Comprueba el siguiente comportamiento. Liberación única al entrar a Flechas.
     def test_drag_ends_once_when_entering_hidden_arrows(self):
         self.engine.media.select('arrows')
         self.cfg.update(hidden=False,mouse_backend='ink')
@@ -71,6 +79,7 @@ class DesktopTests(TestCase):
         self.cfg['hidden']=False
         self.assertEqual(self.step()[0][0],'move')
 
+    # Comprueba el siguiente comportamiento. Teclado sin cambio de submodo al escribir.
     def test_keyboard_does_not_switch_while_typing(self):
         self.mode='keyboard'
         self.cfg['keyboard_open']=True
@@ -78,6 +87,7 @@ class DesktopTests(TestCase):
         self.cfg['keyboard_open']=False
         self.assertEqual(self.hold(pinch=True),[('enter_media',)])
 
+    # Comprueba el siguiente comportamiento. Reproducción sin mover el cursor.
     def test_player_tracks_seek_and_pause_without_mouse(self):
         self.engine.media.select('player')
         for args,name in [({'lx':.1},'prev'),({'lx':.8},'next'),({'rx':.1},'rewind'),({'rx':.9},'forward')]:
@@ -92,6 +102,7 @@ class DesktopTests(TestCase):
         self.assertEqual(self.hold(lp='fist',lx=.2),[])
         self.assertEqual(self.hold(lp='fist'),[])
 
+    # Comprueba el siguiente comportamiento. Retorno al mouse con ambas dominancias.
     def test_shortcut_returns_mouse_for_either_dominant_hand(self):
         for dominant in ('left','right'):
             for sub in ('arrows','player'):
@@ -107,6 +118,7 @@ class DesktopTests(TestCase):
                 self.step(.30)
                 self.assertEqual(self.step()[0][0],'move')
 
+    # Comprueba el siguiente comportamiento. Restauración del submodo y teclado oculto.
     def test_hidden_session_keyboard_and_submode_restore(self):
         for name in ('GlobalHotkeys','Announcer','Levels','edge','desktop_state','load_settings'):
             p=patch('app.bridge.'+name)
@@ -147,7 +159,9 @@ class DesktopTests(TestCase):
             self.assertFalse(s.last_windows)
 
 
+# Agrupa los casos que comprueban shared desktop.
 class PlayerTests(IsolatedAsyncioTestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.browser=Mock(source_app_user_model_id='Chrome')
         self.music=Mock(source_app_user_model_id='Spotify')
@@ -156,6 +170,7 @@ class PlayerTests(IsolatedAsyncioTestCase):
         mgr.get_sessions.return_value=[self.browser,self.music,self.browser]
         self.manager=Mock(request_async=AsyncMock(return_value=mgr))
 
+    # Comprueba el siguiente comportamiento. Control exclusivo del reproductor elegido.
     async def test_routes_only_to_chosen_player(self):
         self.music.try_skip_next_async=AsyncMock(return_value=True)
         self.assertEqual(await control_player(self.manager,'list',lambda:True),['Chrome','Spotify'])
@@ -165,6 +180,7 @@ class PlayerTests(IsolatedAsyncioTestCase):
         self.music.try_skip_next_async.assert_awaited_once()
         self.browser.try_skip_next_async.assert_not_called()
 
+    # Comprueba el siguiente comportamiento. Avance limitado por duración y capacidades.
     async def test_seek_respects_capability_and_duration(self):
         info=self.music.get_playback_info.return_value
         info.playback_status=5

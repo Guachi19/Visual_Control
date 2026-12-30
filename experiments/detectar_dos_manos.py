@@ -6,6 +6,7 @@ from mediapipe.tasks.python import vision
 from core.detector_comun import ejecutar_detector, obtener_lado_espejado
 
 
+# Recorre las dos detecciones y dibuja las articulaciones que permiten comprobar la lateralidad.
 def procesar_imagen(imagen, resultados):
     """Dibuja landmarks, lado y cantidad de manos detectadas.
 

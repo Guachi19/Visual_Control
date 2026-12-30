@@ -21,6 +21,8 @@ REDIST = {
     'vc_redist.x64.exe': ('https://aka.ms/vs/17/release/vc_redist.x64.exe',
         'cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b'),
 }
+# Los modelos se verifican contra las huellas conocidas antes de preparar los archivos del
+# instalador.
 MODELS = {
     'hand_landmarker.task':'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1',
     'lsc_knn.npz':'64977ad372902dd859b10c0404932860ac28322d884bf56b062b2ead33413d4f',
@@ -41,14 +43,18 @@ frontend/guide/palm.jpg frontend/guide/fist.jpg frontend/guide/level.jpg fronten
 frontend/overlays.css frontend/overlays.js src-tauri/icons/VisualControl.ico
 """.split()
 
+# Calcula la huella SHA-256 del archivo para contrastarla con la esperada.
 def digest(path):
     with path.open('rb') as src:
         return hashlib.file_digest(src,'sha256').hexdigest()
 
+# Copia un recurso a su destino dentro de la estructura de distribución.
 def copy(src, dst):
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src,dst)
 
+# Obtiene el intérprete privado, las bibliotecas y los componentes de Windows que usará el
+# instalador.
 def dependencies(cache):
     cache.mkdir(parents=True, exist_ok=True)
     py = cache/'winpy'
@@ -62,6 +68,8 @@ def dependencies(cache):
     for name,(url,_) in REDIST.items():
         urllib.request.urlretrieve(url, cache/name)
 
+# Construye el árbol de ejecución con fuentes seleccionadas y compila lanzador e instalador con
+# NSIS.
 def bundle(work, cache):
     payload = work/'payload'
     for name in SOURCES:
@@ -89,6 +97,7 @@ def bundle(work, cache):
             '_test*.pyd','_ctypes_test.pyd','_tkinter.pyd','tk86t.dll','tcl86t.dll'))
     site=runtime/'Lib'/'site-packages'
     libs=cache/'vclibs'
+    # Filtra archivos de desarrollo y recursos innecesarios al copiar bibliotecas.
     def ignore(folder, names):
         relative=Path(folder).relative_to(libs)
         skip={'__pycache__','tests','test','demos','Demos','__pyinstaller'}
@@ -110,6 +119,8 @@ def bundle(work, cache):
             shutil.move(work/'VisualControl.exe',payload/'VisualControl.exe')
         subprocess.run(['makensis','-V2',f'-DVC_VERSION={VERSION}',script],cwd=work,check=True)
 
+# Prepara la salida temporal, conserva el EXE para actualizar y empaqueta el ZIP de descarga con
+# su huella.
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--prepared',type=Path,help='Reutilizar winpy, vclibs y redistribuibles descargados.')

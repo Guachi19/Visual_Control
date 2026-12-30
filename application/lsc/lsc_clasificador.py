@@ -9,6 +9,7 @@ NUM_CARACTERISTICAS = 21 * 3
 RUTA_MODELO = MODELS_DIR / "lsc_knn.npz"
 
 
+# Expresa los 21 puntos con una referencia común para comparar manos a distintas escalas.
 def normalizar_landmarks(puntos_mano, ancho, alto):
     """Normaliza los 21 landmarks respecto a muñeca y ancho de palma.
 
@@ -46,9 +47,11 @@ def normalizar_landmarks(puntos_mano, ancho, alto):
     return np.asarray(caracteristicas, dtype=np.float32)
 
 
+# Clasificador básico que necesita ejemplos etiquetados para buscar vecinos.
 class ClasificadorLSC:
     """Clasificador 1-NN que compara landmarks con ejemplos etiquetados."""
 
+    # Prepara datos y etiquetas para la búsqueda.
     def __init__(self, caracteristicas, etiquetas):
         """Inicializa el clasificador con los ejemplos de entrenamiento.
 
@@ -72,6 +75,7 @@ class ClasificadorLSC:
         )
 
     @classmethod
+    # Recupera las matrices guardadas en NPZ.
     def cargar(cls, ruta=RUTA_MODELO):
         """Carga la matriz de ejemplos y etiquetas desde un archivo NPZ.
 
@@ -89,6 +93,8 @@ class ClasificadorLSC:
         with np.load(ruta, allow_pickle=False) as archivo:
             return cls(archivo["caracteristicas"], archivo["etiquetas"])
 
+    # La decisión compara los rasgos de la imagen con ejemplos almacenados. Los datos de captura
+    # y de consulta deben usar la misma escala.
     def predecir(self, caracteristicas):
         """Devuelve la etiqueta del ejemplo de entrenamiento más cercano.
 

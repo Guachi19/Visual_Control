@@ -13,7 +13,9 @@ from application.live_gestures import hand_slots
 from tests.test_mouse_diagnostics import detection
 
 
+# Agrupa los casos que comprueban mouse modes.
 class MouseModeTests(unittest.TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         with patch('app.bridge.GlobalHotkeys'),patch('app.bridge.Announcer'),patch('app.bridge.load_settings',return_value=DEFAULTS.copy()):
             self.session=Session(lambda *_:None)
@@ -24,6 +26,7 @@ class MouseModeTests(unittest.TestCase):
         self.actions.drag=False
         self.actions.user32=Mock()
         self.sent=[]
+        # Registra las órdenes en la prueba sin usar el dispositivo real.
         def send(count,events,sz):
             self.assertEqual(sz,40 if ctypes.sizeof(ctypes.c_void_p)==8 else 28)
             self.assertTrue(all(e.kind==0 for e in events))
@@ -31,17 +34,20 @@ class MouseModeTests(unittest.TestCase):
             return count
         self.actions.user32.SendInput.side_effect=send
 
+    # Avanza la simulación con una entrada controlada y recoge su efecto.
     def step(self,sample,t):
         cfg=self.runtime.settings
         _,events=self.runtime.engine.step(sample,t,(1920,1080),cfg,self.runtime.mode)
         return self.runtime.feedback.route(events,self.actions,Mock(),cfg['testing'])
 
+    # Genera los estados de mano necesarios para probar un clic completo.
     def click_pair(self):
         for i,sides in enumerate([('palm','palm'),('fist','palm'),('palm','palm'),('palm','fist'),('palm','palm')]):
             for dt in [0,.1,.2,.3]:
                 totals=self.step(detection(*sides),i*.5+dt)
         self.assertEqual(totals,dict(left=1,right=1,last='right'))
 
+    # Comprueba el siguiente comportamiento. Contador y pulsación única por botón.
     def test_panel_sends_both_buttons_once_and_keeps_counts(self):
         self.session.dispatch(dict(op='test_mouse',v=True))
         self.click_pair()
@@ -49,6 +55,7 @@ class MouseModeTests(unittest.TestCase):
         self.session.dispatch(dict(op='test_mouse',v=False))
         self.assertEqual(self.runtime.feedback.counts,dict(left=1,right=1))
 
+    # Comprueba el siguiente comportamiento. Envío real y simulación explícita.
     def test_mobile_default_sends_and_simulation_is_explicit(self):
         self.session.dispatch(dict(op='phone',v={'source':'wifi'}))
         self.click_pair()
@@ -60,6 +67,7 @@ class MouseModeTests(unittest.TestCase):
         self.session.dispatch(dict(op='test_mouse',v=False))
         self.assertFalse(self.runtime.settings['testing'])
 
+    # Comprueba el siguiente comportamiento. Clic rechazado sin incremento.
     def test_rejected_click_is_not_counted(self):
         self.actions.user32.SendInput.side_effect=None
         self.actions.user32.SendInput.return_value=0
@@ -67,12 +75,14 @@ class MouseModeTests(unittest.TestCase):
             self.runtime.feedback.route([('down',)],self.actions,Mock(),False)
         self.assertEqual(self.runtime.feedback.counts,dict(left=0,right=0))
 
+    # Comprueba el siguiente comportamiento. Liberación única en tableta.
     def test_tablet_lifts_each_button_once(self):
         self.runtime.configure('mouse',dict(mouse_backend='tablet'))
         self.click_pair()
         self.assertEqual(self.sent,[[2],[4],[8],[16]])
         self.assertFalse(self.actions.drag)
 
+    # Comprueba el siguiente comportamiento. Reentrada absoluta sin pulsar.
     def test_tablet_reentry_moves_immediately_without_clicking(self):
         from tests.test_controls import hand,screen,size
         from application.controls import Pointer,bounds
@@ -84,6 +94,7 @@ class MouseModeTests(unittest.TestCase):
             events=pointer.update(hand((x+x_fraction*w)/size[0]),size,screen,cfg)
             self.assertEqual(events,[('move',round(x_fraction*1919),540)])
 
+    # Comprueba el siguiente comportamiento. Soltar al perder la mano en dibujo.
     def test_ink_drag_and_release_on_loss(self):
         self.runtime.configure('mouse',dict(mouse_backend='ink'))
         for i,left in enumerate(['palm','palm','fist','fist','fist',None,None]):
@@ -91,6 +102,7 @@ class MouseModeTests(unittest.TestCase):
         self.assertEqual(self.sent,[[2],[4]])
         self.assertFalse(self.actions.drag)
 
+    # Comprueba el siguiente comportamiento. Arrastre sin recentrar.
     def test_hold_to_drag_then_continue_without_recentering(self):
         for backend in ('normal','tablet','ink'):
             for side,flags in [('left',[2,4]),('right',[8,16])]:
@@ -98,6 +110,7 @@ class MouseModeTests(unittest.TestCase):
                     self.runtime.configure('mouse',dict(mouse_backend=backend))
                     self.runtime.engine.reset('mouse')
                     self.sent.clear()
+                    # Simula un desplazamiento medible para comprobar el puntero.
                     def move(t,x,closed):
                         sample=detection('fist' if closed and side=='left' else 'palm',
                                          'fist' if closed and side=='right' else 'palm')
@@ -118,6 +131,7 @@ class MouseModeTests(unittest.TestCase):
                     self.assertGreater(move(.71,.57,False),dragged)
                     self.assertEqual(self.sent,[[flags[0]],[flags[1]]])
 
+    # Comprueba el siguiente comportamiento. Último movimiento antes de soltar a pocos FPS.
     def test_last_move_precedes_release_even_at_low_frame_rate(self):
         for i,left in enumerate(['palm','palm','fist','fist']):
             self.step(detection(left,'palm'),.11*i)
@@ -129,6 +143,7 @@ class MouseModeTests(unittest.TestCase):
                          ['SetCursorPos','SendInput'])
         self.assertEqual(self.sent,[[2],[4]])
 
+    # Comprueba el siguiente comportamiento. Temblor al cerrar el puño.
     def test_grip_jitter_does_not_move_a_click(self):
         for i,left in enumerate(['palm','palm','fist','fist']):
             self.step(detection(left,'palm'),.11*i)
@@ -140,18 +155,21 @@ class MouseModeTests(unittest.TestCase):
         self.actions.user32.SetCursorPos.assert_not_called()
         self.assertEqual(self.sent,[[2],[4]])
 
+    # Comprueba el siguiente comportamiento. Liberación al perder la derecha.
     def test_loss_of_right_hand_releases_right_button(self):
         for i,right in enumerate(['palm','palm','fist','fist',None,None]):
             self.step(detection('palm',right),.11*i)
         self.assertEqual(self.sent,[[8],[16]])
         self.assertFalse(self.actions.drag)
 
+    # Comprueba el siguiente comportamiento. Liberación limitada al botón propio.
     def test_cleanup_only_releases_owned_button(self):
         self.actions.execute(('down','right'))
         self.actions.release()
         self.actions.release()
         self.assertEqual(self.sent,[[8],[16]])
 
+    # Comprueba el siguiente comportamiento. Reentrada y preferencia persistente.
     def test_modes_reentry_and_saved_selection(self):
         with tempfile.TemporaryDirectory() as temp:
             for kind in ('ink','tablet','normal'):
@@ -160,6 +178,7 @@ class MouseModeTests(unittest.TestCase):
                 self.assertEqual(cfg['resume'],kind=='normal')
                 self.assertEqual(cfg['mouse_backend'],kind)
                 pointer=PalmPointer()
+                # Simula un desplazamiento medible para comprobar el puntero.
                 def move(x):
                     sample=detection('palm',None)
                     hand=sample[1][hand_slots()[0]]

@@ -1,10 +1,12 @@
 'use strict'
 // Ventanas flotantes de Windows. El motor conserva el estado de los gestos.
+// Construye la barra de brillo o volumen correspondiente al lado de la pantalla.
 function meter(k){
  const arrows=state.s.sub==='arrows',left=k==='brightness'
  return '<section class="meter" id="'+k+'">'+icon(k)+'<b id="'+k+'Pct">—</b><div tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="100" aria-label="'+(left?'Brillo':'Volumen')+'" class="rail" data-level="'+k+'"><i style="height:0"></i></div><small>'+(left?'Brillo':'Volumen')+'</small>'+(role==='main'?'':btn(arrows?'media:arrow_'+(left?'left':'right'):'media:toggle',arrows?icon(left?'back':'right') :icon('cycle'),'',arrows?'Enviar flecha':'Cambiar control multimedia')+btn('hide',brandMark(),'','Mostrar Visual Control'))+'</section>'
 }
 
+// Decide entre mostrar solo el tirador o desplegar las teclas flotantes.
 function renderKeyboard(){
    $('app').dataset.folded=String(!!state.folded)
    if(state.folded){
@@ -19,18 +21,22 @@ $('app').innerHTML='<div class="between floatbar">'+
    btn('hide',brandMark()+'Volver','','Mostrar Visual Control')+'</div></div>'+deck()
 }
 
+// Construye la división de la pantalla en tercios.
 function renderNavigation(){
   $('app').innerHTML='<div id="navStrip"><div class="navZones"><span>← IZQ</span><span>CENTRO</span><span>DER →</span></div><i id="navLeft" class="navDot" hidden>I</i><i id="navRight" class="navDot" hidden>D</i></div><div id="navStatus"><span id="navMode"></span><span id="navL"></span><span id="navR"></span><b id="navResult"></b><span id="navTarget"></span></div>'
 }
+// Prepara el indicador de progreso de los atajos.
 function renderShortcuts(){
   $('app').innerHTML='<div class="row floatcmd"><span id="feedback"></span>'+btn('hide','Mostrar','primary')+'</div>'
 }
 
+// Describe qué mano está intentando cambiar el submodo.
 function pinchText(pinch){
  const side=pinch.hand==='left'?'izquierda':'derecha'
  return 'Pinza '+side+' · '+(pinch.accepted?'Suelta para repetir':'Mantén')
 }
 
+// Coloca las manos y refleja el último cruce en la guía de tercios.
 function updateNavigation(){
  const s=state.s,h=s.nav_hands||{},report=state.nav_report
  const pose={index:'índice',palm:'palma',fist:'puño',v:'V',other:'otra'}

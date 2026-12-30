@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.json.JSONObject;
 
 /** Un solo lector/escritor. El hilo de la interfaz puede cancelar el enlace. */
+// Agrupa el transporte, la vinculación y los mensajes de una conexión con el PC.
 final class Link implements Closeable {
     private volatile Closeable channel;
     private volatile boolean closed;
@@ -22,11 +23,13 @@ final class Link implements Closeable {
     private long counter;
     volatile long last = android.os.SystemClock.elapsedRealtime();
 
+    // Libera los recursos asociados y solicita la finalización del trabajo pendiente.
     public void close() {
         closed = true;
         try { if (channel != null) channel.close(); } catch (IOException ignored) {}
     }
 
+    // Abre Wi-Fi o Bluetooth y prepara el intercambio de vinculación con el receptor.
     void open(String host, BluetoothDevice device) throws Exception {
         if (device == null) {
             Socket socket = wifi = new Socket();
@@ -74,6 +77,7 @@ final class Link implements Closeable {
     }
 
     // HKDF-SHA256 (RFC 5869). Claves de tráfico y números de verificación separados.
+    // Obtiene el material de clave de la sesión a partir del secreto compartido.
     private static byte[] expand(byte[] salt, byte[] shared) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(salt,"HmacSHA256"));
@@ -89,16 +93,20 @@ final class Link implements Closeable {
         return result.toByteArray();
     }
 
+    // Conserva los ceros iniciales del número de verificación.
     private static String digits(int n){
         return String.format(java.util.Locale.ROOT,"%04d",(n & 0xffffffffL)%10000);
     }
 
+    // Compara el código escrito con el esperado y devuelve el código que se debe mostrar al otro
+    // equipo.
     String check(String input){
         if(!input.equals(expected))return null;
         expected=null;
         return display;
     }
 
+    // Completa la verificación de la sesión antes del envío de vídeo.
     void confirm() throws Exception {
         if(expected!=null)throw new IOException();
         if(wifi!=null)wifi.setSoTimeout(125000);
@@ -108,6 +116,7 @@ final class Link implements Closeable {
         if(wifi!=null)wifi.setSoTimeout(6000);
     }
 
+    // Llama al cifrado autenticado de la plataforma para proteger o comprobar un mensaje.
     private byte[] crypt(int mode, byte[] data) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         byte[] iv = ByteBuffer.allocate(12).putInt(0).putLong(++counter).array();
@@ -115,6 +124,7 @@ final class Link implements Closeable {
         return cipher.doFinal(data);
     }
 
+    // Lee el mensaje del otro extremo y obtiene los datos de estado en JSON.
     private JSONObject receive() throws Exception {
         int n = in.readInt();
         if (n < 16 || n > 65536) throw new IOException("Respuesta inválida");
@@ -125,6 +135,7 @@ final class Link implements Closeable {
         return result;
     }
 
+    // Envía una imagen y recupera la respuesta del equipo asociado.
     JSONObject frame(byte[] data) throws Exception {
         byte[] encrypted = crypt(Cipher.ENCRYPT_MODE,data);
         out.writeInt(encrypted.length);

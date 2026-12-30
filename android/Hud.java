@@ -5,14 +5,18 @@ import android.view.View;
 import android.content.Context;
 import org.json.*;
 
+// Superpone los datos que devuelve el PC sobre la vista de la cámara.
 final class Hud extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private JSONObject data;
     private static final int[][] paths = {{0,1,2,3,4},{0,5,6,7,8},{5,9,10,11,12},
                                           {9,13,14,15,16},{13,17,18,19,20},{17,0}};
+    // Inicializa Hud vinculándolo con la pantalla Android que lo creó.
     Hud(Context context) { super(context); }
+    // Guarda los datos devueltos por el PC y solicita repintar la capa.
     void update(JSONObject value) { data=value; invalidate(); }
 
+    // Dibuja las referencias del escritorio con las dimensiones reales del lienzo.
     protected void onDraw(Canvas canvas) {
         if (data==null) return;
         float w=getWidth(), h=getHeight(), d=getResources().getDisplayMetrics().density;

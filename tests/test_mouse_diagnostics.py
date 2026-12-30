@@ -12,6 +12,7 @@ from tests.test_hand_controls import landmarks
 from testing_modules import buscar_opcion
 
 
+# Prepara el resultado de una detección controlada.
 def detection(left,right,swap=False):
     hands=[]
     labels=[]
@@ -22,13 +23,17 @@ def detection(left,right,swap=False):
     return frame_samples(Obj(hand_landmarks=hands,handedness=labels),640,480,swap)
 
 
+# Agrupa los casos que comprueban mouse diagnostics.
 class MouseTests(TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.engine=Engine(None)
 
+    # Ejecuta la ruta de diagnóstico con los eventos simulados.
     def process(self,frame,now=0,**settings):
         return self.engine.step(frame,now,(1920,1080),dict(DEFAULTS,**settings),'mouse')
 
+    # Comprueba el siguiente comportamiento. Lateralidad respecto al módulo siete.
     def test_individual_hands_match_module_seven(self):
         # El módulo 7 convierte Right en Izq y Left en Der en la imagen espejo.
         self.assertEqual(hand_slots(),(1,0))
@@ -40,6 +45,7 @@ class MouseTests(TestCase):
         self.assertIsNone(right[0]['point'])
         self.assertEqual(right[1],[])
 
+    # Comprueba el siguiente comportamiento. Inversión independiente de la mano dominante.
     def test_invert_camera_is_independent_of_signing_hand(self):
         for dominant in ('left','right'):
             state,out=self.process(detection(None,'palm'),swap_hands=True,dominant=dominant)
@@ -47,6 +53,7 @@ class MouseTests(TestCase):
             self.assertEqual(out[0][0],'move')
             self.assertIsNone(self.process(detection('palm',None),swap_hands=True,dominant=dominant)[0]['point'])
 
+    # Comprueba el siguiente comportamiento. Etiquetas y botones reales distintos.
     def test_distinct_labels_and_real_buttons(self):
         for dominant in ('right','left'):
             self.engine=Engine(None)
@@ -57,6 +64,7 @@ class MouseTests(TestCase):
                     clicks.extend(ev for ev in events if ev[0]!='move')
             self.assertEqual(clicks,[('down',),('up',),('down','right'),('up','right')])
 
+    # Comprueba el siguiente comportamiento. Prueba simulada sin entrada física.
     def test_test_mode_never_drives_windows(self):
         feedback=MouseFeedback()
         actions,emit=Mock(),Mock()
@@ -71,6 +79,7 @@ class MouseTests(TestCase):
         emit.assert_called_once_with(events[-1])
 
     @patch('app.bridge.GlobalHotkeys')
+    # Comprueba el siguiente comportamiento. Vídeo solo con prueba visible.
     def test_camera_preview_only_in_visible_test(self,_):
         s=Session(lambda *_:None)
         self.addCleanup(s.voice.close)
@@ -88,6 +97,7 @@ class MouseTests(TestCase):
             self.assertFalse(s.engine.settings['testing'])
             self.assertFalse(s.engine.settings['preview'])
 
+    # Comprueba el siguiente comportamiento. Numeración histórica del selector.
     def test_launcher_keeps_original_numbers(self):
         self.assertEqual(buscar_opcion('1').clave,'mouse')
         self.assertEqual(buscar_opcion('7').clave,'dos-manos')

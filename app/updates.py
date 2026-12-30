@@ -17,11 +17,14 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 from app import VERSION
 from app.preferences import data_dir
 
+# Esta URL está fijada en el programa. Mover el ZIP a R2 no cambia dónde busca nuevas versiones
+# una instalación existente.
 FEED = "https://raw.githubusercontent.com/Guachi19/Visual_Control/main/release/updates.json"
 LIMIT = 512 * 1024 * 1024
 
 
 @dataclass(frozen=True)
+# Describe el instalador anunciado con su versión, dirección, tamaño y huella.
 class Release:
     version: str
     url: str
@@ -29,34 +32,42 @@ class Release:
     size: int
 
 
+# Rechaza direcciones de descarga sin HTTPS o con credenciales incrustadas.
 def secure(url):
     p = urlsplit(url)
     return (p.scheme == "https" and bool(p.hostname) and not p.username
             and not p.password and not p.fragment and p.port in (None, 443))
 
 
+# Supervisa también los destinos intermedios de una descarga.
 class SecureRedirect(HTTPRedirectHandler):
+    # Verifica el nuevo destino antes de seguir una redirección.
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not secure(newurl):
             raise ValueError("Redirección no segura")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+# Abre la conexión con tiempo límite y la política de redirección definida aquí.
 def fetch(url):
     return build_opener(SecureRedirect()).open(
         Request(url, headers={"User-Agent": "VisualControl-Updates/1"}), timeout=12)
 
 
+# Convierte los componentes a números para que 0.1.10 sea posterior a 0.1.9.
 def version_tuple(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,6}){2}", value):
         raise ValueError("Versión no válida")
     return tuple(map(int, value.split(".")))
 
 
+# Valida formato, versión y metadatos del catálogo antes de ofrecer una descarga de Windows.
 def latest(current=VERSION):
     with fetch(FEED) as response:
         if response.geturl() != FEED:
             raise ValueError("Origen inesperado")
+        # Leer un byte adicional permite distinguir un catálogo que cabe justo de uno truncado
+        # por el límite.
         data = response.read(16385)
     if len(data) > 16384:
         raise ValueError("Catálogo demasiado grande")
@@ -64,6 +75,7 @@ def latest(current=VERSION):
     if feed["schema"] != 1:
         raise ValueError("Formato incompatible")
     item = feed["windows"]
+    # Una entrada nula o una versión igual o anterior deja la instalación como está.
     if item is None or version_tuple(item["version"]) <= version_tuple(current):
         return None
     result = Release(**item)
@@ -73,6 +85,7 @@ def latest(current=VERSION):
     return result
 
 
+# Escribe en un archivo temporal y verifica longitud y SHA-256 antes de entregar el instalador.
 def download(release, folder, report, cancelled):
     folder.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="vc-", dir=folder))
@@ -101,12 +114,14 @@ def download(release, folder, report, cancelled):
         raise
 
 
+# Pregunta a Windows si detecta Internet sin iniciar una conexión de prueba.
 def internet_available():
     """Consulta local de Windows. No crea una conexión ni hace peticiones de prueba."""
     if sys.platform != "win32":
         return False
     import ctypes as c
 
+    # Reproduce el formato de la respuesta nativa de conectividad.
     class ConnectivityHint(c.Structure):
         # NL_NETWORK_CONNECTIVITY_HINT, disponible desde Windows 10 2004.
         _fields_ = [("level", c.c_int), ("cost", c.c_int),
@@ -124,8 +139,10 @@ def internet_available():
         return False
 
 
+# Separa las operaciones lentas de red y disco del hilo que atiende gestos.
 class Updates:
     """El hilo de la sesión consume instantáneas. La red y el disco usan otro hilo."""
+    # Prepara señales independientes para cancelar, descargar e instalar.
     def __init__(self):
         self.state = {"status": "idle"}
         self.started = False
@@ -136,10 +153,12 @@ class Updates:
         self.later = False
         self.folder = Path(os.environ.get("LOCALAPPDATA", data_dir().parent)) / "VisualControl" / "updates"
 
+    # Reemplaza el estado que leerá la interfaz por una instantánea coherente.
     def publish(self, status, **extra):
         self.state = dict(status=status, version=self.release.version if self.release else "",
                           later=self.later, **extra)
 
+    # Permite un único intento de consulta automática al arrancar.
     def on_start(self, enabled):
         """Una sola oportunidad por sesión, incluso si la red aparece más tarde."""
         if self.started:
@@ -148,6 +167,7 @@ class Updates:
         if enabled:
             self.request("check")
 
+    # Interpreta decisiones del usuario y evita trabajos simultáneos.
     def request(self, command):
         if command == "later":
             self.later = True
@@ -165,6 +185,7 @@ class Updates:
         self.publish("downloading" if command == "download" else "checking", progress=0)
         threading.Thread(target=self._work, args=(command,), daemon=True).start()
 
+    # Ejecuta la operación en segundo plano y publica tanto resultados como fallos.
     def _work(self, command):
         try:
             if command != "download":
@@ -183,6 +204,7 @@ class Updates:
                 self.release = latest()
                 self.publish("available" if self.release else "current")
             else:
+                # Actualiza el progreso a partir de los bytes procesados.
                 def progress(p):
                     self.publish("downloading", progress=p)
                 exe = download(self.release, self.folder, progress, self.cancel)
@@ -206,6 +228,7 @@ class Updates:
             self.busy = False
 
 
+# Inicia el instalador bajo las condiciones de instalación que controla la sesión.
 def launch(path, release):
     # Volver a verificar después de la espera. Sin shell ni opciones silenciosas.
     if sys.platform != "win32":

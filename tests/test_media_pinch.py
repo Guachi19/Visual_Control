@@ -7,6 +7,7 @@ from application.live_gestures import hand_slots
 from tests.test_shared_desktop import frame
 
 
+# Simula el contacto de las puntas en la prueba.
 def touch(side,x=.5,gap=.33,swap=False):
     sample=frame(lx=x,rx=x)
     slot=hand_slots(swap)[side=='right']
@@ -17,10 +18,13 @@ def touch(side,x=.5,gap=.33,swap=False):
     return sample
 
 
+# Agrupa los casos que comprueban media pinch.
 class MediaPinchTests(TestCase):
+    # Avanza la simulación con una entrada controlada y recoge su efecto.
     def step(self,sample,t,hidden=True,swap=False):
         return self.engine.step(sample,t,(1920,1080),dict(DEFAULTS,hidden=hidden,swap_hands=swap),'multimedia')
 
+    # Comprueba el siguiente comportamiento. Ambas manos y tercios en las dos vistas.
     def test_either_hand_any_third_in_both_views(self):
         for side in ('left','right'):
             for hidden in (True,False):
@@ -40,6 +44,7 @@ class MediaPinchTests(TestCase):
                             self.assertTrue(status['pinch']['accepted'])
                             self.assertEqual(launch(.8)[1],[])
 
+    # Comprueba el siguiente comportamiento. Pérdida breve y umbrales de entrada y salida.
     def test_one_missing_frame_then_hysteresis(self):
         self.engine=Engine(None)
         for t,sample in [(0,touch('left')),(.06,frame(lp=None)),(.08,touch('left',gap=.42))]:
@@ -51,6 +56,7 @@ class MediaPinchTests(TestCase):
         self.step(touch('right'),1.3)
         self.assertEqual(self.step(touch('right'),1.5)[1],[('submode','player')])
 
+    # Comprueba el siguiente comportamiento. Bloqueo hasta abrir las dos pinzas.
     def test_simultaneous_hands_latch_until_both_open(self):
         self.engine=Engine(None)
         both=touch('left')
@@ -60,6 +66,7 @@ class MediaPinchTests(TestCase):
         self.assertEqual(self.step(touch('left'),.4)[1],[])
         self.assertEqual(self.step(touch('left'),.7)[1],[])
 
+    # Comprueba el siguiente comportamiento. Rechazo de clic, niveles y contacto corto.
     def test_no_switch_for_clicks_levels_or_short_contact(self):
         self.engine=Engine(None)
         self.step(touch('left'),0)

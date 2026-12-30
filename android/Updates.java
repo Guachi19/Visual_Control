@@ -18,6 +18,7 @@ import javax.net.ssl.HttpsURLConnection;
 import org.json.JSONObject;
 
 /** Independiente del hilo de cámara y del descubrimiento local. */
+// Consulta y ofrece versiones para el teléfono.
 final class Updates {
     private static final String FEED =
         "https://raw.githubusercontent.com/Guachi19/Visual_Control/main/release/updates.json";
@@ -28,8 +29,10 @@ final class Updates {
     private String version;
     private Uri link;
 
+    // Inicializa Updates vinculándolo con la pantalla Android que lo creó.
     Updates(Main activity) { this.activity = activity; }
 
+    // Enlaza el botón actual con el estado del actualizador.
     void attach(Button view) {
         button = view;
         button.setOnClickListener(v -> {
@@ -40,6 +43,7 @@ final class Updates {
     }
 
     // Solo desde Main.onCreate. Volver a Inicio o reconectar el Wi-Fi no dispara consultas.
+    // Limita la consulta de inicio a una oportunidad con conectividad.
     void checkOnLaunch() {
         try {
             ConnectivityManager manager = activity.getSystemService(ConnectivityManager.class);
@@ -55,11 +59,13 @@ final class Updates {
         }
     }
 
+    // Libera los recursos asociados y solicita la finalización del trabajo pendiente.
     void close() {
         network.shutdownNow();
         button = null;
     }
 
+    // Sincroniza la etiqueta y disponibilidad del botón en la pantalla activa.
     private void refresh() {
         if (button == null) return;
         button.setEnabled(!busy);
@@ -67,6 +73,7 @@ final class Updates {
             link == null ? "Buscar actualizaciones" : "Actualizar a " + version);
     }
 
+    // Abre y valida el catálogo remoto que contiene los datos de Android.
     private static JSONObject catalog() throws Exception {
         HttpsURLConnection request = (HttpsURLConnection)new URL(FEED).openConnection();
         request.setInstanceFollowRedirects(false);
@@ -95,6 +102,7 @@ final class Updates {
     }
 
     @SuppressWarnings("deprecation")
+    // Distingue las consultas manuales y automáticas antes de leer el catálogo.
     private void check(boolean manual) {
         if (busy) return;
         busy = true;
@@ -128,6 +136,7 @@ final class Updates {
         });
     }
 
+    // Devuelve el resultado al hilo de interfaz y decide si avisar al usuario.
     private void finish(boolean manual, String name, Uri uri, String message) {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -143,6 +152,7 @@ final class Updates {
         });
     }
 
+    // Presenta el enlace de actualización para que el usuario pueda abrirlo.
     private void offer() {
         final Uri destination = link;
         announced = true;

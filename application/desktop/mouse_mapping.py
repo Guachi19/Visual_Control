@@ -9,6 +9,7 @@ FRACCION_AREA_MOUSE = 0.65
 
 
 @dataclass(frozen=True)
+# Describe el área de cámara que corresponde al monitor.
 class RectanguloMouse:
     x0: int
     y0: int
@@ -16,13 +17,16 @@ class RectanguloMouse:
     y1: int
 
     @property
+    # Mide la distancia horizontal entre límites.
     def ancho(self):
         return self.x1 - self.x0
 
     @property
+    # Mide la distancia vertical entre límites.
     def alto(self):
         return self.y1 - self.y0
 
+    # Normaliza dentro del área y escala a la resolución del monitor.
     def mapear(self, x, y, ancho_pantalla, alto_pantalla):
         """Convierte píxeles de cámara a coordenadas de pantalla.
 
@@ -39,6 +43,7 @@ class RectanguloMouse:
         )
 
 
+# Ajusta el rectángulo a la proporción de la pantalla y a los márgenes configurados.
 def calcular_area_mouse(ancho_frame, alto_frame, ancho_pantalla, alto_pantalla,
                          fraccion=FRACCION_AREA_MOUSE):
     """Crea un rectángulo centrado que conserva la proporción del monitor.

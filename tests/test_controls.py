@@ -10,6 +10,7 @@ from tests.test_release_runtime import sample
 size=np.array([640,480])
 screen=(1920,1080)
 
+# Construye los puntos de una mano de prueba.
 def hand(x=.5,pinch=None):
     h=sample()[1][1].copy()
     h[8,:2]=(x,.50)
@@ -17,9 +18,12 @@ def hand(x=.5,pinch=None):
     if pinch:h[4]=h[pinch]
     return h
 
+# Agrupa los casos que comprueban controls.
 class ControlTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Clic y arrastre.
     def test_clicks_and_drag(self):
         p=Pointer()
+        # Simula el seguimiento del puntero con las entradas elegidas.
         def run(h,backend='normal'):
             return p.update(h,size,screen,dict(DEFAULTS,mouse_backend=backend))
         run(hand())
@@ -32,8 +36,10 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(run(None,'ink'),[('up',)])
         self.assertEqual(run(None,'ink'),[])
 
+    # Comprueba el siguiente comportamiento. Continuación de trayectoria.
     def test_resume(self):
         p=Pointer()
+        # Simula un desplazamiento medible para comprobar el puntero.
         def move(h):return p.update(h,size,screen,DEFAULTS)
         move(hand(.55))
         before=move(hand(.62))
@@ -43,6 +49,7 @@ class ControlTests(unittest.TestCase):
         x,y,w,h=bounds(size,screen,DEFAULTS)
         self.assertAlmostEqual(w/h,16/9,places=2)
 
+    # Comprueba el siguiente comportamiento. Escritura por posturas.
     def test_writer(self):
         w=Writer()
         sequence=[('palm','a'),('palm','a'),('fist','h'),('fist','h'),('fist','h'),('fist','o'),
@@ -53,6 +60,7 @@ class ControlTests(unittest.TestCase):
         self.assertIsNone(w.update('fist','m',False,4))
         self.assertEqual(w.update('fist','m',True,4.2),'m')
 
+    # Comprueba el siguiente comportamiento. Atajos de modo.
     def test_shortcuts(self):
         s=Shortcut()
         self.assertIsNone(s.update('v','l',0,.45))
@@ -64,6 +72,7 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(s.update('v','v',3,.45),'toggle_window')
 
     @patch('application.controls.pose',side_effect=lambda h,size:'v' if h[0,0]<.4 else 'other')
+    # Comprueba el siguiente comportamiento. D estática para Multimedia.
     def test_static_d_shortcut(self,_):
         from pathlib import Path
         from tempfile import TemporaryDirectory
@@ -75,6 +84,7 @@ class ControlTests(unittest.TestCase):
             e=Engine(Path(folder))
             frame=sample(right=True)
             frame[1][1,0,0]=.2
+            # Avanza la simulación con una entrada controlada y recoge su efecto.
             def step(t):return e.step(frame,t,screen,DEFAULTS,'home')
             self.assertEqual(step(0)[0]['letter'],'d')
             self.assertEqual(step(.46)[1],[('command','mode:multimedia')])
@@ -82,6 +92,7 @@ class ControlTests(unittest.TestCase):
             self.assertIsNone(e.lsc)
             self.assertNotIn('s',Shortcut.commands)
 
+    # Comprueba el siguiente comportamiento. Gestos de medios.
     def test_media(self):
         m=Media()
         from tests.test_mouse_diagnostics import detection
@@ -102,13 +113,17 @@ class ControlTests(unittest.TestCase):
         self.assertEqual(m.navigation(h,None,'palm',None,False,1.6),[('navigate','arrow_right')])
         self.assertEqual(m.navigation(h,None,'palm',None,False,1.9),[])
 
+    # Comprueba el siguiente comportamiento. Exclusión de la mano de control al deletrear.
     def test_lsc_excludes_control_hand(self):
         engine=Engine(None)
+        # Define el objeto de prueba Fake.
         class Fake:
             static_label='t'
+            # Sustituye la respuesta del modelo para poder probar la decisión del motor.
             def update(self,x,t):
                 self.mask=x[3].tolist()
                 return 't'
+            # Reinicia el objeto simulado.
             def reset(self):pass
         engine.lsc=Fake()
         engine.step(sample(right=True),0,screen,DEFAULTS,'lsc')
@@ -119,6 +134,7 @@ class ControlTests(unittest.TestCase):
     @patch('app.bridge.GlobalHotkeys')
     @patch('app.bridge.edge',return_value=False)
     @patch('app.bridge.Levels')
+    # Comprueba el siguiente comportamiento. Ventanas auxiliares.
     def test_overlays(self,levels,edge,hotkeys):
         hotkeys.return_value.can_hide=True
         changes=[]

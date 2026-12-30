@@ -4,7 +4,9 @@ import unittest
 from application.desktop.mouse_mapping import calcular_area_mouse
 
 
+# Agrupa los casos que comprueban mouse mapping.
 class MouseMappingTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Centro y esquinas.
     def test_esquinas_y_centro(self):
         area = calcular_area_mouse(640, 480, 1920, 1080)
         esquinas = (
@@ -19,6 +21,7 @@ class MouseMappingTests(unittest.TestCase):
                                      (area.y0 + area.y1) / 2,
                                      1920, 1080), (960, 540))
 
+    # Comprueba el siguiente comportamiento. Proporción y centrado.
     def test_proporcion_y_centrado(self):
         for camara, monitor in (
             ((640, 480), (1920, 1080)),
@@ -33,11 +36,13 @@ class MouseMappingTests(unittest.TestCase):
             self.assertLess(area.ancho, camara[0] - 1)
             self.assertLess(area.alto, camara[1] - 1)
 
+    # Comprueba el siguiente comportamiento. Saturación en bordes.
     def test_saturacion_fuera_de_area(self):
         area = calcular_area_mouse(640, 480, 1920, 1080)
         self.assertEqual(area.mapear(-20, -30, 1920, 1080), (0, 0))
         self.assertEqual(area.mapear(700, 500, 1920, 1080), (1919, 1079))
 
+    # Comprueba el siguiente comportamiento. Fracción configurable de la cámara.
     def test_fraccion_configurable(self):
         pequena = calcular_area_mouse(640, 480, 1920, 1080, 0.4)
         grande = calcular_area_mouse(640, 480, 1920, 1080, 0.8)

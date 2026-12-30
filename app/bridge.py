@@ -17,7 +17,9 @@ from application.desktop.system_io import Levels,edge,send_key,foreground
 
 MODES=('mouse','multimedia','keyboard') + (('lsc',) if LSC_ENABLED else ())
 
+# Coordina interfaz, visión y acciones. Mantiene el estado compartido en un hilo de sesión.
 class Session:
+    # Conecta colas, configuración, cámara, teclado, audio y actualizador.
     def __init__(self,deliver):
         self.deliver=deliver
         self.events=queue.Queue()
@@ -57,24 +59,32 @@ class Session:
         self.configure()
 
     @property
+    # Indica cuándo pueden coexistir las herramientas ocultas sin invadir LSC, CAD o las
+    # pruebas.
     def shared(self):
         return self.hidden and self.mode!='lsc' and not (self.testing or self.cad)
 
     @property
+    # Restringe las acciones multimedia a su modo.
     def media_enabled(self):
         return self.mode=='multimedia'
 
+    # Usa teclas globales o la sesión de reproducción elegida. La generación descarta órdenes
+    # atrasadas.
     def transport(self,action):
         if action in ('prev','next','play') and not self.player.source:
             self.player.error=''
             send_key(action)
             return
+        # El identificador de sesión evita actuar sobre otro escritorio si la orden de audio
+        # llega tarde.
         token=self.epoch
         allowed=lambda: (self.epoch==token and self.access=='desktop' and self.media_enabled
                          and not self.paused and desktop_state()=='desktop')
         if not self.player.send(action,allowed):
             self.note('Reproductor ocupado. Repite el gesto.')
 
+    # Combina modo, visibilidad y permisos antes de actualizar motor y controles físicos.
     def configure(self):
         self.engine.configure('paused' if self.paused else 'cad' if self.cad else self.mode,
                               dict(self.settings,typing=self.typing and not self.hidden and not self.paused,
@@ -87,11 +97,13 @@ class Session:
         if self.levels:self.levels.active=self.media_enabled and not self.paused and (self.access=='desktop' or self.lock_active)
         self.refresh=True
 
+    # Guarda un aviso transitorio para el siguiente refresco.
     def note(self,s):
         self.message=s
         self.message_until=time.monotonic()+3.5
         self.refresh=True
 
+    # Cambia de modo y reconcilia teclado, cámara y ventanas flotantes.
     def select(self,mode):
         if mode not in (*MODES,'home'):return
         self.cad=False
@@ -111,6 +123,7 @@ class Session:
         self.until=time.monotonic()+self.settings['overlay_seconds']
         self.configure()
 
+    # Interpreta órdenes globales de visibilidad, pausa y selección.
     def command(self,c):
         if c=='toggle_window':
             self.hidden=not self.hidden
@@ -128,6 +141,7 @@ class Session:
             self.select(MODES[(MODES.index(self.mode)+1)%4] if self.mode in MODES else 'mouse')
         elif c.startswith('mode:'):self.select(c[5:])
 
+    # Al cambiar de escritorio invalida eventos antiguos y limita el control durante el bloqueo.
     def sync_desktop(self):
         access=desktop_state()
         if access==self.access:return
@@ -155,6 +169,7 @@ class Session:
             elif self.lost_phone and camera!='on':self.note('Vuelve a conectar la cámara del celular.')
             elif old=='locked':self.note('Sesión recuperada. Control activo.' if not self.paused else 'Sesión recuperada en pausa.')
 
+    # Solo acepta acciones multimedia de la sesión de bloqueo vigente.
     def locked_event(self,event):
         if not self.lock_active or not isinstance(event,tuple) or not event or event[-1]!=self.epoch:return
         if len(event)==4 and event[0]=='locked_level' and event[1] in ('volume','brightness'):
@@ -165,7 +180,11 @@ class Session:
             token=self.epoch
             self.player.send(event[1],lambda:self.lock_active and self.epoch==token and desktop_state()=='locked')
 
+    # Distingue cadenas de atajos, tuplas del motor y mensajes de la web. Comprueba el acceso
+    # antes de tocar Windows.
     def dispatch(self,event):
+        # Antes de procesar incluso una orden ya encolada se vuelve a comprobar qué escritorio
+        # está disponible.
         self.sync_desktop()
         if self.access!='desktop':
             if isinstance(event,dict) and event.get('op')=='exit':self.closed=True
@@ -219,6 +238,7 @@ class Session:
         op=event.get('op')
         v=event.get('v')
         if op=='ready':self.refresh=True
+        # Solo la ventana principal visible puede solicitar que se use el actualizador.
         elif op=='updates' and event.get('role')=='main' and not self.hidden:
             self.updates.request(v)
             self.refresh=True
@@ -313,10 +333,13 @@ class Session:
             self.refresh=True
         elif op=='exit':self.closed=True
 
+    # Registra la ventana inicial, envía la tecla y deja pendiente una comprobación sin bloquear
+    # la cámara.
     def navigate(self,action):
         switching=action in ('tab_left','tab_right','app_left','app_right')
         if action not in ('arrow_left','arrow_right') and not (self.hidden and switching):return
         key=('Left' if action.endswith('left') else 'Right') if not switching else action
+        # El diagnóstico toma como referencia la ventana anterior a la combinación de teclas.
         before=foreground()
         self.nav_total+=1
         self.nav_pending=None
@@ -330,10 +353,14 @@ class Session:
             if switching:self.nav_pending=(before,time.monotonic()+.65)
         self.refresh=True
 
+    # Compara ventana y título después de enviar la orden. Un título distinto es solo un indicio
+    # de cambio de pestaña.
     def check_navigation(self,now):
         if not self.nav_pending:return
         before,deadline=self.nav_pending
         after=foreground()
+        # Dos pestañas pueden compartir el mismo identificador de ventana. Un título que cambia
+        # aporta evidencia, pero no garantiza por sí solo qué pestaña quedó activa.
         # Las pestañas de un navegador comparten ventana. El título es solo un indicio.
         if self.nav_report['action'].startswith('tab_'):
             same_window=before[0] and before[0]==after[0]
@@ -351,6 +378,8 @@ class Session:
         self.nav_pending=None
         self.refresh=True
 
+    # Toma la instantánea, decide qué ventanas deben verse y entrega solo los datos que necesita
+    # cada una.
     def tick(self,now):
         self.sync_desktop()
         if self.access!='desktop':
@@ -427,6 +456,8 @@ class Session:
         self.previous=state
         self.refresh=False
 
+    # Consume eventos en serie y coordina el cierre de los servicios y una instalación
+    # solicitada.
     def run(self):
         try:
             self.updates.on_start(self.settings.get('auto_updates',True) and self.access=='desktop')
@@ -454,15 +485,18 @@ class Session:
             if self.levels:self.levels.closed=True
 
 
+# Conecta el proceso Python con el anfitrión alternativo por entrada y salida estándar.
 def serve():
     import threading
     if sys.platform=='win32':
         # Tauri recibe coordenadas físicas del monitor principal.
         import ctypes
         ctypes.windll.user32.SetProcessDPIAware()
+    # Serializa una respuesta junto con el destino para que el anfitrión la enrute.
     def write(win,data):
         print(json.dumps([win,data],ensure_ascii=True,allow_nan=False),flush=True)
     session=Session(write)
+    # Lee solicitudes de la entrada estándar y las coloca en la cola de la sesión.
     def listen():
         try:
             for line in sys.stdin:

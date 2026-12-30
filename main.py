@@ -17,6 +17,7 @@ MODOS = {
 }
 
 
+# Lee el modo pedido en consola y ejecuta su módulo con el contexto de entrada principal.
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Visual Control — lanzador de desarrollo",

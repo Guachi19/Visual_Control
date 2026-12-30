@@ -1,5 +1,8 @@
 'use strict'
+// Proporciona dibujos y fotografías que explican las posturas sin activar la cámara.
 function guideIllustrations(ic) {
+  // Las listas representan articulaciones de referencia para dibujar gestos. No son datos de la
+  // cámara del usuario.
   const raw = {
     v: [
       [0.0, 0.0, 0.0],
@@ -246,6 +249,7 @@ function guideIllustrations(ic) {
     palm: [],
     fist: [],
   }
+  // Construye los puntos de una mano de prueba.
   function hand(type, left = false, opts = {}) {
     let pts = (raw[type] || handShapes[type]).map(([x, y, z]) => [left ? -x : x, y])
     if (type === 'level' && opts.gap != null) {
@@ -271,7 +275,9 @@ function guideIllustrations(ic) {
       cx = (Math.max(...X) + Math.min(...X)) / 2,
       cy = (Math.max(...Y) + Math.min(...Y)) / 2
     const pp = pts.map(([x, y]) => [+((x - cx) * k + 133).toFixed(2), +((y - cy) * k + 113).toFixed(2)])
+    // Une las coordenadas de las articulaciones para trazar un dedo.
     const link = (ids) => ids.map((i) => pp[i].join(',')).join(' '),
+      // Dibuja una articulación en las coordenadas de la ilustración.
       dot = (p, r, fill, extra = '') =>
         '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + fill + '" ' + extra + '/>'
     const chains = [
@@ -290,6 +296,7 @@ function guideIllustrations(ic) {
       [17, 18, 19, 20],
     ]
     const palm = [0, 1, 2, 5, 9, 13, 17, 0]
+    // Dibuja el contorno de la mano con el ancho y color solicitados.
     const skin = (color, w) =>
       '<polygon points="' +
       link(palm) +
@@ -339,6 +346,7 @@ function guideIllustrations(ic) {
       if (!defs[type].includes(i))
         s += dot(p, i === 0 ? 5.8 : 3.7, '#f7f4ff', 'stroke="#554887" stroke-width="1.2"')
     })
+    // Resalta la yema relevante para identificar el gesto.
     const glow = (p) =>
       dot(p, 14, '#fddd3730') + dot(p, 7.1, '#fddd37', 'stroke="#403343" stroke-width="1.5"')
     if (type === 'level')
@@ -354,6 +362,7 @@ function guideIllustrations(ic) {
     return s + '</svg>'
   }
   // Las ocho fotografías son fotogramas LSC70ANH. Ver guide/CREDITOS.txt.
+  // Busca la imagen que representa la postura y el lado elegidos.
   function picture(type, left) {
     const name = type === 'pinch' ? 't' : type
     return (
@@ -365,6 +374,7 @@ function guideIllustrations(ic) {
       '"></span>'
     )
   }
+  // Combina imagen, lateralidad y explicación de la postura.
   function pose(type, left, label, caption, letter = '', opts = {}) {
     const draw = hand(type, left, opts)
     const photo = type === 'change' ? '' : picture(type, left)
@@ -381,6 +391,7 @@ function guideIllustrations(ic) {
       '</p></div>'
     )
   }
+  // Sitúa dos señas juntas para explicar un comando bimanual.
   function pair(a, b, plus = false) {
     return (
       '<div class="pair">' + a + '<div class="mid">' + (plus ? '+' : ic('right')) + '</div>' + b + '</div>'

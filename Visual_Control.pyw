@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent
 LOG = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'VisualControl' / 'startup.log'
 
 
+# Busca el intérprete sin consola del entorno local, registra el arranque y resuelve
+# dependencias antes de abrir la interfaz.
 def launch():
     os.chdir(ROOT)
     env = ROOT / '.venv' / 'Scripts'

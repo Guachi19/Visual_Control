@@ -4,15 +4,21 @@ import base64
 from application.live_gestures import hand_slots
 
 
+# Mantiene contadores y la última acción de diagnóstico.
 class MouseFeedback:
+    # Prepara contadores independientes para cada botón.
     def __init__(self):
         self.counts={'left':0,'right':0}
         self.last=None
         self.action=None
 
+    # En vivo entrega el evento al sistema antes de contarlo. En simulación registra la acción
+    # sin inyectarla.
     def route(self,events,actions,emit,testing):
         for event in events:
             kind=event[0]
+            # Un evento de puntero va directamente a la salida nativa. Los demás eventos se
+            # envían a la sesión que controla la interfaz.
             # Solo una simulación solicitada explícitamente omite la salida.
             # En vivo, actualizar el contador después de que Windows acepte la acción.
             if not testing:
@@ -20,6 +26,8 @@ class MouseFeedback:
                     actions.execute(event)
                 else:
                     emit(event)
+            # El contador se actualiza después del envío. Cuando Windows rechaza la orden, la
+            # excepción impide registrar un éxito inexistente.
             if kind in ('click','down'):
                 self.last=event[1] if len(event)>1 else 'left'
                 self.counts[self.last]+=1
@@ -32,6 +40,7 @@ class MouseFeedback:
         return dict(self.counts,last=self.last)
 
 
+# Dibuja los nodos sobre una copia de menor tamaño y la comprime en memoria para el monitor.
 def camera_preview(cv,frame,sample,swap):
     """JPEG en memoria de la misma imagen espejo usada para la inferencia."""
     _,points,_,valid=sample

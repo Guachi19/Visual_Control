@@ -3,6 +3,7 @@ import hashlib
 import json
 from core.paths import MODELS_DIR
 
+# Comprueba los recursos de inferencia que espera el lanzador.
 def verify_models():
     from application.lsc.lsc70_inference import Candidate
     root=MODELS_DIR/"lsc70"
@@ -19,6 +20,7 @@ def verify_models():
     if not (MODELS_DIR/"hand_landmarker.task").is_file():
         raise FileNotFoundError("Falta el detector de manos.")
 
+# Ejercita el arranque sin iniciar una sesión de usuario completa.
 def self_test():
     import cv2
     import mediapipe

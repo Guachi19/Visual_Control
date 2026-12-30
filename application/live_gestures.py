@@ -10,14 +10,21 @@ from application.lsc.lsc_clasificador import normalizar_landmarks
 from application.lsc.temporal_features import DYNAMIC, TemporalStabilizer, motion_steps
 
 
+# Asigna los dos canales de la muestra a manos físicas según la inversión configurada.
 def hand_slots(swap=False):
     """Índices físicos (izquierda, derecha) sin reordenar los vectores de LSC70."""
+    # El arreglo de entrenamiento conserva derecha en 0 e izquierda en 1. Intercambiar la
+    # interpretación del usuario no debe modificar los pesos.
     left,right=HAND_SLOTS.index('Izq'),HAND_SLOTS.index('Der')
     return (right,left) if swap else (left,right)
 
 
+# Ordena detecciones en dos canales y conserva puntos, rasgos normalizados, tamaño y máscara de
+# validez.
 def frame_samples(results,width,height,swap=False):
     """Mismo espejo, slots y 63 características que LSC70."""
+    # Dos filas de 63 números guardan 21 puntos con tres coordenadas por mano. NaN marca los
+    # huecos antes de detectar.
     features=np.full((2,63),np.nan,np.float32)
     points=np.full((2,21,3),np.nan,np.float32)
     valid=np.zeros(2,bool)
@@ -25,12 +32,16 @@ def frame_samples(results,width,height,swap=False):
     for hand,categories in zip(results.hand_landmarks,results.handedness):
         if not categories or len(hand)!=21:
             continue
+        # La cámara ya se reflejó. Esta tabla traduce las categorías del detector a la
+        # convención del entrenamiento.
         category=categories[0]
         side={"Left":"Der","Right":"Izq"}.get(category.category_name)
         if side is None:
             continue
         h=HAND_SLOTS.index(side)
         try:
+            # El clasificador compara puntos normalizados. El puntero usará aparte las
+            # posiciones originales en la pantalla.
             f=normalizar_landmarks(hand,width,height)
         except ValueError:
             continue
@@ -51,6 +62,7 @@ def frame_samples(results,width,height,swap=False):
     return features,points,np.asarray([width,height],np.int32),valid
 
 
+# Expresa las distancias de las yemas al pulgar en unidades relativas a la mano.
 def pinch_ratios(points,size):
     xy=points[:,:2]*size
     palm=np.linalg.norm(xy[5]-xy[17])
@@ -59,6 +71,7 @@ def pinch_ratios(points,size):
     return np.asarray([np.linalg.norm(xy[4]-xy[i])/palm for i in (8,12,16,20)])
 
 
+# Interpreta la postura de mando de la ruta de gestos clásica.
 def command_gesture(sample):
     _,p,size,valid=sample
     if not valid.all():
@@ -71,16 +84,20 @@ def command_gesture(sample):
     return None
 
 
+# Perfil anterior de ratón basado en la geometría de los dedos.
 class MouseProfile:
+    # Inicializa su seguimiento de pinzas.
     def __init__(self):
         self.reset()
 
+    # Elimina referencias del movimiento previo.
     def reset(self):
         self.position=None
         self.armed=False
         self.pressed=[False,False]
         self.scroll_y=None
 
+    # Calcula movimiento y pinzas con límites que evitan repetir el clic.
     def update(self,sample,settings,screen):
         _,p,size,valid=sample
         if not valid[1]:
@@ -122,13 +139,17 @@ class MouseProfile:
         return events
 
 
+# Perfil anterior de multimedia basado en apertura.
 class MultimediaProfile:
+    # Prepara la referencia de apertura.
     def __init__(self):
         self.armed=False
 
+    # Olvida la apertura anterior.
     def reset(self):
         self.armed=False
 
+    # Transforma el cambio de apertura en una orden multimedia.
     def update(self,sample,settings):
         _,p,size,valid=sample
         if not valid[1]:
@@ -145,6 +166,7 @@ class MultimediaProfile:
                  int(settings.get("volume_step",5)))]
 
 
+# Cuenta dedos a partir de las articulaciones visibles.
 def finger_number(points,size):
     """Número binario de cinco dedos. Geometría orientativa, no LSC numérica."""
     xy=points[:,:2]*size
@@ -156,7 +178,9 @@ def finger_number(points,size):
     return sum((1<<i) for i,flag in enumerate(flags) if flag)
 
 
+# Integra las posturas y la trayectoria temporal de la mano que deletrea.
 class LSCProfile:
+    # Carga ambos candidatos y fija la separación temporal de las muestras.
     def __init__(self,models,interval_ms=240):
         models=Path(models)
         self.static=Candidate(models/"static_candidate.npz","static")
@@ -173,12 +197,15 @@ class LSCProfile:
         self.stable=TemporalStabilizer()
         self.reset()
 
+    # Vacía la secuencia y la predicción para empezar una seña nueva.
     def reset(self):
         self.samples.clear()
         self.stable.reset()
         self.due=self.raw=self.static_label=self.route=None
         self.lost=None
 
+    # Reúne seis muestras, obtiene las dos predicciones y exige movimiento sostenido para elegir
+    # la dinámica.
     def update(self,sample,now):
         if self.due is not None and now-self.due>1.5*self.interval:
             self.reset()
@@ -222,11 +249,15 @@ class LSCProfile:
         return self.stable.update(temporal if temporal_route else static,vectors,now)
 
 
+# Interpreta una pinza como giro del visor.
 class CADProfile:
+    # Prepara la referencia de giro.
     def __init__(self):
         self.last=None
+    # Descarta el punto de giro previo.
     def reset(self):
         self.last=None
+    # Devuelve el desplazamiento que se puede aplicar a la malla.
     def update(self,sample):
         _,p,size,valid=sample
         if not valid[1] or pinch_ratios(p[1],size)[0]>.30:

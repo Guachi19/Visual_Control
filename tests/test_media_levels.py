@@ -12,6 +12,7 @@ from application.live_gestures import hand_slots
 from tests.test_mouse_diagnostics import detection
 
 
+# Prepara una muestra de apertura de dedos para las barras.
 def level_frame(side, gap, other='palm', x=None, swap=False):
     left=side=='brightness'
     frame=detection('index' if left else other,other if left else 'index')
@@ -25,18 +26,22 @@ def level_frame(side, gap, other='palm', x=None, swap=False):
     return frame
 
 
+# Define el objeto de prueba MediaLevels.
 class MediaLevels(TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.engine=Engine(None)
         self.cfg=dict(DEFAULTS,hidden=True)
         self.side='brightness'
 
+    # Crea una muestra de cámara con posturas controladas.
     def frame(self,t,gap=.5,other='palm',x=None):
         frame=level_frame(self.side,gap,other,x,self.cfg['swap_hands'])
         status,out=self.engine.step(frame,t,(1920,1080),self.cfg,'multimedia')
         self.assertFalse([e for e in out if e[0] in ('click','move','down','navigate')])
         return status,out
 
+    # Comprueba el siguiente comportamiento. Confirmación sin clic de escritorio.
     def test_open_close_and_confirm_without_click(self):
         for self.side in ('volume','brightness'):
             self.engine=Engine(None)
@@ -53,18 +58,21 @@ class MediaLevels(TestCase):
             self.assertFalse(self.frame(1.2,.1,'fist')[1])
             self.assertFalse(self.frame(1.5,.7)[1])
 
+    # Comprueba el siguiente comportamiento. Espejo y perfil de índice.
     def test_mirrored_hands_and_index_mouse_profile(self):
         self.cfg.update(swap_hands=True,pointer_mode='index',dominant='left')
         self.frame(0)
         self.assertEqual(self.frame(.25)[0]['side'],'brightness')
         self.assertEqual(self.frame(.35,.8)[1][0][:2],('adjust','brightness'))
 
+    # Comprueba el siguiente comportamiento. Rechazo de tercio incorrecto y puño.
     def test_wrong_third_and_closed_hand_do_not_adjust(self):
         for side,x in (('volume',.25),('brightness',.75),('brightness',.4),('volume',.62)):
             for t in (0,.25,.55):
                 _,events=self.engine.step(level_frame(side,.4,x=x),t,(1920,1080),self.cfg,'multimedia')
                 self.assertFalse([e for e in events if e[0]=='adjust'])
 
+    # Comprueba el siguiente comportamiento. Ambas pinzas al volver a Niveles.
     def test_both_pinches_after_reentering_levels(self):
         for name in ('brightness','volume'):
             self.engine.media.select('arrows')
@@ -76,6 +84,7 @@ class MediaLevels(TestCase):
                 self.assertFalse([e for e in events if e[0] in ('move','down','click')])
             self.assertEqual(status['side'],name)
 
+    # Comprueba el siguiente comportamiento. Cambio de lado tras confirmar.
     def test_confirm_and_use_other_side_without_releasing_first(self):
         for t,shape in [(0,'palm'),(.21,'palm'),(.33,'palm'),(.42,'fist'),(.55,'fist')]:
             _,events=self.frame(t,.3,shape)
@@ -86,6 +95,7 @@ class MediaLevels(TestCase):
             status,_=self.engine.step(sample,t,(1920,1080),self.cfg,'multimedia')
         self.assertEqual(status['side'],'volume')
 
+    # Comprueba el siguiente comportamiento. Cancelación sin clic al perder postura.
     def test_lost_pose_cancels_without_click(self):
         self.frame(0)
         self.frame(.25)
@@ -93,12 +103,14 @@ class MediaLevels(TestCase):
         self.assertFalse(self.frame(.5,x=.5)[1])
         self.assertEqual(self.frame(1.1,x=.5)[1],[('level_end',False)])
 
+    # Comprueba el siguiente comportamiento. Puño aislado sin ajuste.
     def test_fist_alone_is_not_a_level(self):
         for t in (0,.25,.45):
             status,events=self.engine.step(detection('fist','fist'),t,(1920,1080),self.cfg,'multimedia')
             self.assertIsNone(status['side'])
             self.assertFalse([e for e in events if e[0]=='adjust'])
 
+    # Comprueba el siguiente comportamiento. Confirmación sin cambiar música bajo bloqueo.
     def test_locked_confirmation_does_not_toggle_music(self):
         g=LockGestures()
         for t in (0,.24,.36):g.step(level_frame('volume',.4),t,self.cfg)
@@ -109,6 +121,7 @@ class MediaLevels(TestCase):
         self.assertEqual(result,[('locked_end',True)])
 
     @patch('application.desktop.system_io.threading.Thread')
+    # Comprueba el siguiente comportamiento. Restauración o confirmación del nivel.
     def test_live_adjustment_rollback_and_commit(self,_):
         l=Levels()
         l.values.update(volume=45,brightness=60)
@@ -128,6 +141,7 @@ class MediaLevels(TestCase):
     @patch('app.bridge.Announcer')
     @patch('app.bridge.Levels')
     @patch('app.bridge.edge',return_value=False)
+    # Comprueba el siguiente comportamiento. Barra visible y clic sin ajuste.
     def test_overlay_stays_visible_and_click_does_not_change_level(self,edge,levels,*_):
         s=Session(lambda *_:None)
         s.select('multimedia')
@@ -143,6 +157,7 @@ class MediaLevels(TestCase):
         s.levels.change.assert_called_once_with('volume',5,relative=True)
         s.levels.finish.assert_called_with(True)
 
+    # Comprueba el siguiente comportamiento. Ancho real del medidor.
     def test_meter_uses_actual_width(self):
         for width in (62,72,90,148,185):
             for area in ((0,0,1920,1040),(48,0,1536,864),(0,37,1366,768)):

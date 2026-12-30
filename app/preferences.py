@@ -38,6 +38,7 @@ MAX_ATTACHMENT_BYTES = 30 * 1024 * 1024
 MAX_TOTAL_BYTES = 60 * 1024 * 1024
 
 
+# Resuelve la carpeta de datos del usuario separada del programa instalado.
 def data_dir():
     if sys.platform == "win32":
         base = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
@@ -46,6 +47,7 @@ def data_dir():
     return base / "VisualControl"
 
 
+# Valida valores contra tipos, intervalos y listas permitidas antes de aplicarlos.
 def normalize_settings(raw):
     result = dict(DEFAULTS)
     if not isinstance(raw, dict):
@@ -67,6 +69,7 @@ def normalize_settings(raw):
     return result
 
 
+# Lee preferencias persistidas y recupera valores iniciales si faltan.
 def load_settings(folder=None):
     path = (folder or data_dir()) / "settings.json"
     try:
@@ -78,6 +81,7 @@ def load_settings(folder=None):
         return dict(DEFAULTS)
 
 
+# Serializa los datos en disco en un formato legible.
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + "." + uuid.uuid4().hex + ".tmp")
@@ -88,12 +92,14 @@ def write_json(path, data):
         tmp.unlink(missing_ok=True)
 
 
+# Persiste la configuración del usuario.
 def save_settings(settings, folder=None):
     clean = normalize_settings(settings)
     write_json((folder or data_dir()) / "settings.json", clean)
     return clean
 
 
+# Compone la descripción del fallo con los datos que se incluirán en el reporte.
 def build_report(category, title, details, mode, rating=None):
     title, details = title.strip(), details.strip()
     if category not in CATEGORIES or not title or not details:
@@ -107,6 +113,7 @@ def build_report(category, title, details, mode, rating=None):
             "app_version": VERSION, "status": "local_draft"}
 
 
+# Conserva una copia local que se puede revisar antes de compartirla.
 def save_report(report, files=(), folder=None):
     paths = tuple(Path(p) for p in files)
     if len(paths) > 8:
@@ -139,6 +146,7 @@ def save_report(report, files=(), folder=None):
     return target
 
 
+# Codifica el título y el cuerpo para abrir un formulario de GitHub Issues.
 def issue_url(report):
     body = (f"Categoría: {report['category']}\nModo: {report['mode']}\n"
             f"Versión: {report['app_version']}\n"

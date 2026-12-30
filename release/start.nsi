@@ -9,6 +9,7 @@ VIAddVersionKey "ProductName" "Visual Control"
 VIAddVersionKey "FileDescription" "Visual Control"
 VIAddVersionKey "LegalCopyright" "Visual Control"
 VIAddVersionKey "FileVersion" "${VC_VERSION}"
+; Arranca el Python privado sin consola, con el directorio del lanzador como base.
 Section
   SetOutPath "$EXEDIR"
   ClearErrors

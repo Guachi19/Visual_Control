@@ -1,5 +1,6 @@
 'use strict'
 // Estas simulaciones solo actualizan la guía. No envían teclas ni cambian niveles del equipo.
+// Instala ejercicios en la guía para practicar sin enviar acciones al escritorio.
 function guideDemos(root, ui) {
   const { el, ic, hand, pose, pair, picture, btn, strip } = ui
   let level = 52,
@@ -9,10 +10,12 @@ function guideDemos(root, ui) {
     sym = false,
     keyMsg = '',
     anim
+  // Devuelve el ejemplo interactivo a su estado de partida.
   function reset() {
     clearTimeout(anim)
     level = fixed = ui.n === 1 ? 65 : 52
   }
+  // Prepara la práctica de brillo y volumen.
   function levels() {
     let right = ui.n === 1
     return (
@@ -38,6 +41,7 @@ function guideDemos(root, ui) {
       '</span></div>'
     )
   }
+  // Modifica el valor simulado al separar o acercar las puntas.
   function vary(v) {
     level = v
     el('pct').innerText = v + '%'
@@ -45,11 +49,13 @@ function guideDemos(root, ui) {
     el('gap').innerHTML = picture('level', ui.n === 0) + hand('level', ui.n === 0, { gap: v })
     el('lvstatus').innerText = 'Vista previa'
   }
+  // Confirma el valor mostrado en el ejercicio de niveles.
   function confirmLevel() {
     fixed = level
     el('lvstatus').innerText = 'Fijo en ' + fixed + '%'
   }
 
+  // Representa el centro y las salidas laterales para navegación o reproducción.
   function zones(player) {
     if (player && ui.n === 1)
       return pair(
@@ -101,6 +107,7 @@ function guideDemos(root, ui) {
       '</div><p class="inside tiny" id="sim" aria-live="polite">Prueba un lado en la guía. El aro verde indica que puedes moverte.</p><p class="inside guide">Abre la palma en el centro 0,12 s. Pasa a un lado 0,12 s y vuelve al centro para repetir.</p>'
     )
   }
+  // Ejecuta un desplazamiento de ejemplo y actualiza el indicador correspondiente.
   function moveToSide(d) {
     clearTimeout(anim)
     const m = el('marker')
@@ -114,7 +121,9 @@ function guideDemos(root, ui) {
       el('sim').textContent = 'Centro confirmado · prueba otro lado'
     }, 1450)
   }
+  // Compone la superficie de teclas de esta vista.
   function keyboard() {
+    // Agrupa las teclas de una misma fila.
     const row = (a) =>
       '<div class="row">' +
       a
@@ -144,12 +153,14 @@ function guideDemos(root, ui) {
       '</p></div>'
     )
   }
+  // Borra el contenido de la práctica de escritura.
   function clearSample() {
     sample = ''
     keyMsg = ''
     shift = sym = false
     updateDeck()
   }
+  // Aplica la tecla elegida al ejemplo del tutorial.
   function keyHit(k) {
     keyMsg = ''
     if (k === 'F11') keyMsg = 'F11 se enviaría a la ventana activa desde el teclado flotante.'
@@ -162,16 +173,19 @@ function guideDemos(root, ui) {
     }
     updateDeck()
   }
+  // Sincroniza las teclas visibles con el estado del ejercicio.
   function updateDeck() {
     root.querySelector('.deck').outerHTML = keyboard()
     displaySample()
   }
+  // Refleja el texto de prueba en su campo de ejemplo.
   function displaySample() {
     if (el('sample')) {
       el('sample').textContent = sample
       el('sample').scrollTop = el('sample').scrollHeight
     }
   }
+  // Muestra cómo queda el control cuando se oculta el panel principal.
   function floatView() {
     return (
       '<div class="desktop f' +
@@ -197,6 +211,7 @@ function guideDemos(root, ui) {
     floatView,
     displaySample,
     reset,
+    // Cancela la actividad del ejemplo al cambiar de pantalla.
     stop: () => clearTimeout(anim),
     actions: { moveToSide, confirmLevel, clearSample, keyHit },
     vary,

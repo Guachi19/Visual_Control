@@ -12,9 +12,11 @@ from application.lsc.lsc_clasificador import normalizar_landmarks
 from training.dataset import COLUMNAS, RUTA_DATOS
 
 
+# Administra la captura de ejemplos estáticos para el CSV clásico.
 class CapturadorLSC:
     """Mantiene etiqueta, conteos y landmarks durante una sesión de captura."""
 
+    # Prepara etiquetas, estado y conteos de muestras.
     def __init__(self, writer, archivo):
         """Prepara el capturador y carga los conteos guardados previamente.
 
@@ -34,6 +36,7 @@ class CapturadorLSC:
         self.estado = "Enter: etiqueta | C: capturar | Q: salir"
         self.cargar_conteos_existentes()
 
+    # Reconstruye los conteos al reabrir un dataset existente.
     def cargar_conteos_existentes(self):
         """Lee cuántos ejemplos hay por etiqueta y valida el encabezado."""
         if not RUTA_DATOS.is_file() or RUTA_DATOS.stat().st_size == 0:
@@ -49,6 +52,7 @@ class CapturadorLSC:
                 )
             self.conteos.update(fila["etiqueta"] for fila in lector)
 
+    # Transforma la detección y guarda ejemplos cuando la captura está activa.
     def procesar_imagen(self, imagen, resultados):
         """Actualiza landmarks de la mano derecha y dibuja el estado actual.
 
@@ -142,6 +146,7 @@ class CapturadorLSC:
             2,
         )
 
+    # Interpreta la tecla que elige la etiqueta o cambia la captura.
     def procesar_tecla(self, tecla):
         """Edita la etiqueta o guarda el ejemplo según la tecla recibida.
 
@@ -211,6 +216,7 @@ class CapturadorLSC:
         return False
 
 
+# Prepara la adquisición de muestras para la letra elegida.
 def iniciar_captura():
     """Valida o crea el CSV y abre la cámara para capturar ejemplos LSC.
 

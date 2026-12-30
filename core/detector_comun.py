@@ -12,6 +12,7 @@ from core.paths import MODELS_DIR
 RUTA_MODELO = MODELS_DIR / "hand_landmarker.task"
 
 
+# Traduce la lateralidad del detector a la vista en espejo de las pruebas.
 def obtener_lado_espejado(nombre_categoria):
     """Convierte la lateralidad de MediaPipe en el lado visible tras el espejo.
 
@@ -29,6 +30,7 @@ def obtener_lado_espejado(nombre_categoria):
     )
 
 
+# Abre la cámara, entrega cada imagen al procesador y libera los recursos al salir.
 def ejecutar_camara(
     procesar_imagen,
     titulo_ventana,
@@ -75,6 +77,7 @@ def ejecutar_camara(
         cv2.destroyAllWindows()
 
 
+# Crea el detector MediaPipe con el número de manos solicitado y lo conecta al bucle de cámara.
 def ejecutar_detector(
     procesar_imagen,
     titulo_ventana,
@@ -110,6 +113,7 @@ def ejecutar_detector(
     )
 
     with vision.HandLandmarker.create_from_options(opciones) as detector:
+        # Prepara la entrada del detector y pasa imagen y resultados al procesador específico.
         def procesar_con_detector(imagen):
             """Calcula landmarks del frame y los entrega al callback."""
             imagen_rgb = cv2.cvtColor(imagen, cv2.COLOR_BGR2RGB)

@@ -1,9 +1,13 @@
 'use strict'
+// Localiza el elemento por su identificador para actualizar solo el control requerido.
 const $=id=>document.getElementById(id)
+// La misma interfaz sirve para el panel principal y para las ventanas auxiliares. El anfitrión
+// indica el papel al crearlas.
 const role=window.VC_ROLE||document.documentElement.dataset.role
 document.documentElement.dataset.role=role
 const names={mouse:'Mouse',multimedia:'Multimedia',keyboard:'Teclado',lsc:'LSC'}
 const help={mouse:'Cursor, clics y dibujo',multimedia:'Brillo, volumen y reproducción',keyboard:'Teclado en pantalla',lsc:'Experimental · escritura por señas'}
+// Devuelve la marca que recibe el logo desde la hoja de estilos.
 const brandMark=()=>'<i class="brandMark" aria-hidden="true"></i>'
 const symbols={
 book:'<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>',
@@ -27,8 +31,11 @@ close:'<path d="M6 6l12 12M6 18L18 6"/>',
 cube:'<path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10"/>',
 report:'<path d="M4 4h16v13H9l-5 4zM8 9h8m-8 4h5"/>'
 }
+// Inserta la geometría del icono elegido dentro de un SVG reutilizable.
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+symbols[k]+'</svg>'
+// Genera la ilustración de la tarjeta del modo indicado.
 function art(k){
+ // Convierte cada coordenada en un nodo circular del dibujo.
  const dots=pts=>pts.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.1" fill="#FDDD37" stroke="none"/>').join('')
  const pics={
  mouse:'<path d="M17 32V18h14m37 0h14v14M17 68v14h14m37 0h14V68" opacity=".65"/><path d="M33 29l42 26-19 4 11 18-10 5-10-19-13 13Z" fill="#414152" stroke="#414152"/><path d="M18 46h5M29 19l-4-5m22 9 2-7" stroke="#fff5bd" />',
@@ -40,6 +47,7 @@ function art(k){
 }
 let state,mode='',writing='',drag=null,rotateModel=null
 let sendQueue=Promise.resolve()
+// Pasa una orden y su valor al puente nativo para que Python decida si procede.
 function send(op,v){
  const payload={op,v,role}
  sendQueue=sendQueue.then(()=>{
@@ -47,32 +55,45 @@ function send(op,v){
   if(window.pywebview?.api)return window.pywebview.api.post(payload)
  }).catch(e=>{console.error(e);if($('message'))msg('No se pudo contactar el motor.')})
 }
+// Limita el valor entre un mínimo y un máximo antes de representarlo.
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+// Construye un botón con la acción que reconocerá el controlador de clics.
 const btn=(action,text,cls='',title='')=>'<button type="button" data-act="'+action+'" class="'+cls+'" title="'+title+'">'+text+'</button>'
+// Convierte los valores de configuración en opciones de un selector.
 const choices=(k,values)=>'<select data-cfg="'+k+'">'+Object.entries(values).map(([v,t])=>'<option value="'+v+'" '+(state.cfg[k]===v?'selected':'')+'>'+t+'</option>').join('')+'</select>'
+// Construye un deslizador con etiqueta, límites y paso.
 const range=(k,label,a,b,step)=>'<label><span class="between">'+label+'<output id="'+k+'Val">'+state.cfg[k]+'</output></span><input data-cfg="'+k+'" type="range" min="'+a+'" max="'+b+'" step="'+step+'" value="'+state.cfg[k]+'"></label>'
+// Crea la casilla asociada a una preferencia booleana.
 const check=(k,label)=>'<label class="row"><input type="checkbox" data-cfg="'+k+'" '+(state.cfg[k]?'checked':'')+'>'+label+'</label>'
+// Compone una cabecera con título, descripción y acción opcional.
 function title(h,p,action=''){return '<div class="between title"><div><h1>'+h+'</h1><p>'+p+'</p></div>'+action+'</div>'}
+// Filtra los modos según las funciones habilitadas en esta ejecución.
 const availableModes=()=>Object.keys(names).filter(id=>id!=='lsc'||state.lsc_enabled!==false)
+// Prepara el recordatorio de las letras disponibles para combinar con V.
 const shortcuts=()=>['M Mouse','D Multimedia','T Teclado','L LSC','V Mostrar / ocultar','P Pausa'].filter(t=>t!=='L LSC'||state.lsc_enabled!==false).map(t=>'<span><kbd>'+t[0]+'</kbd> '+t.slice(2)+'</span>').join(' ')
+// Construye las tarjetas del menú inicial.
 function home(){
  return title('Configura tus controles','El mouse está activo aquí. En oculto usa V + M para apuntar, V + T para escribir y V + D para Multimedia.')+
  '<div class="tiles">'+availableModes().map((k,i)=>btn('mode:'+k,art(k)+'<span><b>'+names[k]+'</b><small>'+help[k]+'</small></span><span class="combo">V + '+('MDTL'[i])+'</span>','tile')).join('')+'</div>'
 }
+// Compone el panel de reconocimiento y el espacio donde se ve el texto escrito.
 function lsc(){
  return title('Escritura LSC','Con la mano de control, cierra el puño para escribir y abre la palma para separar palabras.',btn('typing','Activar escritura','primary'))+
  '<div class="grid"><div class="panel"><textarea id="editor" aria-label="Texto LSC" placeholder="Activa la escritura para comenzar…" readonly></textarea><div class="between wrap"><small id="count"></small><div class="row">'+btn('erase','Borrar')+btn('copy','Copiar')+btn('read',icon('volume')+'Leer','primary')+'</div></div></div><div class="panel readout"><small>Seña estable</small><strong id="sign">—</strong><p id="gate"></p><small id="static"></small></div></div><p class="notice">Para volver al mouse, deja solo la palma de control abierta 2 s o pulsa Esc. Para repetir una letra, retira la mano que deletrea 1 s.</p>'
 }
+// Prepara los controles que corresponden al submodo multimedia.
 function media(){
  return title('Multimedia','Elige el control que usarás al ocultar la app.','<div class="mediaModes">'+btn('media:levels','Niveles')+btn('media:arrows','Flechas')+btn('media:player','Reproductor')+'</div>')+
  '<div class="media">'+meter('brightness')+'<div class="center panel"><div id="zones"></div><p id="guide"></p><div class="row transport">'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'primary','Reproducir / pausar')+btn('media:next',icon('next'),'','Siguiente')+'</div></div>'+meter('volume')+'</div><p class="notice" id="hardware"></p><div class="between wrap lockMedia">'+check('lock_media','Mantener la cámara para Multimedia con Win + L')+btn('lock_options','Bloqueo e inicio de sesión')+'</div><p class="notice">Junta pulgar y meñique de una mano. Mantén un instante y separa para repetir. En oculto, Flechas y Reproductor reservan las manos. V + M recupera el mouse y V + T abre el teclado.</p>'
 }
+// Construye las opciones de movimiento de cursor de la interfaz.
 function mouseModes(){
  return '<div class="mouseModes" role="group" aria-label="Modo de mouse">'+
   btn('backend:normal',icon('mouse')+'Lineal','','Mantén para arrastrar y vuelve al último punto')+
   btn('backend:tablet',icon('tablet')+'Tableta','','Ir al punto de la mano sin hacer clic')+
   btn('backend:ink',icon('pen')+'Dibujo','','Posición absoluta y trazo continuo')+'</div>'
 }
+// Hace coincidir la selección visual del puntero con las preferencias recibidas.
 function syncMouseModes(){
  const backend=state.cfg.mouse_backend
  for(const el of document.querySelectorAll('.mouseModes [data-act]')){
@@ -86,6 +107,7 @@ function syncMouseModes(){
   ink:state.cfg.pointer_mode==='palm'?'Cierra el puño izquierdo para trazar. Ábrelo para soltar.':'Mantén la pinza izquierda para trazar. Suéltala para terminar.'
  }[backend])
 }
+// Crea el área de calibración, las opciones del ratón y los contadores.
 function mouse(){
  const meters=['left','right'].map((k,i)=>'<section class="meterClick '+k+'"><div class="between"><b>'+(i?'Derecha':'Izquierda')+'</b><strong id="count-'+k+'">0</strong></div><span id="shape-'+k+'"></span></section>').join('')
  const diagnostics='<div class="clickTest" id="clickTest" hidden><b id="clickState"></b>'+meters+
@@ -95,6 +117,7 @@ function mouse(){
  return title('Mouse','El punto amarillo indica dónde apuntas. Arrastra el marco para ajustar el área.',btn('test_mouse','Ver clics','primary'))+
  '<div class="grid"><div class="stack"><div class="camera" id="cam"><img id="cameraPreview" alt="Vista local de las manos" hidden><div id="rect"><button id="grip" aria-label="Redimensionar"></button></div><i id="finger" hidden></i></div><small id="mouseGuide"></small></div><div class="panel mousePanel"><div class="between"><h2>Cursor</h2><div class="screen">'+icon('mouse')+'</div></div>'+mouseModes()+'<small id="backendHint"></small>'+controls+diagnostics+'</div></div><p class="notice" id="mouseInfo"></p>'
 }
+// Proyecta los datos del motor sobre el área visible y actualiza los indicadores de clic.
 function updateMouse(s,controlLeft,poseName){
  const test=!!state.click_panel
  const preview=$('cameraPreview')
@@ -129,6 +152,7 @@ function updateMouse(s,controlLeft,poseName){
  set('mouseInfo',test?(state.testing?'Simulación activada desde Celular. Pulsa Activar control real para enviar clics a Windows.':'Los contadores registran las acciones enviadas a Windows.'):
   lastLabel+' · Izquierdos '+counts.left+' · Derechos '+counts.right+'  ·  '+({normal:'Lineal · última posición',tablet:'Tableta · posición absoluta',ink:'Dibujo · trazo continuo'}[cfg.mouse_backend]))
 }
+// Construye los paneles de cámara y diagnóstico para inspeccionar qué reconoce el motor.
 function livePanel(){
  const items=availableModes().map((id,i)=>
   btn('mode:'+id,icon(['mouse','volume','keyboard','hand'][i])+'<span>'+names[id]+'</span><kbd>V + '+('MDTL'[i])+'</kbd>','liveChoice')
@@ -148,12 +172,14 @@ function livePanel(){
   '<div class="row" id="liveTransport" hidden>'+btn('media:prev',icon('prev'),'','Anterior')+btn('media:play',icon('play'),'','Reproducir o pausar')+btn('media:next',icon('next'),'','Siguiente')+btn('media:toggle','Flechas')+'</div>'+
   '<button type="button" data-act="liveTyping" class="primary" hidden></button></div></div></section>'
 }
+// Resume el último atajo para distinguir el reconocimiento de la ejecución.
 function shortcutSummary(last){
  if(!last)return 'Sin atajos confirmados'
  const name=last.key==='v'?(last.hidden?'Ocultar':'Mostrar'):last.key==='p'?(last.paused?'Pausa':'Reanudar'):
   last.key==='l'&&last.typing?'Escritura LSC':names[last.mode]||'Menú'
  return 'Último atajo · V + '+last.key.toUpperCase()+' → '+name
 }
+// Refleja postura, confianza disponible y última acción en el monitor de cámara.
 function updateMonitor(s,left,poseName){
  const show=!!state.monitor, toggle=document.querySelector('[data-act=monitor]')
  toggle.disabled=!!state.click_panel||s.camera==='stopping'
@@ -209,6 +235,7 @@ function updateMonitor(s,left,poseName){
  typing.textContent=writingNow?'Detener escritura':'Activar escritura'
  $('liveTransport').hidden=mode!=='multimedia'||paused
  if(mode==='multimedia'){
+  // Distingue un nivel desconocido de un nivel medido en cero.
   const pctText=k=>state.levels[k]==null?'—':state.levels[k]+'%'
   action=transportLabel[s.nav]||actions[s.nav]||actions[s.side]||(s.app_chord?'Cambiar programa':s.sub==='arrows'?'Flechas':s.sub==='player'?'Reproductor':'Niveles')
   detail=s.sub==='player'?'Izquierda · pista / Derecha · 10 s':s.sub==='arrows'?'Izquierda · flecha / Derecha · pestaña':'Brillo '+pctText('brightness')+' · Volumen '+pctText('volume')
@@ -229,10 +256,12 @@ function updateMonitor(s,left,poseName){
  set('liveDetail',s.detail||(!available?'Inicia la cámara para ver las manos':detail))
 }
 
+// Arma la estructura común de la ventana y los accesos a los paneles.
 function shell(){
  return '<header><div class="row brand">'+(mode==='home'?brandMark()+'<div>Visual <span>Control</span></div>':btn('mode:home',icon('back')+'Volver','plain'))+'</div><div class="row"><span id="status" class="status topstatus"></span>'+btn('guide',icon('book')+'<span>Guía</span>','helpBtn','Cómo se usa')+btn('monitor',icon('eye')+'<span id="monitorText">Ver cámara</span>')+btn('camera',icon('camera')+'Iniciar cámara','primary')+btn('settings',icon('settings'),'icon','Ajustes')+btn('hide',icon('hide')+'<span>Modo oculto</span>','hideBtn','Modo oculto · V + V')+'</div></header><section aria-live="polite" id="updateBanner" hidden></section>'+livePanel()+'<main>'+({home,mouse,multimedia:media,keyboard,lsc}[mode])()+
  '<div class="handstate" id="hands" hidden><span id="controlhand"></span><span id="primaryhand"></span></div><p id="detail" class="notice"></p></main><footer><div class="row">'+btn('phone','Celular')+btn('commands','V · Atajos','plain')+btn('stl',icon('cube')+'STL','plain')+btn('report',icon('report')+'Comunidad','plain')+'</div><div class="row"><small class="sub" id="recovery">Ctrl + Alt + V · Mostrar</small>'+btn('pause','Pausar')+'</div></footer><dialog id="modal"></dialog><div id="message" hidden></div><div id="ctrl" hidden></div>'
 }
+// Escoge el contenido según el papel de la ventana y el modo seleccionado.
 function render(){
  if(role==='main'){
   const pairing=$('pairInfo')&&$('modal').open?$('modal'):null
@@ -249,10 +278,15 @@ function render(){
   else $('app').innerHTML=meter(role)
  }
 }
+// Cambia el texto del control solo cuando su valor difiere para evitar trabajo visual
+// innecesario.
 function set(id,t){if($(id)&&$(id).textContent!==t)$(id).textContent=t}
+// Actualiza el contador de caracteres de la composición.
 function count(){set('count',writing.length+' caracteres')}
+// Publica un aviso breve en la zona de mensajes.
 function msg(t){set('message',t);if($('message'))$('message').hidden=!t}
 const transportLabel={play:'Reproducir / pausar',next:'Siguiente pista',prev:'Pista anterior',rewind:'−10 s',forward:'+10 s'}
+// Actualiza la selección de sesiones de reproducción del sistema.
 function updateSources(){
  const sel=$('source')
  if(!sel)return
@@ -269,6 +303,8 @@ function updateSources(){
 document.addEventListener('change',e=>{
  if(e.target.id==='source')send('player_source',e.target.value)
 })
+// Aplica al documento los datos recibidos del motor sin reconstruir toda la vista cada
+// fotograma.
 function update(){
  const s=state.s
  if(role==='navigation'){updateNavigation();return}
@@ -294,6 +330,7 @@ function update(){
  const ctrlName=left?'Izquierda':'Derecha', primaryName=left?'Derecha':'Izquierda'
  const palm=state.cfg.pointer_mode==='palm'
  const writing=mode==='lsc'&&state.typing&&!state.paused
+ // Traduce las etiquetas internas de postura al texto que se muestra al usuario.
  const poseName=g=>({sign:'deletreando',palm:'palma abierta',fist:'puño',v:'V',other:'visible'}[g]||'sin detectar')
  const command=(s.letter||s.candidate||'…').toUpperCase()
  const progress=s.accepted?'Listo · suelta la V':s.letter?(s.progress||0)+'%':s.candidate?'Sin atajo':'Muestra la letra'
@@ -378,6 +415,7 @@ function update(){
   rail.setAttribute('aria-valuenow',val||0)
  }
 }
+// Recibe la respuesta del anfitrión y dirige los datos a la ventana que corresponde.
 window.receive=d=>{
  if(d.closeGuide){document.getElementById('gestureGuide')?.close();return}
  if('signinStatus'in d){set('signinStatus',d.signinStatus);return}
@@ -398,12 +436,14 @@ window.receive=d=>{
  if((role==='keyboard'&&$('app').dataset.folded!==String(!!d.folded))||mode!==d.mode||!$('app').children.length||(['brightness','volume'].includes(role)&&sub!==d.s.sub)){mode=d.mode;render()}
  update()
 }
+// Ubica el rectángulo de control encima de la referencia visual.
 function positionArea(rect){
  const cfg=drag?.patch?{...state.cfg,...drag.patch}:state.cfg
  const [w,h]=state.s.size||[640,480], [sw,sh]=state.s.screen||[screen.width,screen.height]
  const ww=cfg.mouse_area*Math.min(1,sw*h/(sh*w)),hh=ww*w*sh/(h*sw)
  Object.assign(rect.style,{width:ww*100+'%',height:hh*100+'%',left:(1-ww)*cfg.area_x*100+'%',top:(1-hh)*cfg.area_y*100+'%'})
 }
+// Actualiza la representación del área de movimiento.
 function paint(){
  const cam=$('cam')
  if(!cam)return
@@ -418,15 +458,19 @@ function paint(){
  ptr.style.visibility=pos?'visible':'hidden'
  if(pos)Object.assign(ptr.style,{left:pos[0]*90+'%',top:pos[1]*82+'%'})
 }
+// Sincroniza las opciones multimedia disponibles en el bloqueo.
 function syncLockMedia(){
  document.querySelectorAll('[data-cfg="lock_media"]').forEach(c=>c.checked=!!state.cfg.lock_media)
 }
+// Reúne las preferencias modificadas y avisa al motor.
 function changeCfg(data){
+ // Se actualiza la copia local para pintar sin esperar al siguiente fotograma del motor.
  Object.assign(state.cfg,data)
  if("lock_media" in data)syncLockMedia()
  send('settings',data)
  if(mode==='mouse')paint()
 }
+// Convierte la posición vertical sobre una barra en un nivel de control.
 function levelMove(e){
  const r=drag.el.getBoundingClientRect(),n=Math.round(clamp((r.bottom-e.clientY)/r.height,0,1)*100)
  drag.el.firstElementChild.style.height=n+'%';set(drag.level+'Pct',n+'%')
@@ -499,6 +543,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();send('multimedia',{key:k,value:(state.levels[k]||0)+(e.key==='ArrowUp'?5:-5)})
  }
 })
+// Abre un panel temporal con el contenido solicitado.
 function modal(name,body){
  if(state.typing)send('typing',false)
  const m=$('modal')
@@ -506,6 +551,7 @@ function modal(name,body){
  m.showModal()
  syncMouseModes()
 }
+// Presenta las opciones de acceso y multimedia que admite Windows.
 function lockOptions(){
  if($('modal').open)$('modal').close()
  modal('Bloqueo e inicio de sesión',
@@ -519,6 +565,7 @@ function lockOptions(){
   '<div class="row wrap">'+btn('signin:try_voice','Probar Acceso por voz','primary')+btn('signin:voice','Ajustes de voz')+'</div>'+
   '<small>En Windows 11, configura la voz y activa su inicio antes de iniciar sesión. Di «Mostrar teclado» para ver las etiquetas numéricas.</small><small role="status" id="signinStatus"></small>')
 }
+// Reúne los controles de configuración y la consulta de actualizaciones.
 function settings(){
  modal('Ajustes · '+state.version, '<section aria-live="polite" id="updatesSettings">'+updatePanel(true)+'</section>'+check('auto_updates','Buscar actualizaciones al abrir la app con Internet')+btn('lock_options','Bloqueo e inicio de sesión')+'<b>Modo de mouse</b>'+mouseModes()+check('swap_hands','Invertir manos de la cámara')+'<label>Mano principal para los atajos'+choices('dominant',{right:'Derecha',left:'Izquierda'})+'</label><label>Control del mouse'+choices('pointer_mode',{palm:'Palma izquierda y puños',index:'Índice y pinzas'})+'</label><label id="pinchOptions" '+(state.cfg.pointer_mode==='palm'?'hidden':'')+'>Clic izquierdo / derecho con el pulgar'+choices('clicks',{ring_middle:'Anular / medio',middle_ring:'Medio / anular',index_middle:'Índice / medio'})+'</label>'+range('fps','FPS objetivo',15,90,5)+range('hold_ms','Confirmar atajo (ms)',150,1200,50)+range('overlay_seconds','Ocultar barras tras (s)',1,10,1)+range('volume_step','Paso de brillo y volumen (%)',1,20,1)+'<label>Avisos de cambio de modo'+choices('feedback',{tone:'Tono',voice:'Voz de Windows',silent:'Silencio'})+'</label><small>Los cambios se guardan automáticamente en este equipo. En modo palma, cierra cada puño para hacer el clic de su lado.</small>')
 }
@@ -612,9 +659,12 @@ document.addEventListener('click',e=>{
   send('report',{title:$('subject').value,details:$('desc').value,category:$('cat').value,github:op==='github'});$('modal').close()
  }
  if(op==='stl'){send('cad',true);modal('Visor STL','<input id="mesh" type="file" accept=".stl"><canvas id="model" width="880" height="570"></canvas><p id="meshInfo">Arrastra o junta índice y pulgar para girar. Rueda para acercar.</p>')
+  // Al cerrar el visor se anula su función de giro para no seguir procesando movimientos sobre
+  // una malla antigua.
   $('modal').onclose=()=>{rotateModel=null;send('cad',false);$('modal').onclose=null}
  }
 })
+// Lee la geometría STL elegida y prepara una vista escalada.
 async function loadMesh(file){
  if(file.size>52428800)throw Error()
  const d=new DataView(await file.arrayBuffer()),n=d.byteLength>=84?d.getUint32(80,true):0
@@ -632,6 +682,7 @@ async function loadMesh(file){
  faces.forEach(f=>f.forEach((v,i)=>{let k=i%3;lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v)}))
  let scale=430/Math.max(...hi.map((v,i)=>v-lo[i])),a=.45,b=.37
  if(!Number.isFinite(scale))throw Error()
+ // Proyecta la malla con los ángulos actuales y pinta sus caras en el lienzo.
  function draw(){
   ctx.clearRect(0,0,880,570);ctx.beginPath();ctx.strokeStyle='#b4a1ff';ctx.lineWidth=1.4
   for(const f of faces){
@@ -644,12 +695,17 @@ async function loadMesh(file){
   }
   ctx.stroke()
  }
+ // Acumula los cambios de orientación de la malla y solicita un repintado.
  rotateModel=(dx,dy)=>{a+=dx;b+=dy;draw()}
+ // Registra la posición inicial para girar la malla con el puntero.
  c.onpointerdown=e=>c.setPointerCapture(e.pointerId)
+ // Convierte el arrastre sobre el lienzo en rotación.
  c.onpointermove=e=>{if(e.buttons){a+=e.movementX*.012;b+=e.movementY*.012;draw()}}
+ // Modifica la escala de la proyección al girar la rueda.
  c.onwheel=e=>{e.preventDefault();scale*=e.deltaY>0?.9:1.1;draw()}
  set('meshInfo',faces.length+' triángulos visibles · arrastra o haz pinza para girar');draw()
 }
+// Notifica al puente que esta ventana ya puede recibir datos.
 function boot(){send('ready')}
 if(window.__TAURI__||window.pywebview?.api?.post)boot()
 else window.addEventListener('pywebviewready',boot,{once:true})

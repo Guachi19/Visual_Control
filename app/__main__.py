@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 
+# Calcula el borde de cada medidor y reserva espacio para la guía inferior.
 def meter_position(role,area,width,height,scale=1):
     left,top,right,bottom=area
     usable=bottom-top
@@ -11,6 +12,7 @@ def meter_position(role,area,width,height,scale=1):
             max(top,min(limit,top+(usable-height)//2)))
 
 
+# Mide el ancho real de la ventana y compensa la escala de Windows para que quepa en el monitor.
 def anchor_meter(role,win):
     """WinForms puede imponer un ancho mínimo mayor que el solicitado."""
     import ctypes as c
@@ -25,13 +27,17 @@ def anchor_meter(role,win):
         user.SetWindowPos(hwnd,None,x,y,0,0,0x0015)  # no redimensionar, activar ni cambiar orden
 
 
+# Incorpora CSS, JavaScript e imágenes al HTML local. Omite el tutorial en ventanas auxiliares.
 def frontend_html(base, *, include_guide=True):
     """WebView2 abre el mismo HTML que Tauri, con los recursos locales incorporados."""
     import base64
     import re
     html=(base/'index.html').read_text(encoding='utf-8')
     if not include_guide:
+        # Excluir el bloque de guía evita replicar imágenes y demostraciones en cada ventana
+        # flotante.
         html=re.sub(r'<!-- guide:start -->.*?<!-- guide:end -->','',html,flags=re.S)
+    # Sustituye cada referencia de estilo o script por el contenido del archivo.
     def inline(match):
         path=base/(match[1] or match[2])
         tag='style' if match[1] else 'script'
@@ -39,6 +45,7 @@ def frontend_html(base, *, include_guide=True):
     html=re.sub(r'<link rel="stylesheet" href="([\w.-]+)">|<script src="([\w.-]+)"></script>',inline,html)
     logo=base64.b64encode((base/'Logo.png').read_bytes()).decode('ascii')
     html=html.replace('url("Logo.png")','url("data:image/png;base64,'+logo+'")')
+    # Incrusta la foto de la seña para mostrarla sin servidor web.
     def reference(match):
         image=(base/'guide'/match[1]).read_bytes()
         return 'url("data:image/jpeg;base64,'+base64.b64encode(image).decode('ascii')+'")'
@@ -47,10 +54,12 @@ def frontend_html(base, *, include_guide=True):
     return html.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'")
 
 
+# Prepara la identidad de la aplicación, crea WebView2 y conecta la sesión de escritorio.
 def main():
     if sys.platform!='win32':raise SystemExit('Usa Windows para el control del equipo.')
     import ctypes
     # Identidad propia antes de crear la primera ventana de Windows.
+    # El identificador de Windows agrupa la aplicación bajo su propio icono.
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("com.guachi19.visualcontrol")
     import webview
     from app.bridge import Session
@@ -61,11 +70,14 @@ def main():
     windows={}
     active={'main'}
     ready=set()
+    # Es la superficie de llamadas que Python expone a la interfaz.
     class Api:
+        # Identifica la ventana lista y encola su mensaje para procesarlo fuera de la vista.
         def post(self,payload):
             if payload.get('op')=='ready':ready.add(payload['role'])
             session.events.put(payload)
 
+    # Crea la ventana principal o una auxiliar con el papel que leerá JavaScript.
     def make(role):
         html=frontend_html(base) if role=="main" else overlay_html
         opts=dict(html=html.replace('data-role="main"',f'data-role="{role}"'),js_api=Api(),
@@ -111,6 +123,7 @@ def main():
         windows[role]=win
         return win
 
+    # Entrega el estado al destino y sincroniza su geometría y visibilidad.
     def deliver(role,data):
         if role=='windows':
             target=set(data)
@@ -139,13 +152,16 @@ def main():
 
     session=Session(deliver)
     main_win=make('main')
+    # Asigna el icono de Visual Control al identificador nativo de la ventana.
     def apply_icon():
         # Las versiones iniciales de pywebview 6 ignoran icon en WinForms.
         from System.Drawing import Icon
         main_win.native.Icon=Icon(str(icon))
     main_win.events.before_show+=apply_icon
+    # Coordina la solicitud de cierre con la sesión.
     def closing():session.closed=True
     main_win.events.closed+=closing
+    # Mantiene la sesión hasta que termina y desmonta las ventanas.
     def loop():
         if '--probar-clics' in sys.argv[1:]:
             session.select('mouse')

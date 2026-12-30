@@ -12,7 +12,9 @@ from application.live_gestures import hand_slots
 from tests.test_mouse_diagnostics import detection
 
 
+# Agrupa los casos que comprueban multimedia navigation.
 class NavigationTests(unittest.TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.engine=Engine(Path('models/lsc70'))
         self.engine.reset('multimedia')
@@ -20,6 +22,7 @@ class NavigationTests(unittest.TestCase):
         self.cfg=dict(DEFAULTS,hidden=True)
         self.time=0
 
+    # Avanza la simulación con una entrada controlada y recoge su efecto.
     def step(self,lx=.5,rx=.5,lp='palm',rp='palm'):
         sample=detection(lp,rp)
         for slot,x in zip(hand_slots(),[lx,rx]):
@@ -33,6 +36,7 @@ class NavigationTests(unittest.TestCase):
         self.assertFalse(any(e[0] in ('move','click','down') for e in events))
         return status,events
 
+    # Comprueba el siguiente comportamiento. Rearme izquierdo y pestañas con la derecha.
     def test_left_rearms_and_right_switches_tabs(self):
         self.assertEqual(self.step(lx=.1)[1],[])
         self.step()
@@ -45,6 +49,7 @@ class NavigationTests(unittest.TestCase):
         self.step()
         self.assertEqual(self.step(rx=.1)[1],[('navigate','tab_left')])
 
+    # Comprueba el siguiente comportamiento. Puntero visible y desarme al perder la mano.
     def test_visible_pointer_and_hidden_lost_hand_disarms(self):
         self.cfg['hidden']=False
         for t in (0,.15,.35):
@@ -58,6 +63,7 @@ class NavigationTests(unittest.TestCase):
         self.step()
         self.assertEqual(self.step(lx=.9)[1],[('navigate','arrow_right')])
 
+    # Comprueba el siguiente comportamiento. V derecha para programas con ambas dominancias.
     def test_right_v_selects_program_for_both_dominant_settings(self):
         for dominant in ('right','left'):
             self.cfg['dominant']=dominant
@@ -73,6 +79,7 @@ class NavigationTests(unittest.TestCase):
             self.assertEqual(self.step(lx=.1,rp='v')[1],[('navigate','app_left')])
             self.assertEqual(self.step(lx=.9)[1],[])
 
+    # Comprueba el siguiente comportamiento. Doble V como atajo global.
     def test_two_v_still_uses_global_shortcut(self):
         sample=detection('v','v')
         events=[]
@@ -86,6 +93,7 @@ class NavigationTests(unittest.TestCase):
     @patch('app.bridge.Announcer')
     @patch('app.bridge.Levels')
     @patch('app.bridge.send_key')
+    # Comprueba el siguiente comportamiento. Persistencia de Flechas al ocultar.
     def test_session_keeps_arrows_on_hide_and_dispatches_real_keys(self,key,levels,voice,hotkeys):
         session=Session(lambda *_:None)
         session.select('multimedia')
@@ -107,6 +115,7 @@ class NavigationTests(unittest.TestCase):
         session.dispatch(('navigate','arrow_left'))
         self.assertEqual(key.call_count,4)
 
+    # Comprueba el siguiente comportamiento. Una combinación por salida derecha.
     def test_right_palm_alone_sends_tab_chords_once(self):
         self.assertEqual(CHORDS['tab_right'],(0x11,0x22))
         self.assertEqual(CHORDS['tab_left'],(0x11,0x21))
@@ -122,6 +131,7 @@ class NavigationTests(unittest.TestCase):
     @patch('app.bridge.Levels')
     @patch('app.bridge.send_key')
     @patch('app.bridge.foreground')
+    # Comprueba el siguiente comportamiento. Pestañas que comparten ventana.
     def test_tabs_share_one_window(self,fg,key,*_):
         s=Session(lambda *_:None)
         s.select('multimedia')
@@ -141,8 +151,10 @@ class NavigationTests(unittest.TestCase):
         s.check_navigation(s.nav_pending[1])
         self.assertEqual(s.nav_report['result'],'sin_verificar')
 
+    # Comprueba el siguiente comportamiento. Pulsación y liberación de modificadores.
     def test_chords_press_and_release_all_keys(self):
         user=Mock()
+        # Recoge las teclas que se habrían enviado al sistema.
         def inject(n,batch,size):
             self.sent.extend((x.data.key.vk,x.data.key.flags) for x in batch)
             return n
@@ -160,6 +172,7 @@ class NavigationTests(unittest.TestCase):
                 send_key(arrow)
                 self.assertEqual(self.sent,[(vk,1),(vk,3)])
 
+    # Comprueba el siguiente comportamiento. Diagnóstico del tercio y del rearme.
     def test_hand_diagnostics_show_actual_zone_and_rearm(self):
         status,_=self.step()
         self.assertTrue(status['nav_hands']['left']['armed'])
@@ -178,6 +191,7 @@ class NavigationTests(unittest.TestCase):
     @patch('app.bridge.Levels')
     @patch('app.bridge.send_key')
     @patch('app.bridge.foreground')
+    # Comprueba el siguiente comportamiento. Cambio de ventana y rechazo de entrada.
     def test_window_change_and_injection_failure(self,fg,key,*_):
         s=Session(lambda *_:None)
         s.select('multimedia')
@@ -198,6 +212,7 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(s.nav_total,3)
         self.assertIsNone(s.nav_pending)
 
+    # Comprueba el siguiente comportamiento. Liberación tras envío parcial.
     def test_partial_chord_releases_every_key(self):
         user=Mock()
         user.SendInput.side_effect=[2,1,3]

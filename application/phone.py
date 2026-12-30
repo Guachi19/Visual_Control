@@ -15,6 +15,7 @@ PORT = 48731
 LIMIT = 512 * 1024
 
 
+# Localiza las direcciones del equipo para presentar las opciones de conexión.
 def addresses():
     try:
         return sorted(set(ip for ip in socket.gethostbyname_ex(socket.gethostname())[2]
@@ -23,6 +24,7 @@ def addresses():
         return []
 
 
+# Resume modo, posición y estado que debe dibujar Android.
 def indicator(status, mode, cfg, sample):
     _, points, size, valid = sample
     w, h = map(int, size)
@@ -34,7 +36,9 @@ def indicator(status, mode, cfg, sample):
                                               'progress', 'action', 'clicks', 'detail', 'sub', 'level_hint')})
 
 
+# Adapta los fotogramas del teléfono a la interfaz de lectura que consume Runtime.
 class Phone:
+    # Guarda la fuente, la señal de cierre y el estado de la conexión.
     def __init__(self, source, stop):
         if source != 'wifi' and not re.fullmatch(r'COM[1-9][0-9]{0,2}', source):
             raise ValueError('Selecciona Wi-Fi o un puerto entrante como COM5.')
@@ -45,11 +49,13 @@ class Phone:
         self.peer = None
         self.counter = 0
 
+    # Libera los canales de comunicación de esta sesión.
     def release(self):
         if self.peer:
             self.peer.close()
             self.peer = None
 
+    # Reúne el número exacto de bytes aunque el transporte los entregue por partes.
     def receive(self, length, timeout=2):
         deadline = time.monotonic() + timeout
         data = bytearray()
@@ -68,12 +74,14 @@ class Phone:
                 continue
         return bytes(data)
 
+    # Escribe los bytes en el transporte elegido.
     def send(self, data):
         if self.source == 'wifi':
             self.peer.sendall(data)
         elif self.peer.write(data) != len(data):
             raise ConnectionError('Envío Bluetooth incompleto.')
 
+    # Anuncia la disponibilidad en la red local solo mientras el equipo espera un teléfono.
     def accept_wifi(self):
         # El anuncio solo responde a solicitudes mientras se espera una conexión.
         with socket.socket() as server, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
@@ -103,6 +111,7 @@ class Phone:
                         continue
         raise ConnectionError('Se agotó la espera. Pulsa Recibir otra vez.')
 
+    # Entrega los dígitos introducidos en la interfaz al proceso de vinculación.
     def confirm(self, value):
         if self.stage == 'phone' and isinstance(value,str) and re.fullmatch('[0-9]{4}',value):
             try:
@@ -110,6 +119,8 @@ class Phone:
             except queue.Full:
                 pass
 
+    # Abre el transporte y completa el intercambio de claves y la confirmación antes de aceptar
+    # vídeo.
     def connect(self):
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import ec
@@ -160,15 +171,19 @@ class Phone:
             return
         raise ConnectionError('La vinculación caducó. Inténtalo de nuevo.')
 
+    # Genera el identificador de mensaje que utilizará el cifrado de la sesión.
     def nonce(self):
         self.counter += 1
         return self.counter.to_bytes(12, 'big')
 
+    # Devuelve al celular el estado de escritorio protegido por la sesión.
     def reply(self, state):
         data = json.dumps(state, allow_nan=False, separators=(',', ':')).encode()
         packet = self.cipher.encrypt(self.nonce(), data, None)
         self.send(struct.pack('>I', len(packet)) + packet)
 
+    # Lee un mensaje de imagen, verifica su autenticidad y decodifica los bytes como un
+    # fotograma.
     def read(self):
         import cv2
         import numpy as np

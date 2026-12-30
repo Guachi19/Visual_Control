@@ -3,35 +3,47 @@ import numpy as np
 from application.desktop.mouse_mapping import calcular_area_mouse
 from application.live_gestures import pinch_ratios, hand_slots
 
+# Convierte el área útil calibrada a píxeles de la cámara según la proporción del monitor.
 def bounds(size, screen, cfg):
     w,h = map(int,size)
     r = calcular_area_mouse(w,h,*screen,cfg['mouse_area'])
     return ((w-r.ancho)*cfg['area_x'], (h-r.alto)*cfg['area_y'], r.ancho, r.alto)
 
 
+# Mantiene separados el destino ideal y el cursor filtrado. Así se puede suavizar sin perder
+# distancia.
 class Pointer:
+    # Empieza sin una referencia de mano ni un botón retenido.
     def __init__(self):
         self.last = self.pos = self.scroll = None
         self.armed = False
         self.down = None
 
+    # Emite la pulsación y recuerda qué botón deberá soltar al abrir la mano.
     def press_button(self, button):
         self.down = button
         self.armed = False
         return [('down',)] if button == 'left' else [('down','right')]
 
+    # Genera la liberación correspondiente y evita duplicarla en el siguiente fotograma.
     def lift_button(self):
         button, self.down = self.down, None
         if not button:return []
         return [('up',)] if button == 'left' else [('up','right')]
 
+    # Olvida las referencias de movimiento y rueda, pero conserva la posición para volver en
+    # modo lineal.
     def release(self):
         self.armed = False
         self.last = self.scroll = None
         return self.lift_button()
 
+    # En tableta o dibujo usa coordenadas absolutas. En lineal acumula desplazamientos y aplica
+    # ganancia antes de suavizar.
     def move(self,point,screen,cfg):
         gain = cfg['mouse_sensitivity']
+        # El vector de entrada ya está normalizado. En este punto aún no se ha elegido el píxel
+        # final.
         absolute = cfg['mouse_backend'] in ('tablet','ink')
         if absolute:
             # Tableta: cada punto del rectángulo corresponde a un punto del monitor.
@@ -44,12 +56,19 @@ class Pointer:
             goal = self.target+(point-self.last)*gain
         reentered = self.last is None
         self.last = point
+        # El objetivo queda dentro de 0 y 1 incluso al acumular varios desplazamientos
+        # relativos.
         self.target = np.clip(goal,0,1)
         if self.pos is None or (absolute and reentered):self.pos = self.target
+        # Cuando queda mucha distancia, el denominador crece y el filtro conserva menos de la
+        # posición anterior. Así responde rápido sin amplificar tanto el pulso en reposo.
         lag = cfg['mouse_smoothing']/(1+10*np.linalg.norm(self.target-self.pos))
         self.pos = self.pos*lag + self.target*(1-lag)
+        # Restar uno traduce el extremo 1 al último píxel válido. En una pantalla de 1920
+        # columnas es el 1919.
         return [('move',*map(int,np.rint(self.pos*(np.array(screen)-1))))]
 
+    # Interpreta la punta del índice y las pinzas cuando se elige el control por dedo.
     def update(self, hand, size, screen, cfg, *, mouse=True, wheel=True):
         if hand is None:
             return self.release()
@@ -82,6 +101,7 @@ class Pointer:
         return result
 
 
+# Comprueba qué dedos están extendidos en la geometría de la imagen.
 def extended_fingers(hand,size):
     """Usa la base, la articulación media y la punta del MISMO dedo."""
     if hand is None: return None
@@ -98,6 +118,8 @@ def extended_fingers(hand,size):
     return straight
 
 
+# Resume la mano como una postura que puedan consumir los controles, por ejemplo palma, puño o
+# V.
 def pose(hand,size):
     straight=extended_fingers(hand,size)
     if straight is None:return None
@@ -110,26 +132,34 @@ def pose(hand,size):
     return 'other'
 
 
+# Filtra cambios fugaces midiendo el tiempo de permanencia de una etiqueta.
 class Hold:
+    # Prepara la etiqueta candidata y el reloj del filtro.
     def __init__(self):
         self.label = None
         self.since = 0
 
+    # Al cambiar la etiqueta reinicia el reloj. Solo entrega la postura si supera la espera.
     def get(self,label,now,delay):
         if label != self.label: self.label,self.since = label,now
         return label if now-self.since>=delay else None
 
 
+# Promedia puntos de la palma para reducir la influencia de los dedos al abrir y cerrar.
 def palm_center(hand):
     # Centro entre la muñeca y los nudillos, independiente de las puntas.
     return .35*hand[0,:2]+.65*hand[[5,9,13,17],:2].mean(axis=0)
 
 
+# Convierte la secuencia palma y puño en un único inicio de clic.
 class FistClick:
+    # Arranca desarmado para que un puño que entra en cámara no pulse por sorpresa.
     def __init__(self):
         self.hold=Hold()
         self.ready=False
 
+    # Espera 85 ms de estabilidad. Una palma habilita el siguiente puño y ese puño consume el
+    # permiso.
     def update(self,shape,now):
         if shape is None:
             self.ready=False
@@ -142,30 +172,39 @@ class FistClick:
         return False
 
 
+# Agrega dos botones por postura al movimiento de la palma izquierda.
 class PalmPointer(Pointer):
+    # Reutiliza la trayectoria del puntero y añade detectores independientes por mano.
     def __init__(self):
         super().__init__()
         self.reset_buttons()
 
+    # Descarta el inicio del arrastre, la posible apertura y el historial de ambos puños.
     def reset_buttons(self):
         self.buttons=(FistClick(),FistClick())
         self.grip_origin=None
         self.opening=None
 
+    # Limpia el reconocimiento antes de delegar la liberación real al puntero base.
     def release(self):
         self.reset_buttons()
         return super().release()
 
+    # Trata primero una pulsación en curso. Al abrir, entrega el último movimiento antes de
+    # soltar para que el arrastre llegue a destino.
     def track(self,left,shapes,size,screen,cfg,now,wheel):
         if left is None or shapes[0] is None:
             return self.release()
         x,y,w,h=bounds(size,screen,cfg)
+        # Se resta el origen del rectángulo antes de dividir por su tamaño. El centro del área
+        # pasa a ser (0.5, 0.5).
         point=(palm_center(left)*size-[x,y])/[w,h]
         if not np.isfinite(point).all() or np.any(point<0) or np.any(point>1):
             return self.release()
         a,b=shapes
         scale=size[0]/640
         if self.down:
+            # Durante el arrastre la postura que importa es la de la mano que apretó el botón.
             shape=a if self.down=='left' else b
             if shape is None:return self.release()
             if shape!='fist':
@@ -188,6 +227,8 @@ class PalmPointer(Pointer):
             self.opening=None
         else:
             if wheel and a!='fist':
+                # Mientras la pinza controla la rueda, descarta la referencia de desplazamiento
+                # para no saltar al volver al cursor.
                 r=pinch_ratios(left,size)
                 if r[0]<.24 and min(r[1:])>.38:
                     self.last=None
@@ -201,6 +242,8 @@ class PalmPointer(Pointer):
             self.scroll=None
             primary,secondary=[det.update(shape,now) for det,shape in zip(self.buttons,shapes)]
             if a=='fist' and b=='fist':
+                # Dos puños coincidentes dejan ambiguo el botón pedido. Se descarta esa
+                # pulsación.
                 self.reset_buttons()
                 return []
             if (primary or secondary) and self.pos is not None:
@@ -215,25 +258,31 @@ class PalmPointer(Pointer):
                 return []
             self.grip_origin=None
         if self.last is not None and np.linalg.norm((point-self.last)*[w,h])<2.2*scale:
+            # Este segundo umbral frena oscilaciones pequeñas durante el seguimiento normal.
             point=self.last
         return self.move(point,screen,cfg)
 
 
+# Combina la V de control con la letra de destino. Una orden queda bloqueada hasta soltar.
 class Shortcut:
     commands={'m':'mode:mouse','d':'mode:multimedia','t':'mode:keyboard','l':'mode:lsc',
               'p':'pause','v':'toggle_window'}
 
+    # Prepara el bloqueo de repetición y el instante en que desaparece la V.
     def __init__(self):
         self.latched=False
         self.release_at=None
         self.clear()
 
+    # Descarta votos y progreso de la letra sin modificar por sí solo el bloqueo.
     def clear(self):
         self.candidate=None
         self.since=self.last_match=None
         self.matches=0
         self.progress=0
 
+    # Tolera una discrepancia corta y exige tiempo y dos coincidencias. Al aceptar, impide
+    # repetir la orden mientras se mantiene la V.
     def update(self,control,letter,now,delay):
         # Una pérdida breve de landmarks no obliga a empezar desde cero.
         if control!='v':
@@ -246,6 +295,7 @@ class Shortcut:
             self.latched=False
             self.clear()
         self.release_at=None
+        # El bloqueo impide que mantener la V produzca una secuencia de cambios de ventana.
         if self.latched:return None
         if self.candidate and letter!=self.candidate:
             if now-self.last_match<.10:return None
@@ -256,6 +306,8 @@ class Shortcut:
             self.since=now
         self.last_match=now
         self.matches+=1
+        # Exigir varias observaciones reduce los disparos causados por una única predicción
+        # errónea.
         self.progress=min(100,round(100*(now-self.since)/delay))
         if now-self.since>=delay and self.matches>=2:
             self.latched=True
@@ -263,17 +315,23 @@ class Shortcut:
         return None
 
 
+# Separa la postura que habilita escritura de la mano que produce letras.
 class Writer:
+    # Distingue mano cerrada de palabra ya escrita para no crear espacios vacíos.
     def __init__(self):
         self.control = Hold()
         self.last = self.lost = None
         self.word = False
         self.closed = False
 
+    # El puño permite letras nuevas. La palma inserta un único espacio si había texto y una
+    # pérdida breve conserva la última letra.
     def update(self,pose_name,letter,seen,now):
         stable = self.control.get(pose_name,now,.16)
         if stable=='palm':
             space = self.closed and self.word
+            # El espacio solo se justifica si la última postura permitió escribir y la palabra
+            # contiene alguna letra.
             self.closed = self.word = False
             self.last = None
             return ' ' if space else None
@@ -292,12 +350,16 @@ class Writer:
             return letter
 
 
+# Reconoce un cruce desde el centro hasta un lateral de la cámara.
 class Thirds:
     """Una orden al salir del tercio central, con confirmación y rearme."""
+    # Parte sin permiso de cruce hasta ver el centro estable.
     def __init__(self):
         self.gate=Hold()
         self.armed=False
 
+    # Entrega coordenadas, tercio y estado de activación para dibujar la guía sin disparar
+    # acciones.
     def status(self,hand,shape,enabled):
         if hand is None:return dict(point=None,pose=None,zone=None,armed=False,enabled=enabled)
         point=palm_center(hand)
@@ -306,12 +368,16 @@ class Thirds:
                     zone='left' if x<1/3 else 'right' if x>2/3 else 'center',
                     armed=self.armed and enabled,enabled=enabled)
 
+    # Exige 120 ms en una zona. El centro arma la siguiente salida y el lateral consume ese
+    # permiso.
     def update(self,hand,now):
         if hand is None:
             self.gate=Hold()
             self.armed=False
             return None
         x=float(palm_center(hand)[0])
+        # Dos fronteras horizontales producen tres zonas. Una salida solo vale después de volver
+        # al centro.
         zone='left' if x<1/3 else 'right' if x>2/3 else 'center'
         stable=self.gate.get(zone,now,.12)
         if stable=='center':
@@ -322,15 +388,18 @@ class Thirds:
         return None
 
 
+# Distingue la pinza pulgar y meñique de las pinzas de clic y de ajuste.
 class SwitchPinch:
     """Una transición por contacto, aun cuando se ven las dos manos."""
     HOLD=.14
     GAP=.095
     RELEASE=.56
 
+    # Deja el detector listo para su primera medición.
     def __init__(self):
         self.clear()
 
+    # Olvida mano candidata, tiempos y señal visual de aceptación.
     def clear(self):
         self.hand=None
         self.started=self.last_seen=None
@@ -338,12 +407,16 @@ class SwitchPinch:
         self.feedback=None
 
     @staticmethod
+    # Divide la distancia entre puntas por una escala de palma y exige que los demás dedos
+    # distingan el gesto.
     def measure(hand,size,central):
         if hand is None:return None
         p=hand[:,:2]*size
         # Si la palma gira, el ancho de los nudillos se acorta en la imagen.
         scale=max(np.linalg.norm(p[5]-p[17]),.8*np.linalg.norm(p[0]-p[9]))
         if scale<5 or not np.isfinite(scale):return None
+        # Los puntos 4 y 20 son las puntas del pulgar y del meñique. Dividir por el tamaño
+        # aparente de la mano compensa la distancia a la cámara.
         gap=float(np.linalg.norm(p[4]-p[20])/scale)
         if gap>SwitchPinch.RELEASE:return (gap,False)
         if central and not 1/3<=palm_center(hand)[0]<=2/3:return (gap,False)
@@ -355,6 +428,8 @@ class SwitchPinch:
         if not fingers or sum(fingers[:3])<2:return gap,False
         return gap,pose(hand,size)!='v'
 
+    # Sigue a la mano que empezó la pinza. Usa tolerancias distintas para entrar y salir y evita
+    # dos cambios por una sola unión.
     def update(self,left,right,size,now,central=False):
         readings={side:self.measure(hand,size,central)
                   for side,hand in [('right',right),('left',left)]}
@@ -371,6 +446,8 @@ class SwitchPinch:
                 return False
             if readings[self.hand] is None and now-self.last_seen<.35:return False
             self.clear()
+        # El umbral se relaja para la mano que ya estaba en seguimiento. Así una vibración cerca
+        # del límite no interrumpe el contacto.
         candidates=[side for side,m in readings.items()
                     if m and m[1] and m[0]<=(.47 if self.hand==side else .39)]
         if not candidates:
@@ -389,22 +466,27 @@ class SwitchPinch:
         return self.latched
 
 
+# Coordina Niveles, Flechas y Reproductor. Solo el submodo elegido interpreta el desplazamiento.
 class Media:
     """Al separar yemas, fija el lado de inicio hasta salir del ajuste."""
     MODES=('levels','arrows','player')
 
+    # Crea el detector de pinza y prepara el submodo inicial.
     def __init__(self,sub='levels'):
         self.pinch=SwitchPinch()
         self.select(sub)
 
     @property
+    # Expone si está activo el submodo de flechas para los consumidores anteriores.
     def arrows(self):
         return self.sub=='arrows'
 
     @arrows.setter
+    # Traduce el indicador booleano a la selección del submodo.
     def arrows(self,value):
         self.select('arrows' if value else 'levels')
 
+    # Selecciona o recorre los submodos y limpia los gestos pendientes de la selección anterior.
     def select(self,sub=None):
         if sub is None:sub=self.MODES[(self.MODES.index(self.sub)+1)%len(self.MODES)]
         if sub not in self.MODES:return
@@ -412,6 +494,7 @@ class Media:
         self.reset_levels()
         self.reset_navigation()
 
+    # Reinicia los dos tercios y la ventana de tiempo que permite pausar el reproductor.
     def reset_navigation(self):
         self.left=Thirds()
         self.right=Thirds()
@@ -421,8 +504,11 @@ class Media:
         self.play_until=None
         self.play_hold=Hold()
 
+    # Da prioridad a V derecha más palma izquierda para programas. En Flechas separa teclas y
+    # pestañas, en Reproductor separa pista y avance.
     def navigation(self,left,right,left_pose,right_pose,hidden,now):
         chord=hidden and right_pose=='v' and left_pose=='palm'
+        # Cambiar el significado de una palma invalida un recorrido que empezó con otro submodo.
         context=(self.sub,hidden,chord)
         if self.context!=context:
             self.reset_navigation()
@@ -432,6 +518,7 @@ class Media:
         use_right=right_pose=='palm' and not chord and (player or hidden)
         left_dir=self.left.update(left if use_left else None,now)
         right_dir=self.right.update(right if use_right else None,now)
+        # La combinación de dos manos tiene prioridad sobre los mandos del reproductor.
         event=None
         if chord and left_dir:
             event=('navigate','app_'+left_dir)
@@ -459,14 +546,17 @@ class Media:
             return [event]
         return []
 
+    # Prepara las posiciones y permisos de ambas manos para el monitor.
     def diagnostic(self,left,right,left_pose,right_pose,hidden,chord):
         return dict(left=self.left.status(left,left_pose,self.sub!='levels' or chord),
                     right=self.right.status(right,right_pose,(self.sub=='player' or hidden and self.arrows) and not chord),
                     chord=chord)
 
+    # Mantiene brevemente el nombre de la orden para que se alcance a leer.
     def flash(self,now):
         return self.last_nav if now-self.nav_at<.8 else None
 
+    # Limpia la pinza de nivel, su filtro y la posible confirmación de la mano opuesta.
     def reset_levels(self):
         self.side=None
         self.gate=Hold()
@@ -478,6 +568,7 @@ class Media:
         self.hint=None
         self.busy=False
 
+    # Valida el tercio y los dedos antes de medir la apertura entre índice y pulgar.
     def _aperture(self,hand,size,left):
         if hand is None:return None
         x=palm_center(hand)[0]
@@ -500,11 +591,14 @@ class Media:
         scale=max(np.linalg.norm(p[5]-p[17]),.8*np.linalg.norm(p[0]-p[9]))
         return float(np.linalg.norm(p[4]-p[8])/scale)
 
+    # Consulta el detector de cambio de submodo y conserva su progreso visual.
     def switch(self,right,size,now,*,left=None,central=True):
         changed=self.pinch.update(left,right,size,now,central)
         self.busy=self.pinch.hand is not None
         return changed
 
+    # Elige una sola barra. Convierte cambios de apertura en pasos, confirma con el otro puño y
+    # cancela si se pierde la mano.
     def update(self,left,right,size,now,step,*,allow_toggle=True):
         self.busy=False
         self.hint=None
@@ -563,6 +657,8 @@ class Media:
             self.busy=True
             return [('level_end',True)]
         if gap is None:
+            # El último valor se conserva mientras la ausencia siga dentro de la tolerancia.
+            # Agotar la espera solicita cancelar el cambio.
             if self.lost is None:self.lost=now
             if now-self.lost>=.55:
                 self.reset_levels()
@@ -574,6 +670,8 @@ class Media:
             self.last=self.filtered=gap
             self.lost=None
             return []
+        # El filtro mezcla el 55 % de la apertura nueva con el 45 % de la anterior. El residuo
+        # insuficiente para un paso se conserva.
         self.filtered=.55*gap+.45*self.filtered
         delta=self.filtered-self.last
         if abs(delta)>=.085:
@@ -582,7 +680,10 @@ class Media:
             return [('adjust',self.side,n*step)]
         return []
 
+# Arbitra los gestos de un fotograma y devuelve por separado datos para dibujar y acciones para
+# ejecutar.
 class Engine:
+    # Prepara los detectores y deja la carga de modelos para el primer uso.
     def __init__(self,models):
         self.models=models
         self.pointer=PalmPointer()
@@ -598,6 +699,7 @@ class Engine:
         self.command=None
         self.was_control=False
 
+    # Corta el arrastre y descarta el historial que no debe pasar de un modo al siguiente.
     def reset(self,mode):
         actions=self.pointer.release()
         self.pointer=PalmPointer()
@@ -615,8 +717,12 @@ class Engine:
         if self.lsc: self.lsc.reset()
         return actions
 
+    # Aplica prioridades. Resuelve atajos y multimedia antes del cursor, aísla la escritura LSC
+    # y devuelve estado y órdenes al bucle de cámara.
     def step(self,sample,now,screen,cfg,mode):
         from application.live_gestures import LSCProfile
+        # La muestra empaqueta rasgos, puntos originales, dimensiones de cámara y una máscara
+        # que indica qué manos están presentes.
         f,p,size,valid=sample
         # MediaPipe recibe imagen espejo. Mantener los slots originales del entrenamiento.
         left,right=hand_slots(cfg.get('swap_hands',False))
@@ -625,6 +731,8 @@ class Engine:
         aux=p[other] if valid[other] else None
         writing=mode=='lsc' and bool(cfg.get('typing'))
         palm=cfg.get('pointer_mode','palm')=='palm'
+        # Al escribir se reservan puño y palma a la mano auxiliar. La mano de letras debe poder
+        # representar B u O.
         control=pose(aux,size)
         if writing and control not in ('fist','palm'):
             control=None
@@ -643,6 +751,7 @@ class Engine:
                   detail='',point=point,
                   size=size.tolist(),screen=list(screen),cursor=None)
         if writing and control=='palm' and hand is None:
+            # Si solo queda la palma de control durante dos segundos se pide salir de escritura.
             if self.exit_since is None:self.exit_since=now
             elapsed=now-self.exit_since
             data['exit_progress']=min(100,round(elapsed*50))
@@ -656,6 +765,8 @@ class Engine:
         left_hand=p[left] if valid[left] else None
         right_hand=p[right] if valid[right] else None
         left_pose,right_pose=(control,main_pose) if main==right else (main_pose,control)
+        # La V derecha junto a palma izquierda permite cambiar de programa sin caer en el atajo
+        # general.
         media_chord=media_mode and hidden and right_pose=='v' and left_pose=='palm' and not self.media.side
         if media_mode:
             data['nav_hands']=self.media.diagnostic(left_hand,right_hand,left_pose,right_pose,hidden,media_chord)
@@ -677,6 +788,8 @@ class Engine:
                         self.shortcut_model=(self.lsc.static if self.lsc else
                                              Candidate(self.models/'static_candidate.npz','static'))
                         self.shortcut_error=''
+                    # Si el candidato estático no existe, el instalador básico puede consultar
+                    # el clasificador de vecinos.
                     except FileNotFoundError:
                         from application.lsc.lsc_clasificador import ClasificadorLSC
                         try:
@@ -690,6 +803,8 @@ class Engine:
                         self.shortcut_error='Para los atajos con letras falta el modelo estático LSC70.'
                 if self.shortcut_model is not None or self.legacy_shortcut is not None:
                     x=f[main].copy()
+                    # Cambiar el signo de cada tercera componente refleja las coordenadas X del
+                    # vector de puntos XYZ.
                     if main==1:x[::3]*=-1
                     label=(self.shortcut_model.predict(x).label if self.shortcut_model is not None
                            else self.legacy_shortcut.predecir(x)).casefold()
@@ -703,6 +818,8 @@ class Engine:
             return data,actions
         self.keys.update(None,None,now,0)
         if self.was_control:
+            # Al terminar un atajo se descartan las posturas residuales durante una fracción de
+            # segundo.
             self.was_control=False
             if self.lsc:self.lsc.reset()
             self.cooldown=now+.25
@@ -735,6 +852,7 @@ class Engine:
                             cursor=self.pointer.pos.tolist() if self.pointer.pos is not None else None)
                 return data,actions
             self.media.reset_navigation()
+        # El modo LSC conserva el puntero hasta que se habilita la escritura.
         if mode in ('mouse','keyboard','multimedia','home') or (mode=='lsc' and not writing):
             wheel=mode in ('mouse','home','multimedia','keyboard')
             if palm:
@@ -767,6 +885,8 @@ class Engine:
                     self.retry_at=now+4
             data['detail']=self.error
             if self.lsc:
+                # Enmascarar el canal auxiliar evita que el clasificador elija la mano de
+                # control por tener mejor visibilidad.
                 mask=valid.copy()
                 mask[other]=False
                 if writing:

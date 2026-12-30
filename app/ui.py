@@ -30,7 +30,9 @@ VERSION = "0.1.0-rc.1"
 PAGES = ("Modos", "Configuración", "Comunidad")
 
 
+# Interfaz histórica de Tkinter. La distribución actual entra por app/__main__.py.
 class VisualControl:
+    # Conecta widgets, estado y servicios del prototipo.
     def __init__(self, root):
         self.root = root
         self.controller = Controller()
@@ -67,6 +69,7 @@ class VisualControl:
         self.root.after(120, self._poll)
         self.update_status()
 
+    # Aplica la paleta y tipografías del prototipo.
     def _style(self):
         style = ttk.Style(self.root)
         try:
@@ -81,10 +84,12 @@ class VisualControl:
         style.configure("VC.Vertical.TScrollbar", background=MENU, troughcolor=PURPLE,
                         arrowcolor=YELLOW, bordercolor=PURPLE)
 
+    # Crea una etiqueta reutilizando el estilo común.
     def label(self, parent, text="", size=11, fg=INK, bg=PURPLE, bold=False, **kw):
         return tk.Label(parent, text=text, font=(FONT, size, "bold" if bold else "normal"),
                         fg=fg, bg=bg, anchor="w", **kw)
 
+    # Crea un botón y asocia su acción.
     def button(self, parent, text, command, *, icon=None, primary=False, bg=None, **kw):
         bg = bg or (DARK if primary else MENU)
         cfg = dict(text=text, command=command, font=(FONT, 11, "bold"), bg=bg,
@@ -97,6 +102,7 @@ class VisualControl:
         cfg.update(kw)
         return tk.Button(parent, **cfg)
 
+    # Distribuye las zonas de navegación y contenido.
     def _layout(self):
         self.root.grid_rowconfigure(0, weight=1)
         self.root.grid_columnconfigure(1, weight=1)
@@ -181,6 +187,7 @@ class VisualControl:
         self.hint = self.label(self.workspace, "", 9, INK, PURPLE, wraplength=540, justify="left")
         self.hint.grid(row=3, column=0, sticky="w", pady=(6, 0))
 
+    # Traduce la rueda en desplazamiento del contenido.
     def _wheel(self, event):
         if isinstance(event.widget, (tk.Text, tk.Scale, ttk.Combobox)):
             return
@@ -190,6 +197,7 @@ class VisualControl:
             steps = -int(event.delta / 120) if abs(event.delta) >= 120 else (-1 if event.delta > 0 else 1)
         self.canvas.yview_scroll(steps, "units")
 
+    # Sincroniza las dimensiones del contenido y del área desplazable.
     def _resize_content(self, event):
         self.canvas.itemconfigure(self.content_id, width=event.width)
         if self.page == "Modos" and hasattr(self, "mode_grid"):
@@ -197,6 +205,7 @@ class VisualControl:
         if self.page == "Configuración" and hasattr(self, "settings_grid"):
             self._arrange_settings(event.width)
 
+    # Selecciona la página visible.
     def show_page(self, name):
         if name == self.page:
             return
@@ -221,6 +230,7 @@ class VisualControl:
             self._reports_page()
         self.update_status()
 
+    # Construye las tarjetas de modos y sus controles.
     def _modes_page(self):
         self.label(self.content, "Elige cómo quieres interactuar", 13, INK, PURPLE, True).pack(anchor="w")
         self.label(self.content, "Un único modo seleccionado a la vez.", 10).pack(anchor="w", pady=(3, 12))
@@ -276,6 +286,7 @@ class VisualControl:
         self.mode_help.pack(anchor="w")
         self._refresh_tools()
 
+    # Ajusta las herramientas al modo activo.
     def _refresh_tools(self):
         if self.page!="Modos":return
         for panel in (self.lsc_panel,self.cad_panel,self.help_panel):panel.pack_forget()
@@ -289,6 +300,7 @@ class VisualControl:
                 Mode.MULTIMEDIA:"Mano izquierda: pinza pulgar/índice sube volumen, pulgar/medio baja, pulgar/anular reproduce o pausa. Suelta la pinza entre acciones.",
                 Mode.PAUSED:"Reposo: la cámara continúa reconociendo comandos bimanuales, sin mover el cursor ni cambiar volumen."}[mode])
 
+    # Añade la predicción al texto compuesto.
     def append_prediction(self,key):
         if self.controller.mode not in (Mode.LSC,Mode.KEYBOARD):return
         snapshot=self.runtime.snapshot()
@@ -297,17 +309,20 @@ class VisualControl:
             self.composition.set(self.composition.get()+str(value).upper())
         else:self.hint.configure(text="Todavía no hay una predicción disponible.")
 
+    # Envía la composición al portapapeles.
     def copy_composition(self):
         self.root.clipboard_clear()
         self.root.clipboard_append(self.composition.get())
         self.hint.configure(text="Texto copiado al portapapeles.")
 
+    # Solicita la lectura de la composición completa.
     def speak_composition(self):
         text=self.composition.get().strip()
         if not text or self.speaking:return
         if sys.platform!="win32":
             self.hint.configure(text="La lectura por voz requiere Windows.");return
         self.speaking=True
+        # Entrega el texto al servicio de voz.
         def speak():
             script=("[Console]::InputEncoding=[Text.Encoding]::UTF8; "
                     "Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
@@ -322,6 +337,7 @@ class VisualControl:
                 self.events.put(("speech_done","No se pudo leer con la voz de Windows."))
         threading.Thread(target=speak,daemon=True).start()
 
+    # Carga la malla elegida y la entrega al visor.
     def open_stl(self):
         path=filedialog.askopenfilename(parent=self.root,filetypes=[("Malla STL","*.stl")])
         if not path:return
@@ -332,6 +348,7 @@ class VisualControl:
             self.select_mode(Mode.CAD)
         except (OSError,ValueError) as exc:messagebox.showerror("Visor STL",str(exc),parent=self.root)
 
+    # Solicita iniciar o detener la cámara.
     def toggle_camera(self):
         state=self.runtime.snapshot()["camera"]
         if state in ("on","starting"):self.runtime.stop()
@@ -340,6 +357,7 @@ class VisualControl:
             self.runtime.start()
         self._refresh_runtime()
 
+    # Refleja los datos recientes del motor en los controles.
     def _refresh_runtime(self):
         status=self.runtime.snapshot()
         camera=status["camera"]
@@ -353,6 +371,7 @@ class VisualControl:
             number=status["number"]
             self.prediction.configure(text=f"Estable: {str(status['letter'] or '—').upper()} · Estática: {str(status['static'] or '—').upper()} · Número: {number if number is not None else '—'}")
 
+    # Redistribuye tarjetas según el ancho.
     def _arrange_cards(self, width):
         columns = 3 if width >= 780 else 2 if width >= 520 else 1
         if getattr(self, "card_columns", None) == columns and all(shell.winfo_manager() for shell in self.card_shells.values()):
@@ -363,12 +382,14 @@ class VisualControl:
         for i, shell in enumerate(self.card_shells.values()):
             shell.grid(row=i//columns, column=i%columns, sticky="nsew", padx=(0, 8), pady=(0, 8))
 
+    # Crea un bloque de ajustes con su título.
     def _section(self, parent, title, description):
         card = tk.Frame(parent, bg=DARK, padx=14, pady=12)
         self.label(card, title, 15, YELLOW, DARK, True).pack(anchor="w", pady=(0, 3))
         self.label(card, description, 10, LIGHT, DARK, wraplength=300, justify="left").pack(anchor="w", pady=(0, 7))
         return card
 
+    # Vincula una lista de opciones a la preferencia correspondiente.
     def _combobox(self, parent, text, key, labels):
         self.label(parent, text, 10, LIGHT, DARK, True).pack(anchor="w", pady=(8, 3))
         mapping = dict(labels)
@@ -377,6 +398,7 @@ class VisualControl:
         combo.pack(fill="x")
         self.setting_readers[key] = lambda: mapping[var.get()]
 
+    # Asocia una escala al número que modifica.
     def _slider(self, parent, label, key, lo, hi, resolution=.05, unit=""):
         row = tk.Frame(parent, bg=DARK)
         row.pack(fill="x", pady=(9, 0))
@@ -384,6 +406,7 @@ class VisualControl:
         var = tk.DoubleVar(value=self.settings[key])
         value_label = self.label(row, "", 10, YELLOW, DARK, True)
         value_label.pack(side="right")
+        # Refleja el valor del deslizador en pantalla.
         def refresh(*_):
             v = var.get()
             value_label.configure(text=f"{v:.0f}{unit}" if resolution >= 1 else f"{v:.2f}{unit}")
@@ -396,6 +419,7 @@ class VisualControl:
         scale.pack(fill="x")
         self.setting_readers[key] = var.get
 
+    # Vincula una casilla a una preferencia booleana.
     def _check(self, parent, text, key):
         var = tk.BooleanVar(value=self.settings[key])
         tk.Checkbutton(parent, text=text, variable=var, bg=DARK, fg=LIGHT,
@@ -404,6 +428,7 @@ class VisualControl:
                        highlightthickness=0, takefocus=True).pack(fill="x", pady=4)
         self.setting_readers[key] = var.get
 
+    # Construye la pantalla de preferencias.
     def _settings_page(self):
         self.label(self.content, "Personaliza tu experiencia", 13, INK, PURPLE, True).pack(anchor="w", pady=(0, 3))
         self.label(self.content, "Se guardan en este equipo y se aplican al motor al guardar.",
@@ -434,6 +459,7 @@ class VisualControl:
         self.button(actions, "Guardar cambios", self.save_preferences, primary=True).pack(side="left", padx=(0, 8))
         self.button(actions, "Restablecer ajustes", self.reset_preferences).pack(side="left")
 
+    # Adapta las secciones de configuración al espacio.
     def _arrange_settings(self, width):
         columns = 2 if width >= 610 else 1
         for c in range(2):
@@ -442,6 +468,7 @@ class VisualControl:
         for i, card in enumerate(self.setting_cards):
             card.grid(row=i//columns, column=i%columns, sticky="nsew", padx=(0, 8), pady=(0, 8))
 
+    # Valida y guarda los valores actuales.
     def save_preferences(self):
         try:
             self.settings = save_settings({k: reader() for k, reader in self.setting_readers.items()})
@@ -452,6 +479,7 @@ class VisualControl:
             return
         self.hint.configure(text="Configuración guardada en este equipo.")
 
+    # Recupera los ajustes iniciales.
     def reset_preferences(self):
         if not messagebox.askyesno("Restablecer", "¿Volver a la configuración de fábrica?", parent=self.root):
             return
@@ -466,6 +494,7 @@ class VisualControl:
         self.show_page("Configuración")
         self.hint.configure(text="Configuración restablecida.")
 
+    # Construye el formulario de comentarios.
     def _reports_page(self):
         form = tk.Frame(self.content, bg=DARK, padx=15, pady=14)
         form.pack(fill="x")
@@ -502,6 +531,7 @@ class VisualControl:
         self.button(actions, "Abrir en GitHub", self.open_issue).pack(side="left")
         self.button(self.content, "Abrir carpeta de borradores", self.open_outbox, bg=MENU).pack(anchor="w", pady=(8, 0))
 
+    # Recoge rutas de archivos elegidos por el usuario.
     def choose_attachments(self):
         files = filedialog.askopenfilenames(parent=self.root, title="Selecciona material que tengas permiso de compartir")
         if files:
@@ -509,16 +539,19 @@ class VisualControl:
             from pathlib import Path
             self.attach_label.configure(text=" · ".join(Path(p).name for p in self.report_files))
 
+    # Vacía la selección de adjuntos.
     def clear_attachments(self):
         self.report_files = []
         self.attach_label.configure(text="Sin adjuntos")
 
+    # Reúne los datos del reporte actual.
     def _report(self):
         rating = self.rating.get()
         return build_report(self.report_category.get(), self.report_title.get(),
                             self.report_details.get("1.0", "end-1c"), self.controller.mode.value,
                             int(rating) if rating.isdecimal() else None)
 
+    # Guarda un borrador de forma local.
     def save_report_draft(self):
         try:
             folder = save_report(self._report(), self.report_files)
@@ -528,6 +561,7 @@ class VisualControl:
         messagebox.showinfo("Borrador guardado", f"Guardado localmente:\n{folder}\n\n"
                             "Todavía no se ha enviado.", parent=self.root)
 
+    # Prepara el formulario externo de reporte.
     def open_issue(self):
         try:
             report = self._report()
@@ -544,6 +578,7 @@ class VisualControl:
         except OSError as exc:
             messagebox.showerror("GitHub", str(exc), parent=self.root)
 
+    # Abre el directorio de borradores.
     def open_outbox(self):
         folder = data_dir() / "outbox"
         try:
@@ -555,18 +590,22 @@ class VisualControl:
         except OSError as exc:
             messagebox.showerror("Borradores", str(exc), parent=self.root)
 
+    # Solicita la transición al modo indicado.
     def select_mode(self, mode):
         self.handle_event("mode:" + mode.value)
 
+    # Alterna la ejecución con el estado de pausa.
     def toggle_pause(self):
         self.handle_event("pause")
 
+    # Pasa un comando del detector a la cola del hilo gráfico.
     def post_gesture_command(self, command, monotonic_time):
         """Recibe un comando reconocido desde el hilo de cámara."""
         action = self.gesture_gate.observe(command, monotonic_time)
         if action:
             self.events.put(action)
 
+    # Resuelve el evento y actualiza los controles afectados.
     def handle_event(self, action):
         """Despacha eventos en el hilo de la interfaz."""
         if isinstance(action,tuple):
@@ -586,6 +625,7 @@ class VisualControl:
             if not self.controller.hidden:
                 self.update_status()
 
+    # Muestra el estado actual de la sesión.
     def update_status(self):
         mode = self.controller.mode
         info = MODES[mode]
@@ -605,6 +645,7 @@ class VisualControl:
         else:
             self.hint.configure(text="Modo local · Sin atajo global de recuperación, se minimiza en lugar de ocultarse.")
 
+    # Cambia entre ventana visible y oculta.
     def toggle_window(self):
         if self.controller.hidden:
             self.controller.dispatch("toggle_window")
@@ -622,12 +663,14 @@ class VisualControl:
         else:
             self.root.iconify()
 
+    # Decide cómo responder al cierre solicitado.
     def close_window(self):
         if self.settings["close_hides"]:
             self.toggle_window()
         else:
             self.quit()
 
+    # Procesa eventos pendientes sin bloquear el bucle de Tk.
     def _poll(self):
         if self.closed:
             return
@@ -645,6 +688,7 @@ class VisualControl:
             self._refresh_runtime()
         self.root.after(180 if not self.controller.hidden else 300, self._poll)
 
+    # Cierra servicios y destruye la ventana.
     def quit(self):
         self.closed = True
         self.runtime.stop(wait=True)
@@ -653,11 +697,14 @@ class VisualControl:
         self.root.destroy()
 
 
+# Configura el arranque del prototipo.
 def main():
     root = tk.Tk()
     app = VisualControl(root)
     # En sistemas sin atajos globales, atajos locales; sin duplicar eventos de Windows.
+    # Atiende una solicitud local del lanzador.
     def local(action, registered_id):
+        # Conecta los eventos del prototipo con la interfaz.
         def event(_):
             if registered_id not in app.hotkeys.registered:
                 app.handle_event(action)

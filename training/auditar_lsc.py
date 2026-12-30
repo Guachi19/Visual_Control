@@ -10,6 +10,8 @@ import numpy as np
 from training.dataset import COLUMNAS, RUTA_DATOS
 
 
+# Revisa esquema, etiquetas, confianza, números inválidos y ejemplos repetidos o
+# contradictorios.
 def auditar(ruta=RUTA_DATOS, evaluar=False):
     conteos = Counter()
     vectores_vistos = {}
@@ -65,6 +67,7 @@ def auditar(ruta=RUTA_DATOS, evaluar=False):
     return resultado
 
 
+# Reserva ejemplos por orden para comprobar cuánto generaliza el clasificador.
 def evaluar_holdout(grupos):
     """Reserva el último ~20% de cada clase según el orden del CSV.
 
@@ -115,6 +118,7 @@ def evaluar_holdout(grupos):
     }
 
 
+# Lee las opciones de auditoría y presenta el informe.
 def main():
     parser = argparse.ArgumentParser(description="Auditoría de dataset LSC.")
     parser.add_argument("--holdout", action="store_true", help="Medir holdout ordinal 1-NN.")

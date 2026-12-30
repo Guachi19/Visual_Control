@@ -1,3 +1,4 @@
+/* Estilos de las ventanas flotantes que siguen visibles al ocultar el panel principal. */
 /* Capas sin foco. Las dimensiones físicas se deciden con el área útil de Windows. */
 html:not([data-role=main]),html:not([data-role=main]) :is(body,#app){
   overflow:hidden;background:transparent;height:100vh;min-height:0;user-select:none
@@ -61,7 +62,9 @@ html[data-role=keyboard] #app[data-folded=false]{
 .floating .keydeck button[data-key=F11]{color:var(--gold)}
 .floating .keydeck button:is(:hover,.on){background:#d0c4ff;color:#201934;border-color:#e8dfff;text-shadow:none}
 .floating .keydeck button:active{background:var(--gold);color:#211d32}
+/* Ajusta la disposición únicamente cuando se cumple @media(max-width:1100px). */
 @media(max-width:1100px){#keyboardNote{display:none}}
+/* Ajusta la disposición únicamente cuando se cumple @media(max-width:700px). */
 @media(max-width:700px){.keyboardBrand b,.floatbar button svg,#cursorMode{display:none}.floatbar .row{gap:5px}}
 
 /* Los laterales conservan toda la superficie de la pista como control. */
@@ -91,6 +94,7 @@ html[data-role=keyboard] #app[data-folded=false]{
 .floating .rail:is(:hover,:focus-visible){border-color:#fff;box-shadow:0 0 0 3px #ffffff36}
 .floating .meter button{width:min(90%,86px);height:clamp(40px,11.7vh,61px);flex:none;padding:0;border-radius:18px;font-size:21px}
 .floating .meter button svg{width:27px;height:27px}
+/* Ajusta la disposición únicamente cuando se cumple @media(max-height:330px). */
 @media(max-height:330px){
   .floating .meter{gap:4px;padding-block:6px}
   .floating .meter>svg{width:21px;height:21px}
@@ -138,6 +142,8 @@ html[data-role=navigation] #app{
 #navResult[data-result=rechazado]{color:#ffb5b5}
 #navTarget,#navResult{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #navTarget{color:#f1efff;flex:1}
+/* Ajusta la disposición únicamente cuando se cumple @media(max-width:1050px). */
 @media(max-width:1050px){#navStatus{gap:10px;font-size:12px}#navTarget{display:none}}
+/* Ajusta la disposición únicamente cuando se cumple @media(max-width:780px). */
 @media(max-width:780px){#navL,#navR{display:none}.navZones span{font-size:12px}}
 .floatcmd{height:100vh;justify-content:space-evenly;background:var(--glass);font-size:15px}

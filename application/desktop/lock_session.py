@@ -12,6 +12,7 @@ from application.controls import FistClick, Media, Thirds, pose
 from application.live_gestures import hand_slots
 
 
+# Representa el inicio de la estructura que devuelve Windows sobre la sesión.
 class SessionInfo(c.Structure):
     # Prefijo de WTSINFOEXW. La unión Data se alinea a 8 bytes por LARGE_INTEGER.
     _fields_ = [('level', c.c_uint32), ('padding', c.c_uint32),
@@ -19,6 +20,7 @@ class SessionInfo(c.Structure):
 
 
 @lru_cache(maxsize=1)
+# Prepara la comunicación con las funciones nativas de sesión.
 def _api():
     user = c.WinDLL('user32', use_last_error=True)
     user.OpenInputDesktop.argtypes = [c.c_uint32, c.c_int, c.c_uint32]
@@ -34,6 +36,7 @@ def _api():
     return user, wts
 
 
+# Comprueba si se puede usar el escritorio de entrada.
 def desktop_available():
     if sys.platform != 'win32':
         return True
@@ -50,6 +53,7 @@ def desktop_available():
         user.CloseDesktop(handle)
 
 
+# Distingue el escritorio disponible del bloqueo o desconexión.
 def desktop_state():
     if sys.platform != 'win32':
         return 'desktop'
@@ -71,6 +75,7 @@ def desktop_state():
     return 'desktop' if desktop_available() else 'protected'
 
 
+# Busca el componente de acceso por voz que instala Windows.
 def voice_access_path():
     # Usar solamente el componente instalado por Windows en el directorio del sistema.
     buf = c.create_unicode_buffer(32768)
@@ -79,6 +84,7 @@ def voice_access_path():
         return Path(buf.value) / 'VoiceAccess.exe'
 
 
+# Abre una opción del sistema para el inicio de sesión.
 def open_signin(option):
     try:
         if option == 'try_voice':
@@ -97,14 +103,17 @@ def open_signin(option):
     return 'Continúa en la ventana de Windows.'
 
 
+# Solo interpreta los controles multimedia permitidos durante el bloqueo.
 class LockGestures:
     """Usa únicamente gestos multimedia. El estado se descarta al desbloquear."""
+    # Prepara el estado de esos gestos restringidos.
     def __init__(self):
         self.tracks = Thirds()
         self.play = FistClick()
         self.levels = Media()
         self.last = ''
 
+    # Procesa una muestra sin emitir teclado ni ratón al escritorio protegido.
     def step(self, sample, now, cfg):
         _, points, size, valid = sample
         left, right = hand_slots(cfg['swap_hands'])
@@ -134,6 +143,8 @@ class LockGestures:
         return []
 
 
+# Busca la sesión elegida y verifica su disponibilidad antes de ejecutar un control de
+# reproducción.
 async def control_player(manager, action, allowed, source=''):
     manager = await manager.request_async()
     if not allowed():
@@ -166,23 +177,28 @@ async def control_player(manager, action, allowed, source=''):
     return await getattr(session, method)()
 
 
+# Envía órdenes a la sesión de reproducción elegida.
 class Player:
+    # Prepara la cola de transporte y el estado del reproductor.
     def __init__(self):
         self.busy = threading.Lock()
         self.error = ''
         self.sources = []
         self.source = ''
 
+    # Encola la acción junto con una condición de vigencia.
     def send(self, action, allowed):
         if action not in ('play','prev','next','rewind','forward','list') or not self.busy.acquire(False):
             return False
         source = self.source
+        # Atiende la cola en otro hilo y consulta las sesiones de medios disponibles.
         def run():
             try:
                 from winrt.runtime import init_apartment, uninit_apartment, ApartmentType
                 init_apartment(ApartmentType.MULTI_THREADED)
                 try:
                     from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager as Manager
+                    # Limita la espera de ejecución de la orden multimedia a tres segundos.
                     async def request():
                         return await asyncio.wait_for(control_player(Manager, action, allowed, source), 3)
                     ok = asyncio.run(request())

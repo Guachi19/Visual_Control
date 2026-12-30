@@ -10,12 +10,15 @@ KEYS={'Enter':13,'Backspace':8,'Tab':9,'Escape':27,'Delete':46,
       'prev':0xB1,'next':0xB0,'play':0xB3}
 KEYS.update({'F'+str(i):111+i for i in range(1,13)})
 
+# Define los campos nativos de una pulsación.
 class Key(c.Structure):
     _fields_=[('vk',w.WORD),('scan',w.WORD),('flags',w.DWORD),('time',w.DWORD),('extra',c.c_size_t)]
 
+# Reserva el espacio compartido de las variantes de entrada de Windows.
 class Payload(c.Union):
     _fields_=[('key',Key),('pad',c.c_byte*(32 if c.sizeof(c.c_void_p)==8 else 24))]
 
+# Asocia el tipo de evento con su carga nativa.
 class Input(c.Structure):
     _fields_=[('type',w.DWORD),('data',Payload)]
 
@@ -23,9 +26,11 @@ CHORDS={'tab_left':(0x11,0x21),'tab_right':(0x11,0x22),
         'app_left':(0x10,0x12,0x09),'app_right':(0x12,0x09)}
 
 
+# Traduce acciones en secuencias de pulsación y liberación, incluidos los modificadores.
 def send_key(value):
     if value in CHORDS:
         keys=CHORDS[value]
+        # Envía un lote de eventos y comprueba cuántos aceptó Windows.
         def inject(events):
             batch=(Input*len(events))(*(Input(1,Payload(key=Key(vk,0,flag | int(vk in (0x21,0x22)),0,0))) for vk,flag in events))
             if c.windll.user32.SendInput(len(batch),batch,c.sizeof(Input))!=len(batch):
@@ -57,6 +62,7 @@ def send_key(value):
     if c.windll.user32.SendInput(2,pair,c.sizeof(Input))!=2:
         raise OSError('Windows rechazó la tecla en la ventana activa.')
 
+# Obtiene identificador y título de la ventana activa para diagnosticar navegación.
 def foreground():
     """Consultar solo la ventana activa. El celular vinculado también muestra el título."""
     if sys.platform!='win32':return (0,'')
@@ -69,6 +75,7 @@ def foreground():
     return int(hwnd),buf.value
 
 
+# Detecta la proximidad del cursor al borde para mostrar los medidores.
 def edge():
     if sys.platform!='win32':return False
     pt=w.POINT()
@@ -77,7 +84,9 @@ def edge():
     gap=round(152*user.GetDpiForSystem()/96) if hasattr(user,"GetDpiForSystem") else 152
     return 0<=pt.x<gap or user.GetSystemMetrics(0)-gap<=pt.x<user.GetSystemMetrics(0)
 
+# Gestiona los niveles físicos de volumen y brillo fuera del hilo de cámara.
 class Levels:
+    # Inicializa valores, cola y sincronización de niveles.
     def __init__(self):
         self.values={'volume':None,'brightness':None}
         self.pending={}
@@ -89,6 +98,7 @@ class Levels:
         self.errors={}
         if sys.platform=='win32':threading.Thread(target=self.run,daemon=True).start()
 
+    # Aplica un valor absoluto o un incremento al control seleccionado.
     def change(self,k,value,relative=False):
         if k not in self.values:return
         with self.lock:
@@ -101,6 +111,7 @@ class Levels:
                 self.original.pop(k,None)
             self.pending[k]=self.target[k]=int(max(0,min(100,value)))
 
+    # Acepta el nivel provisional o solicita restaurar el original.
     def finish(self,keep):
         with self.lock:
             if not keep:
@@ -108,6 +119,7 @@ class Levels:
                     self.pending[k]=self.target[k]=value
             self.original.clear()
 
+    # Consume cambios de nivel y sincroniza el estado con los dispositivos.
     def run(self):
         import comtypes
         comtypes.CoInitialize()
@@ -144,8 +156,10 @@ class Levels:
                             if k not in self.pending:self.target.pop(k,None)
         finally:comtypes.CoUninitialize()
 
+# Abre el selector nativo para adjuntar un archivo a un reporte.
 def pick_attachment():
     """Selector local de Windows. Nunca aceptar una ruta de archivos desde JS."""
+    # Define los campos del diálogo de archivos que espera la API de Windows.
     class OpenFile(c.Structure):
         _fields_=[('size',w.DWORD),('owner',w.HWND),('instance',w.HINSTANCE),
             ('filter',w.LPCWSTR),('custom',w.LPWSTR),('maxCustom',w.DWORD),

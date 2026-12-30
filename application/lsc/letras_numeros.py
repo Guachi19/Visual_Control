@@ -12,9 +12,11 @@ from application.lsc.numeros import procesar_imagen as procesar_numeros
 DURACION_CIERRE_Q = 2.5
 
 
+# Estabiliza la interpretación de gestos de la mano derecha en esta prueba.
 class ControlGestosManoDerecha:
     """Controla el cambio de modo por zonas y el cierre al mantener la Q."""
 
+    # Prepara la memoria de posturas y tiempos.
     def __init__(self):
         """Inicia en modo letras, esperando centrar la mano para armar el gesto."""
         self.modo = "letras"
@@ -23,12 +25,14 @@ class ControlGestosManoDerecha:
         self.cerrar = False
         self.estado = "Centra la mano para activar el cambio"
 
+    # Descarta el gesto interrumpido al perder la mano.
     def sin_mano(self):
         """Desarma el cambio y reinicia el temporizador si no se ve la mano."""
         self.flechas_armada = False
         self.inicio_q = None
         self.estado = "No se detecta la mano derecha"
 
+    # Relaciona predicción, posición horizontal y tiempo para decidir el gesto.
     def actualizar(self, prediccion, posicion_x, instante):
         """Actualiza modo o temporizador a partir de la seña y zona de la mano.
 
@@ -78,6 +82,7 @@ class ControlGestosManoDerecha:
             self.estado = "Vuelve al centro para armar el cambio"
         return self.cerrar
 
+    # Calcula qué fracción de la espera para Q se ha cumplido.
     def progreso_q(self, instante):
         """Devuelve cuánto tiempo lleva manteniéndose la seña Q.
 
@@ -89,6 +94,7 @@ class ControlGestosManoDerecha:
         return min(DURACION_CIERRE_Q, instante - self.inicio_q)
 
 
+# Conecta el detector con los controles de esta prueba.
 def iniciar():
     """Carga el modelo LSC y arranca una cámara compartida por ambos modos.
 
@@ -101,6 +107,7 @@ def iniciar():
     procesar_letras = crear_procesador(clasificador)
     control = ControlGestosManoDerecha()
 
+    # Procesa las manos detectadas y superpone los resultados sobre la cámara.
     def procesar_imagen(imagen, resultados):
         """Controla gestos y envía el frame al procesador del modo activo.
 
@@ -186,6 +193,7 @@ def iniciar():
             1,
         )
 
+    # Procesa las teclas de control de la demostración.
     def procesar_tecla(tecla):
         """Cambia el modo si se pulsa ``L`` o ``N``.
 

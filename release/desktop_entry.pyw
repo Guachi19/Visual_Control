@@ -6,16 +6,22 @@ import sys
 import traceback
 
 root = Path(__file__).resolve().parent
+# La copia instalada utiliza su propio intérprete. Los errores quedan en el perfil local del
+# usuario.
 log = Path(os.environ['LOCALAPPDATA']) / 'VisualControl' / 'startup.log'
 os.chdir(root)
 sys.path.insert(0, str(root))
 os.environ.setdefault('MPLBACKEND', 'Agg')
+# Limitar los hilos de BLAS evita que las operaciones numéricas pequeñas compitan por todos los
+# núcleos.
 os.environ['OPENBLAS_NUM_THREADS'] = '1'
 
 try:
     log.parent.mkdir(parents=True, exist_ok=True)
     sys.stdout = sys.stderr = log.open('w', encoding='utf-8', buffering=1)
     from app.__main__ import main
+    # El instalador solicita una preparación previa para detectar dependencias que falten antes
+    # de activar la nueva versión.
     if '--prepare' in sys.argv:
         import webview
         import clr

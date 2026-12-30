@@ -31,6 +31,7 @@ Var UpdateTitle
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Spanish"
 
+; Comprueba el entorno de ejecución y detecta una instancia de instalación simultánea.
 Function .onInit
   ${IfNot} ${RunningX64}
   ${OrIfNot} ${AtLeastWin10}
@@ -55,6 +56,7 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Busca la versión instalada de WebView2 para decidir si se necesita el componente.
 Function WebVersion
   ReadRegStr $0 HKLM "Software\WOW6432Node\${WEBKEY}" "pv"
   ${If} $0 == ""
@@ -63,6 +65,8 @@ Function WebVersion
   ${EndIf}
 FunctionEnd
 
+; Prepara dependencias y valida los archivos en una ubicación provisional antes de sustituir la
+; aplicación.
 Section "Visual Control"
   SetShellVarContext current
   SetRegView 64
@@ -154,6 +158,7 @@ Section "Visual Control"
   WriteRegDWORD HKCU "${APPKEY}" "NoRepair" 1
 SectionEnd
 
+; Retira los accesos directos y el programa instalado por este usuario.
 Section "Uninstall"
   SetShellVarContext current
   SetRegView 64

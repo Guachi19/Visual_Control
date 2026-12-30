@@ -19,7 +19,9 @@ if not LSC_ENABLED:
 IS_WINDOWS = sys.platform == "win32"
 
 
+# Mantiene los atajos globales aunque la ventana principal esté oculta.
 class GlobalHotkeys:
+    # Prepara el hilo y el destino de las órdenes.
     def __init__(self, events):
         self.events = events
         self.registered = set()
@@ -32,6 +34,7 @@ class GlobalHotkeys:
         else:
             self.ready.set()
 
+    # Registra combinaciones con Windows y entrega sus mensajes a la aplicación.
     def _run(self):
         user32 = ctypes.WinDLL("user32", use_last_error=True)
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -63,9 +66,11 @@ class GlobalHotkeys:
             self.thread_id = None
 
     @property
+    # Comprueba si se dispone de una forma de recuperar la ventana oculta.
     def can_hide(self):
         return self.ready.is_set() and 1 in self.registered
 
+    # Solicita la salida del hilo de atajos.
     def close(self):
         if self.thread and self.thread.is_alive():
             self.ready.wait(.75)
@@ -75,14 +80,17 @@ class GlobalHotkeys:
             self.thread.join(timeout=1)
 
 
+# Separa los avisos de sonido y voz del trabajo de la cámara.
 class Announcer:
     """Un solo trabajador, y la última transición tiene prioridad."""
+    # Crea la cola que desacopla la reproducción del cambio de modo.
     def __init__(self, fallback_bell=None):
         self.fallback_bell = fallback_bell
         self.pending = queue.Queue(maxsize=1)
         self.thread = threading.Thread(target=self._run, daemon=True, name="VC-feedback")
         self.thread.start()
 
+    # Solicita un aviso según la preferencia elegida.
     def announce(self, mode, feedback):
         if feedback == "silent":
             return
@@ -99,6 +107,7 @@ class Announcer:
         except queue.Full:
             pass
 
+    # Consume los avisos y reproduce el sonido o la locución.
     def _run(self):
         while True:
             item = self.pending.get()
@@ -128,6 +137,7 @@ class Announcer:
             except (ImportError, RuntimeError):
                 pass
 
+    # Termina el consumidor de avisos.
     def close(self):
         try:
             self.pending.get_nowait()

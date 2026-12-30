@@ -11,6 +11,7 @@ TEMPORAL_SIZE = 6 * (63 + 2) + 6
 
 
 @dataclass(frozen=True)
+# Reúne ambas descripciones de una seña y registra la mano y muestras utilizables.
 class SequenceFeatures:
     static: np.ndarray
     temporal: np.ndarray
@@ -18,19 +19,26 @@ class SequenceFeatures:
     valid_frames: int
 
 
+# Valida seis imágenes y dos canales. Elige la mano con más muestras útiles y genera los
+# vectores de 63 y 396 componentes.
 def sequence_features(features, points, sizes, valid):
     """Replica el preprocesamiento del benchmark que produjo los NPZ actuales."""
     f = np.asarray(features, dtype=np.float32)
     p = np.asarray(points, dtype=np.float32)
     s = np.asarray(sizes, dtype=np.int32)
     v = np.asarray(valid, dtype=bool).copy()
+    # Las cuatro matrices deben representar las mismas seis imágenes y dos manos. Un cambio en
+    # el orden de sus ejes alteraría la interpretación del modelo.
     if (f.shape != (6, 2, 63) or p.shape != (6, 2, 21, 3)
             or s.shape != (6, 2) or v.shape != (6, 2)):
         raise ValueError("Se esperan seis fotogramas y dos slots de manos.")
+    # Coordenadas no finitas dejan el canal fuera del cálculo antes de medir distancias.
     v &= np.isfinite(f).all(axis=-1) & np.isfinite(p).all(axis=(-1, -2))
     xy = p[..., :2] * s[:, None, None, :]
     palms = np.linalg.norm(xy[..., 5, :] - xy[..., 17, :], axis=-1)
     v &= np.isfinite(palms) & (palms > 0)
+    # Se prioriza la mano presente más veces. Si empatan, el ancho mediano de palma decide cuál
+    # usar.
     h = max(range(2), key=lambda h: (v[:, h].sum(), np.median(palms[v[:, h], h]) if v[:, h].any() else 0))
     mask = v[:, h]
     if mask.sum() < 4:
@@ -49,14 +57,17 @@ def sequence_features(features, points, sizes, valid):
 
 
 @dataclass(frozen=True)
+# Representa el resultado de clasificar un vector.
 class Prediction:
     label: str
     alternatives: tuple
     margin: float
 
 
+# Encapsula los parámetros de una ruta entrenada para predecir sin abrir el dataset.
 class Candidate:
     """Carga candidatos compactos del benchmark y conserva su normalización."""
+    # Lee los pesos y comprueba si corresponden a la ruta solicitada.
     def __init__(self, path, expected_route):
         self.path = Path(path)
         if expected_route not in ("static", "temporal"):
@@ -102,6 +113,8 @@ class Candidate:
         if not correct:
             raise ValueError(f"Parámetros de clasificador inválidos: {self.path}")
 
+    # Aplica la transformación que usó el entrenamiento, calcula las puntuaciones del modelo y
+    # selecciona la etiqueta.
     def predict(self, vector):
         x = np.asarray(vector)
         if x.shape != (self.input_size,) or not np.isfinite(x).all():

@@ -6,8 +6,11 @@ import java.io.IOException;
 import android.os.SystemClock;
 
 /** Consulta local. El origen del datagrama determina la dirección del PC. */
+// Localiza receptores en la red local antes de abrir la sesión.
 final class Discovery {
+    // Describe cómo avisar a la pantalla de un equipo detectado.
     interface Callback { void found(String name, String host); }
+    // Escucha respuestas de equipos disponibles y notifica los resultados al solicitante.
     static void scan(Callback callback) throws IOException {
         Set<InetAddress> targets = new HashSet<>();
         targets.add(InetAddress.getByName("255.255.255.255"));

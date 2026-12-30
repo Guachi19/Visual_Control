@@ -1,6 +1,8 @@
 'use strict'
 // El catálogo y la descarga pertenecen al motor. La interfaz solo envía la intención.
+// Selecciona el texto y los botones según el estado del actualizador.
 function updatePanel(settings = false) {
+  // Si el motor aún no ha enviado un estado, se dibuja la vista inactiva.
   const u = state.update || { status: 'idle' }
   if (!settings && (u.later || !['available', 'downloading', 'ready', 'failed'].includes(u.status)))
     return ''
@@ -17,6 +19,8 @@ function updatePanel(settings = false) {
     failed: 'No se pudo verificar o abrir el instalador. Tu instalación sigue intacta.',
   }
   let action = ''
+  // La vista comunica la intención de descargar. El motor decide qué archivo corresponde a la
+  // versión.
   if (u.status === 'available') action = btn('updates:download', 'Actualizar', 'primary')
   else if (u.status === 'ready') action = btn('updates:install', 'Cerrar e instalar', 'primary')
   else if (!['checking', 'downloading', 'launching'].includes(u.status))
@@ -33,6 +37,7 @@ function updatePanel(settings = false) {
     '</div></div>'
   )
 }
+// Refresca el panel al recibir una nueva instantánea de actualización.
 function refreshUpdates() {
   for (const id of ['updateBanner', 'updatesSettings']) {
     const panel = $(id)

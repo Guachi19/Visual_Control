@@ -7,6 +7,7 @@ import numpy as np
 MAX_BYTES = 50 * 1024 * 1024
 VERTEX = re.compile(rb"^\s*vertex\s+(\S+)\s+(\S+)\s+(\S+)\s*$",re.M|re.I)
 
+# Lee triángulos STL distinguiendo la representación binaria de la textual.
 def read_stl(path, max_triangles=2500):
     path=Path(path)
     if max_triangles<1 or path.stat().st_size>MAX_BYTES:

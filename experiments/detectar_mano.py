@@ -6,6 +6,7 @@ from mediapipe.tasks.python import vision
 from core.detector_comun import ejecutar_detector
 
 
+# Marca los puntos de la mano para comprobar la detección sin ejecutar acciones del escritorio.
 def procesar_imagen(imagen, resultados):
     """Dibuja los landmarks detectados en el frame.
 

@@ -15,7 +15,9 @@ LEFT,RIGHT=hand_slots()
 from tests.test_hand_controls import candidate, frame, landmarks
 
 
+# Define el objeto de prueba PalmAndLSC.
 class PalmAndLSC(unittest.TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         tmp=TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -24,9 +26,11 @@ class PalmAndLSC(unittest.TestCase):
         self.cfg=DEFAULTS.copy()
         self.screen=(1920,1080)
 
+    # Entrega un fotograma simulado y devuelve lo que decidió el motor.
     def run_frame(self,sample,t,mode='mouse',typing=False):
         return self.engine.step(sample,t,self.screen,dict(self.cfg,typing=typing),mode)
 
+    # Comprueba el siguiente comportamiento. Estabilidad de palma ante ruido de las puntas.
     def test_palm_suppresses_tip_noise_and_small_camera_movements(self):
         sample=frame('palm','palm')
         data,actions=self.run_frame(sample,0)
@@ -38,6 +42,7 @@ class PalmAndLSC(unittest.TestCase):
         sample[1][LEFT,:,0]+=.04
         self.assertGreater(self.run_frame(sample,.2)[1][0][1],actions[0][1])
 
+    # Comprueba el siguiente comportamiento. Un clic por puño.
     def test_click_once_per_fist(self):
         events=[]
         for i,(a,b) in enumerate([('fist','palm'),('palm','palm'),('fist','palm'),
@@ -47,6 +52,7 @@ class PalmAndLSC(unittest.TestCase):
                 events.extend(x for x in out if x[0]!='move')
         self.assertEqual(events,[('down',),('up',),('down','right'),('up','right')])
 
+    # Comprueba el siguiente comportamiento. Liberación de dibujo al perder mano.
     def test_draw_releases_on_loss(self):
         self.cfg['mouse_backend']='ink'
         for i,a in enumerate(('palm','palm','fist','fist')):
@@ -56,6 +62,7 @@ class PalmAndLSC(unittest.TestCase):
         sample[3][LEFT]=False
         self.assertEqual(self.run_frame(sample,.55)[1],[('up',)])
 
+    # Comprueba el siguiente comportamiento. Aislamiento entre atajos y escritura.
     def test_stage_switch_and_shortcut_isolation(self):
         candidate(self.root,'static','o')
         candidate(self.root,'temporal','a')
@@ -72,6 +79,7 @@ class PalmAndLSC(unittest.TestCase):
             self.assertTrue(all(call.args[0][0,0]<.5 for call in which.call_args_list))
         self.assertEqual(self.run_frame(sample,3,'lsc')[1][0][0],'move')
 
+    # Comprueba el siguiente comportamiento. Prioridad estática de B y O en reposo.
     def test_static_b_and_o_over_temporal_when_still(self):
         # Una frontera artificial separa dos alturas de la punta del medio.
         w=np.zeros((64,2))
@@ -90,6 +98,7 @@ class PalmAndLSC(unittest.TestCase):
         self.assertEqual(status['route'],'static')
         self.assertEqual(events,[('text','b'),('text','o')])
 
+    # Comprueba el siguiente comportamiento. Retención de G al detener la mano.
     def test_moving_g_survives_pause(self):
         candidate(self.root,'static','o')
         candidate(self.root,'temporal','g')
@@ -101,6 +110,7 @@ class PalmAndLSC(unittest.TestCase):
             events+=out
         self.assertEqual(events,[('text','g')])
 
+    # Comprueba el siguiente comportamiento. Pérdida breve sin reiniciar palabra.
     def test_short_miss_does_not_restart_word(self):
         candidate(self.root,'static','o')
         candidate(self.root,'temporal','a')
@@ -112,6 +122,7 @@ class PalmAndLSC(unittest.TestCase):
             events+=out
         self.assertEqual(events,[('text','o')])
 
+    # Comprueba el siguiente comportamiento. Identidad de manos al cruzarse.
     def test_crossing_preserves_distinct_handedness(self):
         detections=Obj(hand_landmarks=[landmarks(.68,'palm'),landmarks(.42,'fist')],
                        handedness=[[Obj(category_name=k,score=.97)] for k in ('Left','Right')])
@@ -119,6 +130,7 @@ class PalmAndLSC(unittest.TestCase):
         self.assertAlmostEqual(sample[1][0,0,0],.68,places=5)
         self.assertAlmostEqual(sample[1][1,0,0],.42,places=5)
 
+    # Comprueba el siguiente comportamiento. Salida con solo la palma de control.
     def test_exit_requires_only_open_control_hand(self):
         candidate(self.root,'static','o')
         candidate(self.root,'temporal','a')
@@ -130,6 +142,7 @@ class PalmAndLSC(unittest.TestCase):
             self.assertEqual(events,[('stop_typing',)] if i==28 else [])
 
     @patch('app.bridge.GlobalHotkeys')
+    # Comprueba el siguiente comportamiento. Reanudación de cursor al dejar escritura.
     def test_session_stops_typing_and_resumes_pointer(self,hotkeys):
         from app.bridge import Session
         session=Session(lambda *_:None)

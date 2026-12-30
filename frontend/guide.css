@@ -1,3 +1,4 @@
+/* Estilos del tutorial de señas. El anfitrión excluye la guía de las ventanas auxiliares. */
 * {
   box-sizing: border-box;
 }
@@ -453,6 +454,8 @@ footer .flex {
   width: 17px;
   height: 17px;
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: */
+/* 801px). */
 @media (max-height: 730px) and (min-width: 801px) {
   .main {
     min-height: calc(100vh - 60px);
@@ -489,6 +492,7 @@ footer .flex {
     margin: 10px auto;
   }
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-width: 800px). */
 @media (max-width: 800px) {
   .main {
     display: block;
@@ -1045,6 +1049,8 @@ footer .flex {
 .home section button svg {
   width: 16px;
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px) and (min-width: */
+/* 801px). */
 @media (max-height: 730px) and (min-width: 801px) {
   .detail .pose {
     padding-bottom: 9px;
@@ -1078,6 +1084,7 @@ footer .flex {
     height: 110px;
   }
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-width: 680px). */
 @media (max-width: 680px) {
   .cycle {
     gap: 4px;
@@ -1277,6 +1284,7 @@ footer .flex {
 .sub {
   margin-left: 19px;
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-width: 920px). */
 @media (max-width: 920px) {
   .tools {
     gap: 4px;
@@ -1304,6 +1312,7 @@ footer .flex {
     gap: 8px;
   }
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-width: 800px). */
 @media (max-width: 800px) {
   .main {
     display: block;
@@ -1337,6 +1346,7 @@ footer .flex {
     display: none;
   }
 }
+/* Ajusta la disposición únicamente cuando se cumple @media (max-height: 730px). */
 @media (max-height: 730px) {
   .visual {
     margin: 4px 0 8px;

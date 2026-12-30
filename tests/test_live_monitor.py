@@ -9,7 +9,9 @@ from app.preferences import DEFAULTS
 from tests.test_hand_controls import candidate, frame
 
 
+# Agrupa los casos que comprueban live monitor.
 class MonitorTests(unittest.TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.output=[]
         with patch('app.bridge.GlobalHotkeys'),patch('app.bridge.Announcer'),patch('app.bridge.load_settings',return_value=DEFAULTS.copy()):
@@ -19,9 +21,11 @@ class MonitorTests(unittest.TestCase):
         self.runtime.start=Mock()
         self.runtime.stop=Mock()
 
+    # Solicita el cambio del estado que se está probando.
     def toggle(self,opened):
         self.s.dispatch(dict(op='monitor',v=opened))
 
+    # Comprueba el siguiente comportamiento. Apertura y cierre sin reiniciar la cámara.
     def test_start_and_close_view_without_stopping_or_resetting(self):
         self.toggle(True)
         self.runtime.start.assert_called_once()
@@ -41,6 +45,7 @@ class MonitorTests(unittest.TestCase):
         self.assertFalse(self.s.monitor)
         self.assertFalse(self.runtime.settings['preview'])
 
+    # Comprueba el siguiente comportamiento. Cambio de modo sin interrumpir el vídeo.
     def test_actual_shortcut_updates_visible_mode_and_preserves_feed(self):
         with TemporaryDirectory() as tmp, patch('app.bridge.Levels'):
             candidate(Path(tmp),'static','d')
@@ -59,6 +64,7 @@ class MonitorTests(unittest.TestCase):
             self.assertTrue(self.runtime.settings['preview'])
             self.assertFalse(self.runtime.settings['testing'])
 
+    # Comprueba el siguiente comportamiento. Pausa, ocultación y reanudación.
     def test_switch_modes_pause_hide_and_resume(self):
         self.toggle(True)
         for mode in ('mouse','keyboard','lsc','home'):
@@ -76,6 +82,7 @@ class MonitorTests(unittest.TestCase):
         self.s.dispatch(('command','toggle_window'))
         self.assertTrue(self.runtime.settings['preview'])
 
+    # Comprueba el siguiente comportamiento. Entrada real en monitor y panel de clics.
     def test_click_panel_and_live_view_both_send_input(self):
         self.s.select('mouse')
         self.s.dispatch(dict(op='test_mouse',v=True))
@@ -92,6 +99,7 @@ class MonitorTests(unittest.TestCase):
                                     self.runtime.settings['testing'])
         actions.execute.assert_called_once_with(('click','right'))
 
+    # Comprueba el siguiente comportamiento. Continuidad de escritura de señas.
     def test_live_sign_writing_stays_enabled(self):
         self.s.select('lsc')
         self.s.dispatch(('command','mode:lsc'))

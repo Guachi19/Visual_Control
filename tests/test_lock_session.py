@@ -12,7 +12,9 @@ from application.live_gestures import hand_slots
 from tests.test_mouse_diagnostics import detection
 
 
+# Agrupa los casos que comprueban lock session.
 class LockTests(TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         for name in ('GlobalHotkeys', 'Announcer', 'Levels', 'load_settings', 'desktop_state', 'edge'):
             p = patch('app.bridge.' + name)
@@ -32,10 +34,12 @@ class LockTests(TestCase):
         s.configure()
         s.tick(1)
 
+    # Registra o aplica un cambio de nivel en el dispositivo simulado.
     def change(self, access):
         self.desktop_state.return_value = access
         self.s.tick(2)
 
+    # Comprueba el siguiente comportamiento. Exclusividad de multimedia en bloqueo.
     def test_only_media_while_locked(self):
         s = self.s
         self.change('locked')
@@ -68,6 +72,7 @@ class LockTests(TestCase):
         s.dispatch(prev)
         s.player.send.assert_called_once()
 
+    # Comprueba el siguiente comportamiento. Liberación y recuperación de cámara.
     def test_default_releases_camera_and_resumes(self):
         self.assertFalse(normalize_settings({'lock_media': 'yes'})['lock_media'])
         s = self.s
@@ -81,6 +86,7 @@ class LockTests(TestCase):
         s.tick(4)
         s.engine.start.assert_called_once_with()
 
+    # Comprueba el siguiente comportamiento. Inactividad al desconectar la sesión.
     def test_no_media_on_other_desktop_or_disconnect(self):
         self.change('protected')
         self.assertFalse(self.s.lock_active)
@@ -90,6 +96,7 @@ class LockTests(TestCase):
         self.assertFalse(self.s.lock_active)
         self.s.engine.stop.assert_called_once()
 
+    # Comprueba el siguiente comportamiento. Ausencia de escritura residual al desbloquear.
     def test_no_typing_after_unlock(self):
         s = self.s
         s.select('lsc')
@@ -101,6 +108,7 @@ class LockTests(TestCase):
         self.assertEqual(s.mode,'lsc')
         self.assertFalse(s.typing)
 
+    # Comprueba el siguiente comportamiento. Pausa y simulación sin acciones físicas.
     def test_paused_and_simulated_do_not_control_media(self):
         for flag in ('paused','testing','cad'):
             setattr(self.s,flag,True)
@@ -111,6 +119,7 @@ class LockTests(TestCase):
 
     @patch('app.bridge.open_signin')
     @patch('app.bridge.sys.platform','win32')
+    # Comprueba el siguiente comportamiento. Acceso a inicio de sesión solo desde el escritorio.
     def test_signin_only_from_desktop(self, launch):
         self.s.dispatch({'op':'signin','v':'bad'})
         self.desktop_state.return_value='locked'
@@ -121,16 +130,20 @@ class LockTests(TestCase):
         launch.assert_called_once_with('try_voice')
 
 
+# Agrupa los casos que comprueban lock session.
 class GestureTests(TestCase):
+    # Crea un escenario limpio para que los estados del caso anterior no afecten a este.
     def setUp(self):
         self.g = lock.LockGestures()
 
+    # Genera la entrada sintética de la mano izquierda.
     def left(self, x, t, shape='palm'):
         frame = detection(shape,None)
         hand = frame[1][hand_slots()[0]]
         hand[:,0] += x - palm_center(hand)[0]
         return self.g.step(frame,t,DEFAULTS) + self.g.step(frame,t+.15,DEFAULTS)
 
+    # Comprueba el siguiente comportamiento. Rearme del cambio de pista.
     def test_tracks_require_rearming(self):
         self.assertEqual(self.left(.16,0),[])
         self.left(.5,.3)
@@ -139,12 +152,14 @@ class GestureTests(TestCase):
         self.left(.5,1.2)
         self.assertEqual(self.left(.8,1.5),[('locked_track','next')])
 
+    # Comprueba el siguiente comportamiento. Una orden por puño tras abrir.
     def test_fist_once_after_open(self):
         self.assertEqual(self.left(.5,0,'fist'),[])
         self.left(.5,.3)
         self.assertEqual(self.left(.5,.55,'fist'),[('locked_track','play')])
         self.assertEqual(self.left(.5,.8,'fist'),[])
 
+    # Comprueba el siguiente comportamiento. Asignación de manos a cada barra.
     def test_each_hand_adjusts_its_own_side(self):
         from tests.test_media_levels import level_frame
         for name in ('brightness','volume'):
@@ -156,7 +171,9 @@ class GestureTests(TestCase):
             self.assertGreater(event[2],0)
 
 
+# Agrupa los casos que comprueban lock session.
 class PlatformTests(TestCase):
+    # Comprueba el siguiente comportamiento. Vigencia de sesión antes de reproducir.
     def test_session_checked_before_playback(self):
         session = Mock(try_toggle_play_pause_async=AsyncMock(return_value=True))
         manager = Mock(request_async=AsyncMock(return_value=Mock(get_current_session=lambda:session)))
@@ -167,10 +184,12 @@ class PlatformTests(TestCase):
     @patch.object(lock, '_api')
     @patch.object(lock, 'desktop_available', return_value=True)
     @patch.object(lock.sys,'platform','win32')
+    # Comprueba el siguiente comportamiento. Estado de sesión comunicado por Windows.
     def test_session_info(self, available, api):
         wts = Mock()
         api.return_value = None,wts
         rec = lock.SessionInfo(1,0,3,0,0)
+        # Sustituye la consulta al sistema por una respuesta de prueba.
         def query(server, sid, kind, ptr, size):
             self.assertEqual(kind,25)
             c.cast(ptr,c.POINTER(c.c_void_p))[0]=c.addressof(rec)
@@ -188,6 +207,7 @@ class PlatformTests(TestCase):
 
     @patch.object(lock.os,'startfile',create=True)
     @patch.object(lock,'voice_access_path')
+    # Comprueba el siguiente comportamiento. Herramientas nativas.
     def test_native_tools(self,path,start):
         path.return_value=None
         lock.open_signin('try_voice')

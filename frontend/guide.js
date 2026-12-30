@@ -1,5 +1,6 @@
 'use strict'
 // Un diálogo con estilos aislados para no interferir con el teclado y los paneles flotantes.
+// Abre el tutorial en el modo actual y mantiene sus controles aislados de la interfaz principal.
 function openGestureGuide(mode, state, send) {
   if (document.getElementById('gestureGuide')) return
   const dialog = document.createElement('dialog')
@@ -13,7 +14,9 @@ function openGestureGuide(mode, state, send) {
   surface.id = 'app'
   root.append(surface)
   document.body.append(dialog)
+  // Limita la búsqueda de controles al interior de la guía.
   const el = (id) => root.getElementById(id)
+  // Recupera el símbolo que acompaña la explicación.
   const ic = (k) =>
     k === 'clock'
       ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
@@ -21,6 +24,7 @@ function openGestureGuide(mode, state, send) {
         ? '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'
         : icon(k)
   const { hand, picture, pose, pair } = guideIllustrations(ic)
+  // Construye un botón con la acción que reconocerá el controlador de clics.
   const btn = (txt, action, cls = '') =>
     '<button type="button" class="' + cls + '" data-guide="' + action + '">' + txt + '</button>'
   const nav = [
@@ -68,6 +72,7 @@ function openGestureGuide(mode, state, send) {
     home = false,
     choice = 0
   const shortcuts = Object.keys(letters)
+  // Compone la postura de acceso con V y la letra de destino.
   function enter(letter) {
     let [title, sub, caption, key] = letters[letter]
     const reversed = state.cfg.dominant === 'left'
@@ -106,10 +111,12 @@ function openGestureGuide(mode, state, send) {
   }
   const acts = ['Niveles', 'Flechas', 'Reproductor']
 
+  // Genera el selector de apartados del tutorial.
   const tabs = (items) =>
     '<div class="tabs">' +
     items.map((v, j) => btn(v, 'tab:' + j + '', j === n ? 'active' : '')).join('') +
     '</div>'
+  // Construye la banda de navegación de la guía.
   const strip = () =>
     '<div class="cycle">' +
     acts
@@ -124,6 +131,7 @@ function openGestureGuide(mode, state, send) {
     '</div>'
   const cycleTip =
     '<b>Para cambiar de submodo</b>, junta pulgar y meñique de una mano durante 0,14 s y sepáralos.'
+  // Decide qué instrucciones y ejemplos corresponden al paso actual.
   function slide() {
     if (i === 0) return enter(['M', 'D', 'T', 'V'][g])
     if (g === 0) {
@@ -316,6 +324,7 @@ function openGestureGuide(mode, state, send) {
       'camera',
     ]
   }
+  // Cambia el apartado mostrado y actualiza la guía.
   function go(a, b) {
     g = a
     i = b
@@ -325,15 +334,18 @@ function openGestureGuide(mode, state, send) {
     demos.reset()
     paint()
   }
+  // Selecciona la pestaña de ejemplos.
   function tab(t) {
     n = t
     demos.reset()
     paint(false)
   }
+  // Recupera la vista de selección de la guía.
   function menu() {
     home = true
     paint()
   }
+  // Avanza o retrocede en la secuencia de pasos.
   function next(delta) {
     if (home) return
     let j = i + delta,
@@ -350,6 +362,7 @@ function openGestureGuide(mode, state, send) {
     }
     go(k, j)
   }
+  // Dibuja las instrucciones y los controles del paso elegido en el tutorial.
   function paint(top = true) {
     demos.stop()
     const h =
@@ -456,11 +469,13 @@ function openGestureGuide(mode, state, send) {
     picture,
     btn,
     strip,
+    // Devuelve el índice activo del ejercicio.
     get n() {
       return n
     },
   })
   const { levels, zones, keyboard, floatView, displaySample } = demos
+  // Cierra la guía y retira el estado de interacción temporal.
   function dismiss() {
     dialog.close()
   }
@@ -471,10 +486,12 @@ function openGestureGuide(mode, state, send) {
     menu,
     next,
     dismiss,
+    // Gestiona la ocultación desde la ayuda.
     hide() {
       dismiss()
       send('hide')
     },
+    // Pasa a la opción siguiente dentro de la guía.
     cycle() {
       choice = (choice + 1) % 3
       root.querySelector('.cycle').outerHTML = strip()

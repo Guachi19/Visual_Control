@@ -12,7 +12,9 @@ from app.icons import ICONS
 from app.platform_services import HOTKEYS
 
 
+# Agrupa los casos que comprueban app.
 class AppTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Modo inicial y exclusión mutua.
     def test_defaults_and_exclusive_fsm(self):
         state = Controller()
         self.assertEqual(state.mode, Mode.MOUSE)
@@ -32,6 +34,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(state.mode, Mode.MOUSE)
         self.assertRaises(ValueError, state.dispatch, "bad-event")
 
+    # Comprueba el siguiente comportamiento. Espera y liberación de gestos.
     def test_gesture_gate_hold_and_release(self):
         g = GestureGate(450)
         self.assertIsNone(g.observe("control_bimanual", 1.0))
@@ -44,6 +47,7 @@ class AppTests(unittest.TestCase):
         self.assertIsNone(g.observe("siguiente_modo", 2.5))
         self.assertEqual(g.observe("siguiente_modo", 3.0), "cycle_next")
 
+    # Comprueba el siguiente comportamiento. Validación de preferencias al guardar y recargar.
     def test_preferences_validation_and_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -58,6 +62,7 @@ class AppTests(unittest.TestCase):
             self.assertEqual(load_settings(folder), DEFAULTS)
             self.assertEqual(normalize_settings({"hold_ms": float("nan")})["hold_ms"], DEFAULTS["hold_ms"])
 
+    # Comprueba el siguiente comportamiento. Privacidad de las rutas adjuntas.
     def test_report_is_local_and_attachment_paths_are_private(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -75,6 +80,7 @@ class AppTests(unittest.TestCase):
             self.assertNotIn("hello.txt", url)
             self.assertRaises(ValueError, build_report, "Bug", "", "", "mouse")
 
+    # Comprueba el siguiente comportamiento. Recursos y ausencia de teclas repetidas.
     def test_icon_assets_and_hotkey_uniqueness(self):
         for group in ICONS.values():
             self.assertTrue(all(base64.b64decode(icon).startswith(b"\x89PNG\r\n\x1a\n")

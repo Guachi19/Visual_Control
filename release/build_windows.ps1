@@ -3,6 +3,8 @@ $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 if ($env:OS -ne "Windows_NT") { throw "Este build requiere Windows." }
 
+# Centraliza la ejecución de herramientas y convierte un código de salida distinto de cero en un
+# fallo del proceso.
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Falló: $Program $($Arguments -join ' ')" }

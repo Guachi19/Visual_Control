@@ -31,6 +31,7 @@ user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
 user32.SetCursorPos.restype = ctypes.c_bool
 
 
+# Declara los campos de un evento de ratón en el prototipo.
 class EntradaMouse(ctypes.Structure):
     """Estructura de Windows para describir un evento de mouse."""
 
@@ -44,12 +45,14 @@ class EntradaMouse(ctypes.Structure):
     )
 
 
+# Agrupa las posibles cargas de entrada.
 class UnionEntrada(ctypes.Union):
     """Unión de datos de entrada usada por la API SendInput de Windows."""
 
     _fields_ = (("mi", EntradaMouse),)
 
 
+# Envuelve el movimiento con el tipo que requiere Windows.
 class Entrada(ctypes.Structure):
     """Estructura completa de evento que recibe SendInput."""
 
@@ -77,6 +80,7 @@ if ANCHO_PANTALLA <= 0 or ALTO_PANTALLA <= 0:
     raise RuntimeError("No se pudieron obtener las dimensiones de la pantalla")
 
 
+# Lleva el cursor a la coordenada calculada por el prototipo.
 def mover_cursor(punta_indice, ancho_frame, alto_frame, area):
     """Proyecta la punta del índice desde el área activa al monitor."""
     x, y = area.mapear(
@@ -89,6 +93,7 @@ def mover_cursor(punta_indice, ancho_frame, alto_frame, area):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+# Envía la pulsación y la liberación del botón.
 def hacer_clic(flags):
     """Envía uno o más eventos de botón del mouse mediante Windows.
 
@@ -112,6 +117,7 @@ def hacer_clic(flags):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+# Calcula la distancia entre dos puntos detectados.
 def distancia_entre(punto_a, punto_b, ancho, alto):
     """Calcula distancia euclidiana entre dos landmarks, en píxeles.
 
@@ -127,6 +133,7 @@ def distancia_entre(punto_a, punto_b, ancho, alto):
     )
 
 
+# Expresa la apertura de pinza como porcentaje dentro del rango calibrado.
 def calcular_porcentaje_pellizco(puntos_mano, ancho, alto):
     """Convierte la separación pulgar-índice en porcentaje, en saltos de 5.
 
@@ -157,6 +164,7 @@ def calcular_porcentaje_pellizco(puntos_mano, ancho, alto):
     return int(math.ceil(porcentaje / 5) * 5)
 
 
+# Calcula el ángulo formado por tres articulaciones para decidir extensión.
 def angulo_articulacion(puntos_mano, inicio, articulacion, fin, ancho, alto):
     """Calcula en grados el ángulo formado por tres landmarks de un dedo.
 
@@ -195,6 +203,7 @@ def angulo_articulacion(puntos_mano, inicio, articulacion, fin, ancho, alto):
     return math.degrees(math.acos(max(-1.0, min(1.0, coseno))))
 
 
+# Interpreta la mano en la prueba histórica de ratón y dibuja las referencias de calibración.
 def procesar_imagen(imagen, resultados):
     """Procesa gestos de la mano izquierda según el modo activo.
 

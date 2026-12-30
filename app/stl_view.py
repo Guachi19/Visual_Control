@@ -5,7 +5,9 @@ from math import cos,sin
 from pathlib import Path
 from application.cad.stl import read_stl
 
+# Proyecta una malla en el lienzo del prototipo.
 class STLView:
+    # Prepara lienzo y estado de rotación.
     def __init__(self,root,path):
         self.mesh,count=read_stl(path)
         self.window=tk.Toplevel(root)
@@ -22,21 +24,27 @@ class STLView:
         self.canvas.bind("<MouseWheel>",self.wheel)
         self.canvas.bind("<Double-Button-1>",self.reset)
     @property
+    # Consulta o modifica la visibilidad del visor.
     def visible(self):
         return bool(self.window.winfo_exists() and self.window.state()=="normal")
+    # Restaura la vista de la malla.
     def reset(self,_=None):
         self.ax=.5;self.ay=.6;self.zoom=.75;self.draw()
+    # Interpreta el desplazamiento del puntero sobre el visor.
     def motion(self,event):
         if self.drag:
             x,y=self.drag
             self.rotate((event.x-x)*.012,(event.y-y)*.012)
         self.drag=(event.x,event.y)
+    # Ajusta la escala con la rueda.
     def wheel(self,event):
         self.zoom=max(.15,min(5.,self.zoom*(1.12 if event.delta>0 else 1/1.12)))
         self.draw()
+    # Acumula cambios de orientación.
     def rotate(self,dx,dy):
         if self.visible:
             self.ax+=dy;self.ay+=dx;self.draw()
+    # Proyecta los vértices y vuelve a trazar la geometría.
     def draw(self):
         if not self.visible:return
         c=self.canvas;w,h=c.winfo_width(),c.winfo_height()

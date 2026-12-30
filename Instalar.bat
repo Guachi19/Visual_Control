@@ -1,4 +1,5 @@
 @echo off
+rem Mantiene la configuracion de instalacion dentro de este archivo por lotes.
 setlocal
 cd /d "%~dp0"
 echo Visual Control - Instalacion para Windows

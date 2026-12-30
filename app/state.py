@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 
+# Enumera los modos que entiende la interfaz clásica.
 class Mode(str, Enum):
     MOUSE = "mouse"
     LSC = "lsc"
@@ -13,6 +14,7 @@ class Mode(str, Enum):
 
 
 @dataclass(frozen=True)
+# Relaciona cada modo con texto, icono, tecla y tono.
 class ModeInfo:
     title: str
     subtitle: str
@@ -32,14 +34,17 @@ MODES = {
 ACTIVE_MODES = tuple(m for m in MODES if m != Mode.PAUSED)
 
 
+# Conserva por separado el modo activo y la visibilidad en la interfaz clásica.
 class Controller:
     """Toda transición pasa por aquí. La visibilidad es un estado ortogonal."""
 
+    # Arranca en Mouse con la ventana visible.
     def __init__(self):
         self.mode = Mode.MOUSE
         self.last_mode = Mode.MOUSE
         self.hidden = False
 
+    # Valida el modo y recuerda el último modo que no era pausa.
     def select(self, mode):
         mode = Mode(mode)
         if mode == self.mode:
@@ -49,15 +54,18 @@ class Controller:
         self.mode = mode
         return True
 
+    # Alterna entre pausa y el modo guardado.
     def toggle_pause(self):
         return self.select(self.last_mode if self.mode == Mode.PAUSED else Mode.PAUSED)
 
+    # Calcula el siguiente índice circular o recupera el último modo.
     def cycle(self, direction=1):
         if self.mode == Mode.PAUSED:
             return self.select(self.last_mode)
         index = ACTIVE_MODES.index(self.mode)
         return self.select(ACTIVE_MODES[(index + direction) % len(ACTIVE_MODES)])
 
+    # Convierte un nombre de evento en una transición permitida.
     def dispatch(self, event):
         """Contrato para futuros eventos del detector: sin eventos OS ni cámara."""
         if event == "cycle_next":
@@ -74,6 +82,7 @@ class Controller:
         raise ValueError("Evento no soportado: " + event)
 
 
+# Convierte un gesto sostenido en un solo cambio de estado.
 class GestureGate:
     """Adapta comandos gestuales ya reconocidos; no detecta landmarks por sí mismo.
 
@@ -83,6 +92,7 @@ class GestureGate:
     VALID = {"control_bimanual": "toggle_window", "siguiente_modo": "cycle_next",
              "modo_anterior": "cycle_previous", "reposo": "pause"}
 
+    # Convierte los tiempos de configuración de milisegundos a segundos.
     def __init__(self, hold_ms=450, release_ms=150):
         self.hold = hold_ms / 1000
         self.release = release_ms / 1000
@@ -91,6 +101,7 @@ class GestureGate:
         self.released_at = None
         self.latched = False
 
+    # Compara permanencia y liberación para no repetir comandos sostenidos.
     def observe(self, command, now):
         if command not in self.VALID:
             self.candidate = None

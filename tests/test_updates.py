@@ -17,29 +17,36 @@ ITEM = dict(version="0.1.10", url="https://example.org/Instalar.exe",
             size=len(DATA), sha256=hashlib.sha256(DATA).hexdigest())
 
 
+# Define el objeto de prueba Response.
 class Response(BytesIO):
+    # Simula la dirección final comunicada por el servidor.
     def geturl(self):
         return updates.FEED
 
 
+# Agrupa los casos que comprueban updates.
 class UpdateTests(unittest.TestCase):
+    # Consulta el catálogo simulado con una versión inicial conocida.
     def latest(self, item, current):
         payload = json.dumps({"schema": 1, "windows": item}).encode()
         with patch.object(updates, "fetch", return_value=Response(payload)):
             return updates.latest(current)
 
+    # Comprueba el siguiente comportamiento. Solo versiones posteriores.
     def test_only_newer(self):
         self.assertIsNone(self.latest(None, "0.1.0"))
         self.assertIsNone(self.latest(ITEM, "0.1.10"))
         self.assertIsNone(self.latest(ITEM, "0.2.0"))
         self.assertEqual(self.latest(ITEM, "0.1.9").version, "0.1.10")
 
+    # Comprueba el siguiente comportamiento. Rechazo de catálogo inválido.
     def test_reject_bad_catalog(self):
         for bad in [dict(url="http://example.org/file"), dict(url="file:///tmp/test"),
                     dict(sha256="x"), dict(version="1.0.2-beta"), dict(size=0)]:
             with self.assertRaises(ValueError):
                 self.latest(dict(ITEM, **bad), "0.0.1")
 
+    # Comprueba el siguiente comportamiento. Comprobación del archivo descargado.
     def test_download_requires_exact_content(self):
         release = updates.Release(**ITEM)
         with tempfile.TemporaryDirectory() as folder:
@@ -53,6 +60,7 @@ class UpdateTests(unittest.TestCase):
                 path = updates.download(release, root, lambda p: None, threading.Event())
                 self.assertEqual(path.read_bytes(), DATA)
 
+    # Comprueba el siguiente comportamiento. Instalación explícita.
     def test_install_is_explicit(self):
         service = updates.Updates()
         service.release = updates.Release(**ITEM)
@@ -61,6 +69,7 @@ class UpdateTests(unittest.TestCase):
             service.folder = Path(folder)
             ready = threading.Event()
             publish = service.publish
+            # Introduce una señal de prueba y observa la respuesta del actualizador.
             def signal(status, **extra):
                 publish(status, **extra)
                 if status == "ready":
@@ -80,6 +89,7 @@ class UpdateTests(unittest.TestCase):
                 service.cancel.set()
                 thread.join(1)
 
+    # Comprueba el siguiente comportamiento. Arranque sin red.
     def test_offline(self):
         service = updates.Updates()
         with patch.object(updates, "fetch", side_effect=TimeoutError):
@@ -87,6 +97,7 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(service.state["status"], "offline")
         self.assertFalse(service.busy)
 
+    # Comprueba el siguiente comportamiento. Guía incluida solo en la ventana principal.
     def test_inline_guide_only_on_main(self):
         base = ROOT / "frontend"
         full = frontend_html(base)
@@ -98,6 +109,7 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("function openGestureGuide", full)
         self.assertIn("Modo oculto", full)
 
+    # Comprueba el siguiente comportamiento. Una consulta automática por sesión.
     def test_auto_check_online_only_once(self):
         service = updates.Updates()
         with tempfile.TemporaryDirectory() as folder, patch.object(
@@ -112,6 +124,7 @@ class UpdateTests(unittest.TestCase):
             latest.assert_called_once()
             self.assertEqual(service.state["status"], "current")
 
+    # Comprueba el siguiente comportamiento. Consulta manual tras el inicio sin red.
     def test_no_retry_after_offline_start_and_manual_still_works(self):
         service = updates.Updates()
         with tempfile.TemporaryDirectory() as folder, patch.object(
@@ -130,6 +143,7 @@ class UpdateTests(unittest.TestCase):
             online.assert_called_once()
             self.assertEqual(service.state["status"], "current")
 
+    # Comprueba el siguiente comportamiento. Ausencia de reintentos tras fallo o desactivación.
     def test_disabled_and_failed_start_do_not_retry(self):
         with patch.object(updates, "latest", side_effect=TimeoutError) as latest, patch.object(
                 updates, "internet_available", return_value=True), patch.object(
@@ -146,6 +160,7 @@ class UpdateTests(unittest.TestCase):
             latest.assert_called_once()
             self.assertEqual(service.state["status"], "offline")
 
+    # Comprueba el siguiente comportamiento. Estado de conectividad comunicado por Windows.
     def test_windows_connectivity_hint(self):
         import ctypes
         from unittest.mock import Mock
@@ -153,6 +168,7 @@ class UpdateTests(unittest.TestCase):
         with patch.object(updates.sys, "platform", "win32"), patch.object(
                 ctypes, "WinDLL", return_value=api, create=True):
             for level in (0, 1, 2, 3, 4, 5):
+                # Reproduce la respuesta de conectividad que leería Windows.
                 def read_hint(ptr):
                     ptr._obj.level = level
                     return 0

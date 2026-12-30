@@ -22,7 +22,9 @@ from core.paths import MODELS_DIR
 from tests.test_hand_controls import frame
 
 
+# Agrupa los casos que comprueban phone.
 class PhoneTests(unittest.TestCase):
+    # Comprueba el siguiente comportamiento. Pantalla y atajos del celular.
     def test_screen_and_shortcuts(self):
         engine = Engine(MODELS_DIR / 'lsc70')
         sample = frame('palm', 'palm')
@@ -41,17 +43,21 @@ class PhoneTests(unittest.TestCase):
                 _, actions = engine.step(sample,t,(1920,1080),DEFAULTS,'mouse')
         self.assertIn(('command','mode:multimedia'),actions)
 
+    # Comprueba el siguiente comportamiento. Intercambio de imagen y respuesta por Wi-Fi.
     def test_wifi_exchange(self):
         phone=Phone('wifi',threading.Event())
         self.addCleanup(phone.release)
         listening=threading.Event()
+        # Define el objeto de prueba Listener.
         class Listener(socket.socket):
+            # Sustituye la espera de conexiones en la prueba de red.
             def listen(self, backlog):
                 super().listen(backlog)
                 self.port=self.getsockname()[1]
                 listening.set()
         listener=Listener()
         original=socket.socket
+        # Dirige la prueba a los canales locales controlados.
         def sockets(*args,**kwargs):
             return original(*args,**kwargs) if args else listener
         workers=ThreadPoolExecutor(1)
@@ -75,6 +81,7 @@ class PhoneTests(unittest.TestCase):
             cipher=AESGCM(material[:32])
             sender=AESGCM(material[32:64])
             first,second=struct.unpack('>II',material[64:])
+            # Espera una etapa concreta de la prueba con límite de tiempo.
             def wait(stage):
                 for _ in range(150):
                     if phone.stage==stage:return
@@ -86,6 +93,7 @@ class PhoneTests(unittest.TestCase):
             wait('phone')
             self.assertFalse(job.done())
             phone.confirm(f'{second%10000:04d}')
+            # Prepara la respuesta del otro extremo de la sesión simulada.
             def response(n):
                 length,=struct.unpack('>I',stream.read(4))
                 return json.loads(cipher.decrypt(n.to_bytes(12,'big'),stream.read(length),None))
@@ -100,6 +108,7 @@ class PhoneTests(unittest.TestCase):
             self.assertEqual(response(4)['mode'],'mouse')
             with self.assertRaises(ValueError):phone.read()
 
+    # Comprueba el siguiente comportamiento. Lecturas parciales y cancelación en serie.
     def test_serial_partial_reads_and_cancel(self):
         from unittest.mock import Mock
         stop=threading.Event()
@@ -113,5 +122,6 @@ class PhoneTests(unittest.TestCase):
         stop.set()
         with self.assertRaises(ConnectionError):phone.receive(1)
 
+    # Comprueba el siguiente comportamiento. Rechazo del puerto inválido.
     def test_invalid_port(self):
         with self.assertRaises(ValueError):Phone('COM0',threading.Event())
