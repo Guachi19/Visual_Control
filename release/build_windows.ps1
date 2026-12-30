@@ -37,7 +37,7 @@ $exe = (Resolve-Path "release/dist/VCMotor/VCMotor.exe").Path
 $test = Start-Process -FilePath $exe -ArgumentList "--self-test" -Wait -PassThru
 if ($test.ExitCode -ne 0) { throw "El ejecutable empaquetado no superó el self-test." }
 Copy-Item "release/USO.txt" "release/dist/VCMotor/USO.txt" -Force
-$zip = "release/dist/VisualControl-v0.1.0-rc.2-Windows.zip"
+$zip = "release/dist/VisualControl-v0.1.1-Tauri-Windows.zip"
 Compress-Archive -Path "release/dist/VCMotor/*" -DestinationPath $zip -Force
 Get-FileHash $zip -Algorithm SHA256
 Write-Host "Paquete listo para pruebas manuales: $zip"

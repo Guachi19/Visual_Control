@@ -429,6 +429,7 @@ class Session:
 
     def run(self):
         try:
+            self.updates.on_start(self.settings.get('auto_updates',True) and self.access=='desktop')
             next_tick=0
             while not self.closed:
                 try:
@@ -438,8 +439,6 @@ class Session:
                 except Exception as exc:self.note(str(exc))
                 now=time.monotonic()
                 if now>=next_tick or self.refresh:
-                    if self.settings.get('auto_updates',True) and self.access=='desktop':
-                        self.updates.poll(now)
                     if self.updates.state['status']=='launching':
                         self.closed=True
                         break

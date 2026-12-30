@@ -112,6 +112,7 @@ public class Main extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         home("En el PC, abre Celular y pulsa Recibir por Wi-Fi.");
+        if (b == null) updates.checkOnLaunch();
     }
     void cancelSearch(){
         generation++;

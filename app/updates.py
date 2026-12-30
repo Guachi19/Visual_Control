@@ -18,7 +18,6 @@ from app import VERSION
 from app.preferences import data_dir
 
 FEED = "https://raw.githubusercontent.com/Guachi19/Visual_Control/main/release/updates.json"
-INTERVAL = 12 * 3600
 LIMIT = 512 * 1024 * 1024
 
 
@@ -102,11 +101,34 @@ def download(release, folder, report, cancelled):
         raise
 
 
+def internet_available():
+    """Consulta local de Windows. No crea una conexión ni hace peticiones de prueba."""
+    if sys.platform != "win32":
+        return False
+    import ctypes as c
+
+    class ConnectivityHint(c.Structure):
+        # NL_NETWORK_CONNECTIVITY_HINT, disponible desde Windows 10 2004.
+        _fields_ = [("level", c.c_int), ("cost", c.c_int),
+                    ("approaching_limit", c.c_ubyte), ("over_limit", c.c_ubyte),
+                    ("roaming", c.c_ubyte)]
+
+    try:
+        query = c.WinDLL("iphlpapi").GetNetworkConnectivityHint
+        query.argtypes = [c.POINTER(ConnectivityHint)]
+        query.restype = c.c_uint32
+        hint = ConnectivityHint()
+        # NetworkConnectivityLevelHintInternetAccess = 3, excluye portal cautivo y LAN.
+        return query(c.byref(hint)) == 0 and hint.level == 3
+    except (AttributeError, OSError):
+        return False
+
+
 class Updates:
     """El hilo de la sesión consume instantáneas. La red y el disco usan otro hilo."""
     def __init__(self):
         self.state = {"status": "idle"}
-        self.next_check = 0
+        self.started = False
         self.busy = False
         self.cancel = threading.Event()
         self.install = threading.Event()
@@ -118,8 +140,12 @@ class Updates:
         self.state = dict(status=status, version=self.release.version if self.release else "",
                           later=self.later, **extra)
 
-    def poll(self, now):
-        if now >= self.next_check and not self.busy and self.state["status"] not in ("ready", "launching"):
+    def on_start(self, enabled):
+        """Una sola oportunidad por sesión, incluso si la red aparece más tarde."""
+        if self.started:
+            return
+        self.started = True
+        if enabled:
             self.request("check")
 
     def request(self, command):
@@ -136,7 +162,6 @@ class Updates:
             return
         self.busy = True
         self.later = False
-        self.next_check = time.monotonic() + INTERVAL
         self.publish("downloading" if command == "download" else "checking", progress=0)
         threading.Thread(target=self._work, args=(command,), daemon=True).start()
 
@@ -152,6 +177,9 @@ class Updates:
                                 path.parent.rmdir()
                         except OSError:
                             pass
+                if command == "check" and not internet_available():
+                    self.publish("offline")
+                    return
                 self.release = latest()
                 self.publish("available" if self.release else "current")
             else:
@@ -172,10 +200,8 @@ class Updates:
             error.close()
             missing = error.code == 404 and command != "download"
             self.publish("pending" if missing else "failed" if command == "download" else "offline")
-            self.next_check = time.monotonic() + 3600
         except Exception:
             self.publish("failed" if command == "download" else "offline")
-            self.next_check = time.monotonic() + 3600
         finally:
             self.busy = False
 

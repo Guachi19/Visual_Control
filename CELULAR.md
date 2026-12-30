@@ -1,10 +1,8 @@
 # Visual Control para Android y Windows
 
-## Prueba de Android 0.1.0-beta.2
+## Visual Control 0.1.1 para Android
 
-Actualiza ambos equipos juntos. La versión anterior usa otro sistema de vinculación.
-
-1. En Windows, desde la carpeta del proyecto, ejecuta `git switch App` y luego `git pull --ff-only origin App`. Abre **Visual_Control.bat**. Si usaste la APK de desarrollo anterior, desinstálala antes de instalar esta beta porque cambió la firma.
+1. Abre Visual Control en Windows. Para instalar encima de otra APK, Android necesita el mismo paquete, una firma compatible y un código de versión superior. Conserva la versión anterior si aún no has verificado la firma.
 2. Con la cámara de Windows detenida, abre **Celular → Recibir por Wi-Fi**. Para practicar antes de empezar, marca **Solo simular gestos** antes de pulsar Recibir. Usa la misma red privada en ambos equipos.
 3. Abre Visual Control en Android y pulsa el nombre de tu PC. Concede acceso a la cámara. Escribe en el celular las cuatro cifras que aparecen en el PC y pulsa **Continuar**.
 4. Copia en el PC las cuatro cifras que aparecen en el celular y pulsa **Conectar**. La cámara se abre tras completar ambos pasos. Dispones de dos minutos por código. Si te equivocas, vuelve a pulsar Recibir y elige el PC de nuevo.
@@ -45,4 +43,4 @@ En Flechas con la ventana oculta, usa la palma izquierda desde el tercio central
 
 ## Actualizaciones
 
-El panel de inicio consulta el canal estable en segundo plano e incluye «Buscar actualizaciones». La cámara local no necesita acceso a Internet. Para distribución, usa VC_RELEASE=1 con la clave de firma y contraseña privadas. Si falta la clave se detiene el proceso. [Preparación y límites del canal](docs/ACTUALIZACIONES.md).
+Al abrir la aplicación se consulta una vez el canal estable si Android confirma que hay Internet. Volver al inicio, buscar equipos o recuperar la red no repite la consulta. Puedes pulsar «Buscar actualizaciones» cuando quieras. La cámara local no necesita acceso a Internet. Para distribución, usa VC_RELEASE=1 con la clave de firma y contraseña privadas. Si falta la clave se detiene el proceso. [Preparación y límites del canal](docs/ACTUALIZACIONES.md).

@@ -1,10 +1,12 @@
 # Actualizaciones de Visual Control
 
-## Para probar en Application
+## Consultar versiones
 
 Abre Visual_Control.bat. En Ajustes puedes consultar la versión y desactivar las consultas automáticas. Si sale «El canal de actualizaciones aún no está publicado», falta publicar el catálogo en main. La rama de prueba no anuncia versiones a otros equipos. No hace falta conectar Internet para usar las funciones locales una vez instalados los componentes.
 
-El PC consulta al arrancar y cada 12 horas mientras se usa. Tras un error vuelve a intentarlo en una hora. En Android se consulta al abrir la pantalla inicial, con un intervalo de 12 horas en la misma sesión. La consulta HTTPS descarga un JSON estático. No incluye imágenes, claves, título de ventana ni datos de los gestos. El servidor de descarga recibe los datos habituales de conexión, incluida la IP.
+En Windows y Android la app consulta el catálogo una sola vez al iniciarse, en segundo plano y únicamente si el sistema indica que hay Internet. Si está desconectada o falla la consulta, no se programan reintentos. Volver del modo oculto, cambiar de pantalla o recuperar la conexión tampoco dispara consultas. Para comprobar la versión en ese momento, pulsa **Buscar actualizaciones**. En Windows puedes desactivar la consulta de inicio desde Ajustes.
+
+La consulta HTTPS descarga un JSON estático. No incluye imágenes, claves, título de ventana ni datos de los gestos. El servidor de descarga recibe los datos habituales de conexión, incluida la IP.
 
 Cuando haya una actualización, toca **Actualizar**. En Windows la descarga se comprueba antes de ofrecer **Cerrar e instalar**. Guarda el trabajo y confirma para abrir el instalador. Los ajustes siguen en la carpeta de datos del usuario. Si eliges **Más tarde**, puedes retomar la actualización en Ajustes. La primera instalación que incorpora esta función requiere abrir el nuevo instalador una vez. Las versiones antiguas no consultan el canal.
 
@@ -23,15 +25,15 @@ Ejemplo ilustrativo sin enlaces de producción
 {
   "schema": 1,
   "windows": {
-    "version": "0.1.1",
-    "url": "https://example.org/Instalar-VisualControl-0.1.1-x64.exe",
+    "version": "0.1.2",
+    "url": "https://example.org/Instalar-VisualControl-0.1.2-x64.exe",
     "size": 12345678,
     "sha256": "REEMPLAZAR_POR_64_DIGITOS_HEXADECIMALES_EN_MINUSCULAS"
   },
   "android": {
-    "version": "0.1.1",
-    "versionCode": 3,
-    "url": "https://example.org/VisualControl-0.1.1.apk"
+    "version": "0.1.2",
+    "versionCode": 4,
+    "url": "https://example.org/VisualControl-0.1.2.apk"
   }
 }
 ```

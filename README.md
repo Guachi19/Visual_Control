@@ -1,18 +1,18 @@
 # Visual Control
 
-Control gestual de Windows con webcam o cámara Android. El [instalador de Windows x64](docs/RELEASE_0.1.0.md) incluye Mouse, Multimedia y Teclado. [Vincular Android](CELULAR.md). La escritura LSC está disponible en desarrollo con los pesos locales.
+Control gestual de Windows con webcam o cámara Android. El [instalador de Windows x64](docs/RELEASE_0.1.1.md) incluye Mouse, Multimedia y Teclado. [Vincular Android](CELULAR.md). La escritura LSC está disponible en desarrollo con los pesos locales.
 
-## Prueba en Application
+## Guía y actualizaciones
 
 Abre **Visual_Control.bat** desde esta rama y pulsa **Guía**. En Multimedia se abre el submodo seleccionado. **Modo oculto** oculta la ventana real y **V + V** o **Ctrl + Alt + V** permiten recuperarla. Los ejemplos interactivos son locales. Los gestos de cámara siguen activos.
 
-**Ajustes → Buscar actualizaciones** consulta el canal estable. La aplicación funciona sin Internet después de instalar sus dependencias. [Cómo preparar una actualización](docs/ACTUALIZACIONES.md). Esta rama no publica instaladores ni etiquetas automáticamente.
+**Ajustes → Buscar actualizaciones** consulta el canal estable. La aplicación funciona sin Internet después de instalar sus dependencias. [Cómo preparar una actualización](docs/ACTUALIZACIONES.md). Solo hay una consulta automática al abrir la aplicación con Internet. Para consultar después, usa el botón de búsqueda manual.
 
-## Probar Visual Control 0.1.0 en Windows
+## Probar Visual Control 0.1.1 en Windows
 
 En la rama App abre **Visual_Control.bat** con tu entorno .venv. Se instalarán las dependencias necesarias en el primer arranque. La interfaz usa HTML, CSS y JavaScript. El lanzador de desarrollo usa WebView2 y el instalador usa el mismo anfitrión WebView2 con un entorno privado. Tauri se conserva como alternativa experimental.
 
-[Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.0.md)
+[Guía de gestos y controles](app/README.md) · [Peso de modelos y compilación](docs/RELEASE_0.1.1.md)
 
 En **Mouse → Cursor** elige **Lineal** para retomar el último punto, **Tableta** para saltar al punto de entrada o **Dibujo** para trazar con el puño cerrado. **Ver clics** muestra los contadores mientras controlas Windows.
 

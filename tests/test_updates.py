@@ -97,3 +97,66 @@ class UpdateTests(unittest.TestCase):
         self.assertNotIn("function openGestureGuide", small)
         self.assertIn("function openGestureGuide", full)
         self.assertIn("Modo oculto", full)
+
+    def test_auto_check_online_only_once(self):
+        service = updates.Updates()
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                updates, "internet_available", return_value=True) as online, patch.object(
+                updates, "latest", return_value=None) as latest, patch.object(
+                updates.threading, "Thread") as thread:
+            service.folder = Path(folder)
+            thread.return_value.start.side_effect = lambda: service._work("check")
+            service.on_start(True)
+            service.on_start(True)
+            online.assert_called_once()
+            latest.assert_called_once()
+            self.assertEqual(service.state["status"], "current")
+
+    def test_no_retry_after_offline_start_and_manual_still_works(self):
+        service = updates.Updates()
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                updates, "internet_available", return_value=False) as online, patch.object(
+                updates, "latest", return_value=None) as latest, patch.object(
+                updates.threading, "Thread") as thread:
+            service.folder = Path(folder)
+            thread.return_value.start.side_effect = lambda: service._work(*thread.call_args.kwargs["args"])
+            service.on_start(True)
+            self.assertEqual(service.state["status"], "offline")
+            online.return_value = True
+            service.on_start(True)
+            latest.assert_not_called()
+            service.request("manual")
+            latest.assert_called_once()
+            online.assert_called_once()
+            self.assertEqual(service.state["status"], "current")
+
+    def test_disabled_and_failed_start_do_not_retry(self):
+        with patch.object(updates, "latest", side_effect=TimeoutError) as latest, patch.object(
+                updates, "internet_available", return_value=True), patch.object(
+                updates.threading, "Thread") as thread, tempfile.TemporaryDirectory() as folder:
+            disabled = updates.Updates()
+            disabled.on_start(False)
+            disabled.on_start(True)
+            thread.assert_not_called()
+            service = updates.Updates()
+            service.folder = Path(folder)
+            thread.return_value.start.side_effect = lambda: service._work("check")
+            service.on_start(True)
+            service.on_start(True)
+            latest.assert_called_once()
+            self.assertEqual(service.state["status"], "offline")
+
+    def test_windows_connectivity_hint(self):
+        import ctypes
+        from unittest.mock import Mock
+        api = Mock()
+        with patch.object(updates.sys, "platform", "win32"), patch.object(
+                ctypes, "WinDLL", return_value=api, create=True):
+            for level in (0, 1, 2, 3, 4, 5):
+                def read_hint(ptr):
+                    ptr._obj.level = level
+                    return 0
+                api.GetNetworkConnectivityHint.side_effect = read_hint
+                self.assertEqual(updates.internet_available(), level == 3)
+            api.GetNetworkConnectivityHint.side_effect = OSError()
+            self.assertFalse(updates.internet_available())

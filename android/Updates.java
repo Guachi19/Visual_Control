@@ -5,7 +5,9 @@ import android.content.*;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
-import android.os.SystemClock;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.widget.Button;
 import android.widget.Toast;
 import java.io.*;
@@ -22,7 +24,6 @@ final class Updates {
     private final Main activity;
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Button button;
-    private long next;
     private boolean busy, announced;
     private String version;
     private Uri link;
@@ -36,7 +37,22 @@ final class Updates {
             else offer();
         });
         refresh();
-        check(false);
+    }
+
+    // Solo desde Main.onCreate. Volver a Inicio o reconectar el Wi-Fi no dispara consultas.
+    void checkOnLaunch() {
+        try {
+            ConnectivityManager manager = activity.getSystemService(ConnectivityManager.class);
+            Network active = manager == null ? null : manager.getActiveNetwork();
+            if (active == null) return;
+            NetworkCapabilities caps = manager.getNetworkCapabilities(active);
+            if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) {
+                check(false);
+            }
+        } catch (SecurityException ignored) {
+            // Si el sistema no informa la conectividad, queda disponible la búsqueda manual.
+        }
     }
 
     void close() {
@@ -58,8 +74,9 @@ final class Updates {
         request.setReadTimeout(6000);
         request.setUseCaches(false);
         try {
-            if (request.getResponseCode() == 404) throw new FileNotFoundException();
-            if (request.getResponseCode() != 200) throw new IOException();
+            int response = request.getResponseCode();
+            if (response == 404) throw new FileNotFoundException();
+            if (response != 200) throw new IOException();
             try (InputStream stream = request.getInputStream()) {
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 byte[] buf = new byte[2048];
@@ -79,7 +96,7 @@ final class Updates {
 
     @SuppressWarnings("deprecation")
     private void check(boolean manual) {
-        if (busy || (!manual && SystemClock.elapsedRealtime() < next)) return;
+        if (busy) return;
         busy = true;
         refresh();
         network.submit(() -> {
@@ -115,7 +132,6 @@ final class Updates {
         activity.runOnUiThread(() -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             busy = false;
-            next = SystemClock.elapsedRealtime() + 43200000L;
             if (!java.util.Objects.equals(name, version)) announced = false;
             link = uri;
             version = name;

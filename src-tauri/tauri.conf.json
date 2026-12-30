@@ -1,6 +1,6 @@
 {
   "productName":"Visual Control",
-  "version":"0.1.0-rc.2",
+  "version":"0.1.1",
   "identifier":"com.guachi19.visualcontrol",
   "build":{"frontendDist":"../frontend"},
   "app":{

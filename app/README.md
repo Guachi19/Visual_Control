@@ -1,4 +1,4 @@
-# Visual Control 0.1.0 · prueba de escritorio
+# Visual Control 0.1.1 · prueba de escritorio
 
 Desde la raíz de App, abre Visual_Control.bat. Reutiliza .venv e instala las dependencias
 que falten. El lanzador usa pythonw.exe para que la consola se cierre al arrancar.
@@ -186,7 +186,7 @@ Ctrl + Alt + 1/2/3/4 elige cada modo. Detener cámara libera el dispositivo.
 - application/runtime.py procesa una cámara. application/controls.py implementa los gestos.
 - application/desktop/system_io.py gestiona teclado, brillo y audio de Windows.
 - app/ui.py y app/stl_view.py son código histórico de Tkinter, fuera del arranque y del build nuevo.
-- Para empaquetar consulta docs/RELEASE_0.1.0.md.
+- Para empaquetar consulta docs/RELEASE_0.1.1.md.
 
 ## Multimedia durante el bloqueo de Windows
 

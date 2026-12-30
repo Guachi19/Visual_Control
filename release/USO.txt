@@ -1,5 +1,5 @@
-Visual Control 0.1.0 / Windows
-Extrae el ZIP, ejecuta Instalar-VisualControl-0.1.0-x64.exe y sigue el asistente.
+Visual Control 0.1.1 / Windows
+Extrae el ZIP, ejecuta Instalar-VisualControl-0.1.1-x64.exe y sigue el asistente.
 Entra después desde Inicio o el escritorio. Puedes borrar el ZIP y su carpeta extraída.
 Usa Windows 10 22H2 o Windows 11 x64. Conecta Internet si falta WebView2.
 El asistente puede pedir autorización de Windows para instalar Visual C++.
@@ -49,3 +49,7 @@ Palma izquierda del centro a un lado para cambiar de pista. Abre y cierra el pu�
 Ajusta y confirma como en Niveles.
 Requiere un reproductor compatible y acceso a la cámara. Si Windows Hello necesita la cámara, desactiva la opción.
 Para desbloquear usa Windows Hello, Acceso por voz de Windows 11 o el teclado de Accesibilidad de Windows.
+
+Guía y actualizaciones
+Pulsa Guía para ver los gestos del modo actual. Modo oculto deja la aplicación en segundo plano.
+Solo se buscan versiones automáticamente al abrir con Internet. Para hacerlo más tarde, entra en Ajustes y pulsa Buscar actualizaciones.
